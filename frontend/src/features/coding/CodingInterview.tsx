@@ -1,0 +1,189 @@
+import { useEffect, useRef, useState } from 'react'
+import * as api from '../../api'
+import { Icon } from '../../icons'
+import type { CodingLanguage, CodingSession } from '../../types'
+import '../interview/interview.css'
+import CodeEditor from './CodeEditor'
+import CodingChat from './CodingChat'
+import CodingSetup from './CodingSetup'
+import { LANGUAGES } from './codingLanguages'
+import { codeKey, MAX_CODE_CHARS, SESSION_KEY, store, stored } from './codingStorage'
+import './coding.css'
+
+/** What to tell the user when sending a message failed. */
+function sendError(e: unknown): string {
+  if (e instanceof api.ApiError) {
+    if (e.code === 'busy') return 'The interviewer is still answering your last message. Give it a moment.'
+    if (e.retryAfterS !== null) return `Aivana is busy right now. Try again in ${Math.ceil(e.retryAfterS)} s.`
+    return `The interviewer couldn't reply: ${e.message}. Your message is still in the box; send it again.`
+  }
+  return `The interviewer couldn't reply: ${String(e)}. Your message is still in the box; send it again.`
+}
+
+/** The coding interview: pick a problem, then the problem and editor beside the chat. */
+export default function CodingInterview() {
+  const [session, setSession] = useState<CodingSession | null>(null)
+  const [restoring, setRestoring] = useState(() => stored(SESSION_KEY) !== null)
+  const [restoreError, setRestoreError] = useState('')
+  const [starting, setStarting] = useState(false)
+  const [setupError, setSetupError] = useState('')
+  const [code, setCode] = useState('')
+  const [language, setLanguage] = useState<CodingLanguage>('python')
+  const [pending, setPending] = useState<string | null>(null)
+  const [waitingSince, setWaitingSince] = useState<number | null>(null)
+  const [chatError, setChatError] = useState('')
+  const codeRef = useRef(code)
+
+  function open(s: CodingSession) {
+    const draft = stored(codeKey(s.session_id))
+    codeRef.current = draft ?? s.code
+    setCode(codeRef.current)
+    setLanguage(s.language)
+    setSession(s)
+    store(SESSION_KEY, s.session_id)
+  }
+
+  // Resume the interview that was open before a reload. It is forgotten only when the
+  // server says it is gone or over; a network hiccup keeps it, with a way to retry.
+  function restore(id: string) {
+    api
+      .getCodingSession(id)
+      .then((s) => {
+        if (s.status === 'active') open(s)
+        else store(SESSION_KEY, null)
+      })
+      .catch((e) => {
+        if (e instanceof api.ApiError && e.code === 'not_found') store(SESSION_KEY, null)
+        else setRestoreError(`Couldn't load your interview: ${String(e)}`)
+      })
+      .finally(() => setRestoring(false))
+  }
+
+  useEffect(() => {
+    const id = stored(SESSION_KEY)
+    if (id) restore(id)
+    // Once, on opening the page.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  function retryRestore() {
+    const id = stored(SESSION_KEY)
+    if (!id) return
+    setRestoreError('')
+    setRestoring(true)
+    restore(id)
+  }
+
+  function abandonRestore() {
+    store(SESSION_KEY, null)
+    setRestoreError('')
+  }
+
+  async function start(problemId: string | null, lang: CodingLanguage) {
+    setStarting(true)
+    setSetupError('')
+    try {
+      open(await api.startCodingInterview(problemId, lang))
+    } catch (e) {
+      setSetupError(`Couldn't start the interview: ${String(e)}`)
+    } finally {
+      setStarting(false)
+    }
+  }
+
+  function editCode(next: string) {
+    codeRef.current = next
+    setCode(next)
+    if (session) store(codeKey(session.session_id), next)
+  }
+
+  async function send(text: string): Promise<boolean> {
+    if (!session) return false
+    setPending(text)
+    setChatError('')
+    setWaitingSince(Date.now())
+    try {
+      const reply = await api.sendCodingMessage(session.session_id, text, codeRef.current, language)
+      const mine = { role: 'candidate' as const, content: text, created_at: new Date().toISOString() }
+      setSession((s) => (s ? { ...s, code: codeRef.current, language, messages: [...s.messages, mine, reply] } : s))
+      return true
+    } catch (e) {
+      setChatError(sendError(e))
+      return false
+    } finally {
+      setPending(null)
+      setWaitingSince(null)
+    }
+  }
+
+  function leave() {
+    store(SESSION_KEY, null)
+    setSession(null)
+    setChatError('')
+  }
+
+  if (restoring) return <p className="coding-muted">Loading your interview…</p>
+  if (restoreError) {
+    return (
+      <div className="coding-restore">
+        <p className="coding-error" role="alert">{restoreError}</p>
+        <button type="button" className="btn-filled" onClick={retryRestore}>
+          Retry
+        </button>
+        <button type="button" className="btn-outline" onClick={abandonRestore}>
+          Start a new interview
+        </button>
+      </div>
+    )
+  }
+  if (!session) return <CodingSetup starting={starting} error={setupError} onStart={start} />
+
+  const { problem } = session
+  const tooLong = code.length > MAX_CODE_CHARS
+  return (
+    <div className="coding-workspace">
+      <header className="coding-header">
+        <button type="button" className="interview-back" onClick={leave}>
+          <Icon name="back" size={18} />
+          All problems
+        </button>
+        <h1>{problem.title}</h1>
+        <span className={`coding-difficulty ${problem.difficulty.toLowerCase()}`}>{problem.difficulty}</span>
+        <span className="coding-muted">{problem.topic}</span>
+        <label className="coding-language">
+          Language
+          <select value={language} onChange={(e) => setLanguage(e.target.value as CodingLanguage)}>
+            {LANGUAGES.map((l) => (
+              <option key={l.id} value={l.id}>
+                {l.label}
+              </option>
+            ))}
+          </select>
+        </label>
+      </header>
+
+      <div className="coding-panes">
+        <div className="coding-left">
+          <section className="coding-problem-statement" aria-label="Problem">
+            <pre>{problem.statement}</pre>
+          </section>
+          <div className="coding-editor-frame">
+            <CodeEditor key={session.session_id} value={code} language={language} onChange={editCode} label="Your code" />
+          </div>
+          <p className={`coding-code-count${tooLong ? ' over' : ''}`} id="coding-code-count">
+            {code.length.toLocaleString()} / {MAX_CODE_CHARS.toLocaleString()} characters
+          </p>
+        </div>
+        <CodingChat
+          messages={session.messages}
+          pending={pending}
+          waitingSince={waitingSince}
+          error={chatError}
+          blocked={tooLong ? `Your code is over ${MAX_CODE_CHARS.toLocaleString()} characters. Shorten it to send a message.` : ''}
+          disabled={false}
+          onSend={send}
+        />
+      </div>
+    </div>
+  )
+}

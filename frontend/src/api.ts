@@ -23,6 +23,10 @@ import type {
   Scenario,
   ScenarioAnswer,
   ScenarioJudgement,
+  CodingLanguage,
+  CodingMessage,
+  CodingProblemInfo,
+  CodingSession,
 } from './types'
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -40,10 +44,12 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
  * (e.g. Aivana's "rate_limit_exceeded"); the message is what the user sees. */
 export class ApiError extends Error {
   code: string | null
+  retryAfterS: number | null // seconds to wait before retrying, when the backend says
 
-  constructor(message: string, code: string | null) {
+  constructor(message: string, code: string | null, retryAfterS: number | null = null) {
     super(message)
     this.code = code
+    this.retryAfterS = retryAfterS
   }
 }
 
@@ -54,7 +60,8 @@ async function apiError(res: Response): Promise<ApiError> {
     const detail = (await res.json())?.detail
     if (typeof detail?.message === 'string') {
       const message = detail.request_id ? `${detail.message} (request ${detail.request_id})` : detail.message
-      return new ApiError(message, typeof detail.code === 'string' ? detail.code : null)
+      const retryAfterS = typeof detail.retry_after_s === 'number' ? detail.retry_after_s : null
+      return new ApiError(message, typeof detail.code === 'string' ? detail.code : null, retryAfterS)
     }
   } catch {
     // body wasn't JSON
@@ -119,3 +126,17 @@ export const getInterviewStats = (mode: InterviewMode, since: Date) =>
 
 export const getInterviewSummary = (sessionId: string) =>
   post<InterviewSummary>(`/api/interview/sessions/${encodeURIComponent(sessionId)}/summary`, undefined)
+
+// --- Coding interview ---
+
+export const getCodingProblems = () => request<CodingProblemInfo[]>('/api/coding/problems')
+
+/** Starts an interview on a problem (or a random one when `problemId` is null). */
+export const startCodingInterview = (problemId: string | null, language: CodingLanguage) =>
+  post<CodingSession>('/api/coding/sessions', { problem_id: problemId, language })
+
+export const getCodingSession = (sessionId: string) =>
+  request<CodingSession>(`/api/coding/sessions/${encodeURIComponent(sessionId)}`)
+
+export const sendCodingMessage = (sessionId: string, content: string, code: string, language: CodingLanguage) =>
+  post<CodingMessage>(`/api/coding/sessions/${encodeURIComponent(sessionId)}/messages`, { content, code, language })

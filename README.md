@@ -201,6 +201,8 @@ the audio to Google for recognition; nothing goes through our backend.
         │                      fit analysis, saved jobs (kept in the browser)
         ├── features/interview setup with resume status, five-question session,
         │                      feedback, completion and summary components
+        ├── features/coding    coding interview: problem picker, code editor (CodeMirror 6,
+        │                      loaded only when the page opens) and the interviewer chat
         ├── features/profile   profile overview (practice calendar, streaks, scores) and the editable profile with resume upload, saved in the browser
         ├── features/benchmark Aivana vs a general model: anonymous A/B answers, votes
         │                      (scoreboard saved in the browser)
@@ -259,7 +261,7 @@ drift apart.
 
 ```bash
 cd backend && .venv/bin/pytest          # 187 tests
-cd frontend && npm test                 # 119 tests
+cd frontend && npm test                 # 133 tests
 ```
 
 On Windows (PowerShell): `cd backend; .venv\Scripts\python.exe -m pytest -q`
@@ -396,6 +398,18 @@ The code is never run, as in a real interview.
   message or finish meanwhile gets `409 busy` without calling the AI, so two tabs or a
   double click can't pay twice or save two replies. The mark is cleared when the call
   ends, and lapses by itself if the request dies.
+- **The page** (`frontend/src/features/coding`): pick a problem (or "Surprise me") and a
+  language; the problem sits above a CodeMirror 6 editor (syntax highlighting for
+  Python, Java, C++, JavaScript, TypeScript and Go; colors follow light/dark mode), with
+  the chat beside it. While a reply is on its way the chat shows "Interviewer is
+  typing…" and the seconds waited, and Send is disabled. If a reply fails, the message
+  stays in the box to resend. **Speak** reuses the interview pages' speech recognition.
+  The open interview and its unsent code are kept in the browser, so a reload resumes it;
+  it is forgotten only when the server says it is gone (404) or over, and a temporary
+  failure offers Retry. A character count under the editor turns red past the server's
+  8,000-character limit, and Send stays disabled until the code is shorter; messages are
+  capped at 2,000 characters.
+  The editor is a separate chunk loaded on first visit, so other pages don't download it.
 - Live turns took 3-10 s and scoring ~30 s in testing. Mock mode answers with canned
   replies and a canned score, so the page works without a key.
 

@@ -202,16 +202,27 @@ describe('App', () => {
     expect(await screen.findByText(/backend unreachable/)).toBeInTheDocument()
   })
 
-  it('opens the Benchmark from the sidebar, below Technical Interview', async () => {
+  it('opens the Benchmark from the sidebar, below the interviews', async () => {
     mockApi()
     const user = userEvent.setup()
     render(<App />)
 
     const nav = screen.getByRole('navigation', { name: 'Sections' })
     const items = within(nav).getAllByRole('button').map((b) => b.textContent)
-    expect(items.slice(-3)).toEqual(['Technical Interview', 'Benchmark', 'Scenario Test'])
+    expect(items.slice(-4)).toEqual(['Technical Interview', 'Coding Interview', 'Benchmark', 'Scenario Test'])
     await user.click(within(nav).getByRole('button', { name: 'Benchmark' }))
     expect(screen.getByRole('heading', { name: 'Benchmark' })).toBeVisible()
+  })
+
+  it('opens the Coding Interview from the sidebar and only then loads its problems', async () => {
+    const fetchMock = mockApi({ '/api/coding/problems': [] })
+    const user = userEvent.setup()
+    render(<App />)
+    expect(fetchMock.mock.calls.some(([url]) => url === '/api/coding/problems')).toBe(false)
+
+    await user.click(within(screen.getByRole('navigation', { name: 'Sections' })).getByRole('button', { name: 'Coding Interview' }))
+    expect(await screen.findByRole('region', { name: 'Coding Interview Setup' })).toBeVisible()
+    expect(fetchMock.mock.calls.some(([url]) => url === '/api/coding/problems')).toBe(true)
   })
 
   it('opens the Scenario Test from the sidebar and only then loads its questions', async () => {

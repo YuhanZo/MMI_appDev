@@ -1,0 +1,399 @@
+/* Coding interview: setup, then the problem and editor beside the interviewer chat */
+
+.coding-muted {
+  color: var(--aivana-color-text-secondary);
+  font-size: 13px;
+}
+
+.coding-error {
+  margin: var(--aivana-space-2) 0;
+  padding: 8px 12px;
+  border: 1px solid var(--aivana-status-danger-border);
+  border-radius: var(--aivana-radius-md);
+  background: var(--aivana-status-danger-bg);
+  color: var(--aivana-status-danger-text);
+  font-size: 14px;
+}
+
+.coding-difficulty {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.coding-difficulty.easy {
+  color: #0f9d75;
+}
+
+.coding-difficulty.medium {
+  color: #d97706;
+}
+
+/* Setup */
+.coding-setup {
+  max-width: 820px;
+}
+
+.coding-setup-intro h1 {
+  margin-bottom: var(--aivana-space-2);
+}
+
+.coding-setup-intro p {
+  margin: 0 0 20px;
+  color: var(--aivana-color-text-secondary);
+}
+
+.coding-problems {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: var(--aivana-space-3);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.coding-problems legend {
+  margin-bottom: var(--aivana-space-2);
+  font-weight: 600;
+}
+
+.coding-problem {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--aivana-space-1);
+  padding: var(--aivana-space-3) var(--aivana-space-4);
+  border: 1px solid var(--aivana-color-border-hairline);
+  border-radius: var(--aivana-radius-md);
+  background: var(--aivana-color-surface-card);
+  cursor: pointer;
+}
+
+.coding-problem:hover {
+  border-color: var(--aivana-color-border-control);
+}
+
+.coding-problem.selected {
+  border-color: var(--aivana-color-action-link);
+  box-shadow: inset 0 0 0 1px var(--aivana-color-action-link);
+}
+
+.coding-problem input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.coding-problem:has(input:focus-visible) {
+  outline: 2px solid var(--aivana-color-action-link);
+  outline-offset: 2px;
+}
+
+.coding-problem-title {
+  font-weight: 600;
+}
+
+.coding-problem-meta {
+  color: var(--aivana-color-text-secondary);
+  font-size: 13px;
+}
+
+.coding-setup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--aivana-space-3);
+  margin-top: 20px;
+}
+
+.coding-language {
+  display: flex;
+  align-items: center;
+  gap: var(--aivana-space-2);
+  color: var(--aivana-color-text-secondary);
+  font-size: 14px;
+}
+
+.coding-language select {
+  min-height: 36px;
+  padding: 0 var(--aivana-space-2);
+  border: 1px solid var(--aivana-color-border-control);
+  border-radius: var(--aivana-radius-md);
+  background: var(--aivana-color-surface-field);
+  color: var(--aivana-color-text-primary);
+  font: inherit;
+}
+
+/* Workspace */
+.coding-workspace {
+  --coding-editor-bg: var(--aivana-color-surface-field);
+  --coding-editor-active: color-mix(in srgb, var(--aivana-color-action-link) 7%, transparent);
+  --code-keyword: #8b2fc9;
+  --code-string: #0a7d3b;
+  --code-number: #b45309;
+  --code-comment: #6b7280;
+  --code-function: #1d4ed8;
+  --code-type: #0e7490;
+  --code-punctuation: #4b5563;
+  display: flex;
+  flex-direction: column;
+  gap: var(--aivana-space-3);
+  /* Fill the panel below the top bar, so the editor and chat scroll on their own. */
+  height: calc(100svh - 64px - 3 * var(--aivana-space-4) - var(--aivana-space-6));
+  min-height: 560px;
+}
+
+.coding-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--aivana-space-2) var(--aivana-space-3);
+}
+
+.coding-header .interview-back {
+  margin-bottom: 0;
+}
+
+.coding-header h1 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.coding-header .coding-language {
+  margin-left: auto;
+}
+
+.coding-panes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 380px);
+  gap: var(--aivana-space-4);
+  flex: 1;
+  min-height: 0;
+}
+
+.coding-left {
+  display: flex;
+  flex-direction: column;
+  gap: var(--aivana-space-3);
+  min-height: 0;
+}
+
+.coding-problem-statement {
+  flex: 0 0 auto;
+  max-height: 34%;
+  overflow: auto;
+  padding: var(--aivana-space-3) var(--aivana-space-4);
+  border: 1px solid var(--aivana-color-border-hairline);
+  border-radius: var(--aivana-radius-md);
+  background: var(--aivana-color-surface-row);
+}
+
+.coding-problem-statement pre {
+  margin: 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+.coding-editor-frame {
+  flex: 1;
+  min-height: 240px;
+  overflow: hidden;
+  border: 1px solid var(--aivana-color-border-hairline);
+  border-radius: var(--aivana-radius-md);
+}
+
+.coding-editor-frame:focus-within {
+  border-color: var(--aivana-color-action-link);
+}
+
+.code-editor {
+  height: 100%;
+}
+
+.coding-code-count {
+  margin: calc(-1 * var(--aivana-space-2)) 0 0;
+  color: var(--aivana-color-text-secondary);
+  font-size: 12px;
+  text-align: right;
+}
+
+.coding-code-count.over {
+  color: var(--aivana-status-danger-text);
+  font-weight: 700;
+}
+
+.coding-restore {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--aivana-space-2);
+}
+
+.coding-restore .coding-error {
+  flex-basis: 100%;
+}
+
+/* Syntax colors that stay readable on the dark editor background */
+:root[data-theme='dark'] .coding-workspace {
+  --code-keyword: #c792ea;
+  --code-string: #a5d6a7;
+  --code-number: #f9a66c;
+  --code-comment: #8b949e;
+  --code-function: #82aaff;
+  --code-type: #7fdbca;
+  --code-punctuation: #c0c6cf;
+}
+
+/* Chat */
+.coding-chat {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border: 1px solid var(--aivana-color-border-hairline);
+  border-radius: var(--aivana-radius-md);
+  background: var(--aivana-color-surface-card);
+}
+
+.coding-messages {
+  flex: 1;
+  margin: 0;
+  padding: var(--aivana-space-3);
+  overflow-y: auto;
+  list-style: none;
+}
+
+.coding-message {
+  margin-bottom: var(--aivana-space-3);
+  padding: var(--aivana-space-2) var(--aivana-space-3);
+  border-radius: var(--aivana-radius-md);
+}
+
+.coding-message p {
+  margin: 2px 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.coding-message-who {
+  color: var(--aivana-color-text-secondary);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.coding-message.interviewer {
+  border-left: 3px solid var(--aivana-color-accent-violet);
+  background: var(--aivana-color-surface-row);
+}
+
+.coding-message.candidate {
+  margin-left: var(--aivana-space-6);
+  background: color-mix(in srgb, var(--aivana-color-action-link) 10%, transparent);
+}
+
+.coding-message.pending {
+  opacity: 0.7;
+}
+
+.coding-message.typing p {
+  display: flex;
+  align-items: center;
+  gap: var(--aivana-space-2);
+  color: var(--aivana-color-text-secondary);
+}
+
+.coding-dots {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.coding-dots span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--aivana-color-text-secondary);
+  animation: coding-dot 1.2s infinite ease-in-out;
+}
+
+.coding-dots span:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.coding-dots span:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes coding-dot {
+  0%,
+  80%,
+  100% {
+    opacity: 0.3;
+  }
+
+  40% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .coding-dots span {
+    animation: none;
+  }
+}
+
+.coding-chat > .coding-error {
+  margin: 0 var(--aivana-space-3) var(--aivana-space-2);
+}
+
+.coding-compose {
+  padding: var(--aivana-space-3);
+  border-top: 1px solid var(--aivana-color-border-hairline);
+}
+
+.coding-compose textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: var(--aivana-space-2);
+  border: 1px solid var(--aivana-color-border-control);
+  border-radius: var(--aivana-radius-md);
+  background: var(--aivana-color-surface-field);
+  color: var(--aivana-color-text-primary);
+  font: inherit;
+  font-size: 14px;
+  resize: vertical;
+}
+
+.coding-compose-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--aivana-space-2);
+  margin-top: var(--aivana-space-2);
+}
+
+.coding-compose-actions .btn-filled {
+  margin-left: auto;
+}
+
+@media (max-width: 900px) {
+  .coding-workspace {
+    height: auto;
+  }
+
+  .coding-panes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .coding-problem-statement {
+    max-height: none;
+  }
+
+  .coding-editor-frame {
+    height: 360px;
+  }
+
+  .coding-chat {
+    height: 520px;
+  }
+}
