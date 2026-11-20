@@ -111,3 +111,39 @@ class InterviewTurn(Base):
     score: Mapped[int | None] = mapped_column(nullable=True)
 
     session: Mapped[InterviewSessionRecord] = relationship(back_populates="turns")
+
+
+class CodingSessionRecord(Base):
+    """One coding interview: a problem, the editor's latest code and the chat."""
+
+    __tablename__ = "coding_sessions"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    problem_id: Mapped[str] = mapped_column(String(64))
+    language: Mapped[str] = mapped_column(String(20))
+    status: Mapped[str] = mapped_column(String(20), default="active")  # active | completed
+    code: Mapped[str] = mapped_column(Text, default="")
+    feedback: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    # Set while one request is waiting on the AI, so a second one can't also call it
+    # (double cost, duplicate replies). Expires on its own if that request dies.
+    busy_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
+
+    messages: Mapped[list["CodingMessageRecord"]] = relationship(
+        back_populates="session",
+        cascade="all, delete-orphan",
+        order_by="CodingMessageRecord.id",
+    )
+
+
+class CodingMessageRecord(Base):
+    __tablename__ = "coding_messages"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    session_id: Mapped[str] = mapped_column(ForeignKey("coding_sessions.id"), index=True)
+    role: Mapped[str] = mapped_column(String(20))  # interviewer | candidate
+    content: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+    session: Mapped[CodingSessionRecord] = relationship(back_populates="messages")

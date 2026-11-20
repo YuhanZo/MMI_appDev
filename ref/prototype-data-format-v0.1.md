@@ -477,6 +477,7 @@ groups them into days in the user's own time zone.
 ```
 
 - `started_at`: UTC.
+- `mode`: `behavioral` | `technical` | `coding` (see section 14).
 - `answered`: questions answered so far, 0-5; `completed` is true once all five are.
 - `scores`: the answered questions' scores (1-10), in question order.
 
@@ -583,6 +584,59 @@ not empty), `latency_ms` (integer).
 | `comment` | string (one sentence) |
 
 `overall_score` is the mean of the scenario scores; `results` follow the order of the request.
+
+
+## 14. Coding interview
+
+`GET /api/coding/problems` returns `CodingProblemInfo[]`:
+
+```json
+{ "id": "budget-pair", "title": "Two Items Within Budget", "difficulty": "Easy",
+  "topic": "Arrays & Hashing", "statement": "You are given a list of item prices..." }
+```
+
+`POST /api/coding/sessions` takes `{"problem_id": "budget-pair", "language": "python"}`
+(`problem_id` optional: random) and returns a `CodingSession`, as does
+`GET /api/coding/sessions/{id}`:
+
+```json
+{
+  "session_id": "4b1c...",
+  "problem": { "id": "budget-pair", "title": "...", "difficulty": "Easy", "topic": "...", "statement": "..." },
+  "language": "python",
+  "status": "active",
+  "code": "",
+  "messages": [
+    { "role": "interviewer", "content": "Hi, I'll be your interviewer today...", "created_at": "2026-11-20T15:04:05Z" }
+  ],
+  "feedback": null
+}
+```
+
+- `language`: `python` | `java` | `cpp` | `javascript` | `typescript` | `go` | `plaintext`.
+- `status`: `active` | `completed`. `messages[].role`: `interviewer` | `candidate`.
+
+`POST /api/coding/sessions/{id}/messages` takes a `CodingTurn`
+`{"content": "I'd use a hash map...", "code": "def pair(...)", "language": "python"}`
+(`content` 1-2,000 characters, `code` up to 8,000) and returns the interviewer's reply as a
+`CodingMessage` `{role, content, created_at}`. One message at a time: while one is with the AI,
+another gets `409` with `detail.code` `busy`.
+
+`POST /api/coding/sessions/{id}/finish` takes `{"code": "...", "language": "python"}` and
+returns `CodingFeedback`:
+
+```json
+{
+  "understanding": 6, "approach": 8, "correctness": 7, "complexity": 6, "communication": 7,
+  "overall": 7,
+  "summary": "Two sentences.",
+  "strengths": ["..."],
+  "improvements": ["..."]
+}
+```
+
+All scores are integers 1-10. `InterviewHistoryItem.mode` can also be `coding`: `answered`
+is 1 once scored, `completed` once ended, and `scores` holds the `overall` score.
 
 ---
 

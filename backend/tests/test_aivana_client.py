@@ -164,3 +164,20 @@ def test_a_spent_budget_sends_nothing(monkeypatch):
 def test_live_mode_requires_credentials():
     with pytest.raises(ValidationError, match="AIVANA_MODE=live needs"):
         Settings(_env_file=None, aivana_mode="live", aivana_api_key="", aivana_base_url="")
+
+
+def test_generate_can_send_a_conversation_with_a_system_prompt(monkeypatch):
+    seen = fake_aivana(monkeypatch, httpx.Response(200, json=OK_BODY))
+    history = [{"role": "assistant", "content": "Walk me through it."}, {"role": "user", "content": "A hash map."}]
+
+    aivana.generate(messages=history, system="You are an interviewer.")
+
+    body = json.loads(seen[0].content)
+    assert body == {"messages": history, "system": "You are an interviewer.", "effort": "low"}
+
+
+def test_generate_needs_exactly_one_of_prompt_or_messages():
+    with pytest.raises(ValueError):
+        aivana.generate()
+    with pytest.raises(ValueError):
+        aivana.generate("hi", messages=[{"role": "user", "content": "hi"}])

@@ -154,10 +154,10 @@ export interface InterviewStats {
 /** One practice interview, for the profile's activity chart, streaks and scores. */
 export interface InterviewHistoryItem {
   started_at: string // ISO time, UTC
-  mode: InterviewMode
-  answered: number // questions answered so far, 0-5
-  completed: boolean // all five answered
-  scores: number[] // the answered questions' scores, 1-10, in question order
+  mode: InterviewMode | 'coding'
+  answered: number // questions answered so far, 0-5 (coding: 1 once scored)
+  completed: boolean // all five answered (coding: ended and scored)
+  scores: number[] // the answered questions' scores, 1-10 (coding: the overall score)
 }
 
 export interface CreatedInterviewSession {
@@ -253,4 +253,44 @@ export interface InterviewSummary {
   }>
   suggested_next_steps: string[]
   resume_based_feedback?: string[]
+}
+
+// --- Coding interview (see ref/prototype-data-format-v0.1.md, section 14) ---
+
+export type CodingLanguage = 'python' | 'java' | 'cpp' | 'javascript' | 'typescript' | 'go' | 'plaintext'
+
+export interface CodingProblemInfo {
+  id: string
+  title: string
+  difficulty: string
+  topic: string
+  statement: string
+}
+
+export interface CodingMessage {
+  role: 'interviewer' | 'candidate'
+  content: string
+  created_at: string // ISO time, UTC
+}
+
+export interface CodingFeedback {
+  understanding: number // 1-10
+  approach: number
+  correctness: number
+  complexity: number
+  communication: number
+  overall: number
+  summary: string
+  strengths: string[]
+  improvements: string[]
+}
+
+export interface CodingSession {
+  session_id: string
+  problem: CodingProblemInfo
+  language: CodingLanguage
+  status: 'active' | 'completed'
+  code: string
+  messages: CodingMessage[]
+  feedback: CodingFeedback | null
 }

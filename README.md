@@ -155,6 +155,8 @@ the audio to Google for recognition; nothing goes through our backend.
 │   │   ├── fit_analysis.py    prompt + format check for AI fit analysis
 │   │   ├── job_summary.py     short structured summary of a posting (baseline model, cached)
 │   │   ├── interview_ai.py    standard and resume-aware five-question generation
+│   │   ├── coding_problems.py the coding interview's six problems + interviewer-only notes
+│   │   ├── coding_ai.py       coding interview: AI interviewer turns and the final score
 │   │   ├── resume.py          text from an uploaded resume (PDF, .docx, .txt)
 │   │   ├── baseline.py        general model for the Benchmark (OpenAI-compatible chat API)
 │   │   ├── benchmark.py       the same prompt to Aivana and the baseline: reply, speed, cost
@@ -170,7 +172,8 @@ the audio to Google for recognition; nothing goes through our backend.
 │   │       ├── interview.py   interview session, questions, and feedback APIs
 │   │       ├── profile.py     /api/profile/resume
 │   │       ├── benchmark.py   /api/benchmark/chat
-│   │       └── scenarios.py   /api/scenarios, /api/scenarios/{id}/answer, /api/scenarios/judge
+│   │       ├── scenarios.py   /api/scenarios, /api/scenarios/{id}/answer, /api/scenarios/judge
+│       └── coding.py      /api/coding/problems, /api/coding/sessions...
 │   └── tests/
 │       ├── conftest.py        throwaway SQLite per test, test client, no real Aivana calls
 │       ├── test_aivana_client.py
@@ -183,6 +186,7 @@ the audio to Google for recognition; nothing goes through our backend.
 │       ├── test_health.py
 │       ├── test_isolation.py
 │       ├── test_jobs.py
+│       ├── test_coding.py
 │       └── test_interview.py
 │
 └── frontend/
@@ -235,8 +239,13 @@ drift apart.
 | POST | `/api/interview/sessions/{session_id}/answers` | evaluates the current answer with Aivana, persists its 0–10 score and structured feedback, then advances the persisted question index; resume context is included only for resume-related questions |
 | POST | `/api/interview/sessions/{session_id}/summary` | generates and caches one concise Aivana summary after all five answers; scores and question results come from SQLite, with optional resume-based feedback for resume-aware sessions |
 | GET | `/api/interview/stats?mode=behavioral\|technical&since=<ISO time>` | `InterviewStats {mode, completed, total}`: interviews of that mode with all five questions answered since `since`, and ever (the setup page sends the start of the user's week, Monday 00:00 local time) |
-| GET | `/api/interview/history?since=<ISO time>` | `InterviewHistoryItem[]` `{started_at, mode, answered, completed, scores}`: every practice interview started since `since`, oldest first (the profile overview's activity chart, streaks and scores) |
+| GET | `/api/interview/history?since=<ISO time>` | `InterviewHistoryItem[]` `{started_at, mode, answered, completed, scores}`: every practice interview started since `since` (behavioral, technical and coding), oldest first (the profile overview's activity chart, streaks and scores) |
 | POST | `/api/profile/resume` | multipart `file` (PDF, Word .docx or .txt, up to 5 MB) → `ResumeUploadResult {filename, text, truncated}`: the resume's plain text, at most 15,000 characters; the upload endpoint does not retain the file or text (starting a resume-aware interview separately stores a session snapshot); `413` over 5 MB, `422 {detail: {message, code: bad_resume}}` for an unreadable or unsupported file |
+| GET | `/api/coding/problems` | `CodingProblemInfo[]` `{id, title, difficulty, topic, statement}`: the coding interview's six problems (the interviewer's notes stay on the server) |
+| POST | `/api/coding/sessions` | `{problem_id?, language}` → `201 CodingSession` with the interviewer's fixed opening line (no AI call); no `problem_id` picks one at random; `422` for an unknown problem |
+| GET | `/api/coding/sessions/{id}` | `CodingSession {session_id, problem, language, status, code, messages, feedback}`, to resume after a reload; `404` if unknown |
+| POST | `/api/coding/sessions/{id}/messages` | `{content, code, language}` → the interviewer's reply (`CodingMessage`) from Aivana (canned in mock mode); saves both messages and the code only if the reply came back; `429 {detail: {retry_after_s}}` when Aivana rate limits, `502` for other Aivana failures; `409` with `code: busy` while the previous message is still with the AI, or `code: ended` once the interview has ended |
+| POST | `/api/coding/sessions/{id}/finish` | `{code, language}` → `CodingFeedback` (1-10 for understanding, approach, correctness, complexity, communication, and overall; summary, strengths, improvements) from Aivana; ends the interview; calling it again returns the stored score; `409 busy` while a message is still with the AI |
 | GET | `/api/interview/questions?mode=behavioral\|technical` | five prepared questions for the selected mode |
 | POST | `/api/interview/feedback` | `InterviewFeedback` (mocked) |
 | POST | `/api/interview/detailed-feedback` | prepared mode-specific detailed feedback |
@@ -249,7 +258,7 @@ drift apart.
 ## Tests
 
 ```bash
-cd backend && .venv/bin/pytest          # 168 tests
+cd backend && .venv/bin/pytest          # 187 tests
 cd frontend && npm test                 # 119 tests
 ```
 
@@ -363,6 +372,32 @@ Aivana has no idempotency key. A reply that isn't the documented JSON object (no
 a list, a malformed `error`) becomes `invalid_response`, so the route returns
 502 rather than crashing with 500. Tests never reach the real API: `conftest.py` forces mock mode
 and installs a transport that fails on any real request.
+
+### Coding interview
+
+A live coding interview with an AI interviewer, on Aivana MMI (`backend/app/coding_ai.py`).
+The candidate picks one of six problems written for this project (`coding_problems.py`;
+each has notes for the interviewer -- expected approach, complexity, edge cases -- that
+never reach the browser) and a language, writes code in the editor and talks it through.
+The code is never run, as in a real interview.
+
+- **Each turn** sends a system prompt (interviewer persona and rules: short replies, one
+  question at a time, nudges not answers; the problem and its notes) and the conversation
+  as `messages`, since the API keeps no history. Only the newest message carries the
+  editor's code; older code isn't resent. The 30 newest messages are sent (the API takes
+  40), trimmed further so system + messages stay under 18,000 characters (the dev key
+  refuses prompts over 20,000). A non-streaming call is used: in testing, streaming
+  showed its first text after ~10 s while a normal call finished in ~6 s.
+- **Ending** sends the problem, the notes, the final code and the transcript in one
+  `extract` call and validates the scores (two attempts). Field names have no
+  underscores, because extract mode strips them.
+- **One AI call at a time per interview.** Before calling Aivana, a request marks the
+  session busy with a single conditional `UPDATE` (`busy_until`, two minutes); a second
+  message or finish meanwhile gets `409 busy` without calling the AI, so two tabs or a
+  double click can't pay twice or save two replies. The mark is cleared when the call
+  ends, and lapses by itself if the request dies.
+- Live turns took 3-10 s and scoring ~30 s in testing. Mock mode answers with canned
+  replies and a canned score, so the page works without a key.
 
 ## Benchmark (Aivana vs a general model)
 

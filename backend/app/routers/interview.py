@@ -10,7 +10,7 @@ from app.db import get_db
 from app.interview_feedback_ai import generate_feedback
 from app.interview_ai import generate_questions, generate_resume_aware_questions
 from app.interview_summary_ai import generate_summary
-from app.models import InterviewSessionContext, InterviewSessionRecord, InterviewTurn
+from app.models import CodingSessionRecord, InterviewSessionContext, InterviewSessionRecord, InterviewTurn
 from app.schemas import (
     BehavioralDetailedFeedback,
     DetailedFeedbackRequest,
@@ -210,9 +210,9 @@ def _utc(at: datetime) -> datetime:
 
 @router.get("/history", response_model=list[InterviewHistoryItem])
 def interview_history(since: datetime, db: Session = Depends(get_db)) -> list[InterviewHistoryItem]:
-    """Every practice interview started since `since`, oldest first: when it started, how
-    far it got and its scores. The profile turns these into days in the user's own time
-    zone, so the server doesn't group by day."""
+    """Every practice interview started since `since` -- behavioral, technical and coding --
+    oldest first: when it started, how far it got and its scores. The profile turns these
+    into days in the user's own time zone, so the server doesn't group by day."""
     since_utc = since.astimezone(timezone.utc) if since.tzinfo else _utc(since)
     records = db.scalars(select(InterviewSessionRecord).order_by(InterviewSessionRecord.created_at))
     items = []
@@ -229,7 +229,20 @@ def interview_history(since: datetime, db: Session = Depends(get_db)) -> list[In
                 scores=[turn.score for turn in answered if turn.score is not None],
             )
         )
-    return items
+    for coding in db.scalars(select(CodingSessionRecord)):
+        if _utc(coding.created_at) < since_utc:
+            continue
+        overall = (coding.feedback or {}).get("overall")
+        items.append(
+            InterviewHistoryItem(
+                started_at=_utc(coding.created_at),
+                mode="coding",
+                answered=1 if overall else 0,
+                completed=coding.status == "completed",
+                scores=[overall] if overall else [],
+            )
+        )
+    return sorted(items, key=lambda item: item.started_at)
 
 
 @router.post(

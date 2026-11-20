@@ -211,10 +211,10 @@ class InterviewHistoryItem(BaseModel):
     """One practice interview, for the profile's activity chart, streaks and scores."""
 
     started_at: datetime  # UTC
-    mode: InterviewMode
-    answered: int  # questions answered so far, 0-5
-    completed: bool  # all five answered
-    scores: list[int]  # the answered questions' scores, 1-10, in question order
+    mode: InterviewMode | Literal["coding"]
+    answered: int  # questions answered so far, 0-5 (coding: 1 once it has been scored)
+    completed: bool  # all five answered (coding: ended and scored)
+    scores: list[int]  # the answered questions' scores, 1-10 (coding: the overall score)
 
 
 class InterviewSessionCreated(BaseModel):
@@ -367,3 +367,71 @@ class InterviewSummary(BaseModel):
     areas_to_improve: list[str]
     question_results: list[InterviewQuestionResult]
     suggested_next_steps: list[str]
+
+
+# --- Coding interview: a problem, a code editor and a chat with an AI interviewer ---
+
+CodingLanguage = Literal["python", "java", "cpp", "javascript", "typescript", "go", "plaintext"]
+MAX_CODE_CHARS = 8_000  # what the interviewer reads of the editor; the dev key allows 20,000-char requests
+MAX_MESSAGE_CHARS = 2_000
+
+
+class CodingProblemInfo(BaseModel):
+    """A problem as the candidate sees it (the interviewer's notes stay on the server)."""
+
+    id: str
+    title: str
+    difficulty: str
+    topic: str
+    statement: str
+
+
+class CodingMessage(BaseModel):
+    role: Literal["interviewer", "candidate"]
+    content: str
+    created_at: datetime  # UTC
+
+
+class CodingSessionCreate(BaseModel):
+    problem_id: str | None = None  # None: a random problem
+    language: CodingLanguage = "python"
+
+
+class CodingTurn(BaseModel):
+    """What the candidate says, with the editor as it is right now."""
+
+    content: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=MAX_MESSAGE_CHARS)]
+    code: Annotated[str, StringConstraints(max_length=MAX_CODE_CHARS)] = ""
+    language: CodingLanguage = "python"
+
+
+class CodingFinish(BaseModel):
+    code: Annotated[str, StringConstraints(max_length=MAX_CODE_CHARS)] = ""
+    language: CodingLanguage = "python"
+
+
+class CodingFeedback(BaseModel):
+    """The interviewer's assessment once the interview ends. Field names have no
+    underscores, since Aivana's extract mode strips them from keys."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    understanding: int = Field(strict=True, ge=1, le=10)  # clarified the problem and edge cases
+    approach: int = Field(strict=True, ge=1, le=10)  # chose and explained a sound approach
+    correctness: int = Field(strict=True, ge=1, le=10)  # the code would work
+    complexity: int = Field(strict=True, ge=1, le=10)  # analysed time and space correctly
+    communication: int = Field(strict=True, ge=1, le=10)  # thought out loud, responded to hints
+    overall: int = Field(strict=True, ge=1, le=10)
+    summary: str = Field(min_length=1)
+    strengths: list[str] = Field(min_length=1)
+    improvements: list[str] = Field(min_length=1)
+
+
+class CodingSession(BaseModel):
+    session_id: str
+    problem: CodingProblemInfo
+    language: CodingLanguage
+    status: Literal["active", "completed"]
+    code: str  # the editor as last sent
+    messages: list[CodingMessage]
+    feedback: CodingFeedback | None = None

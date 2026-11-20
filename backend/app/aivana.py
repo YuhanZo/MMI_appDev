@@ -70,18 +70,28 @@ class AivanaError(Exception):
 
 
 def generate(
-    prompt: str,
+    prompt: str = "",
     *,
+    messages: list[dict[str, str]] | None = None,
+    system: str | None = None,
     output_shape: str | None = None,
     effort: str = "low",
     budget: Budget | None = None,
 ) -> dict[str, Any]:
     """POST /v1/generate and return the response body. Raises AivanaError on failure.
 
+    Send either a single `prompt` or a conversation in `messages` ({"role": "user" |
+    "assistant", "content": ...}, oldest first, ending with the user's turn); the API
+    keeps no history between calls. `system` sets instructions for the whole request.
     Pass the caller's Budget when one action makes several generate() calls.
     """
+    if (messages is None) == (not prompt):
+        raise ValueError("generate() needs a prompt or messages, not both")
     budget = budget or Budget()
-    body: dict[str, Any] = {"prompt": prompt, "effort": effort}
+    body: dict[str, Any] = {"messages": messages} if messages is not None else {"prompt": prompt}
+    body["effort"] = effort
+    if system:
+        body["system"] = system
     if output_shape:
         body["output_shape"] = output_shape
 
