@@ -209,19 +209,22 @@ describe('App', () => {
 
     const nav = screen.getByRole('navigation', { name: 'Sections' })
     const items = within(nav).getAllByRole('button').map((b) => b.textContent)
-    expect(items.slice(-4)).toEqual(['Technical Interview', 'Coding Interview', 'Benchmark', 'Scenario Test'])
+    expect(items.slice(-3)).toEqual(['Technical Interview', 'Benchmark', 'Scenario Test'])
+    expect(items).not.toContain('Coding Interview') // it's a tab of Technical Interview
     await user.click(within(nav).getByRole('button', { name: 'Benchmark' }))
     expect(screen.getByRole('heading', { name: 'Benchmark' })).toBeVisible()
   })
 
-  it('opens the Coding Interview from the sidebar and only then loads its problems', async () => {
+  it('opens coding practice from the Technical Interview and only then loads its problems', async () => {
     const fetchMock = mockApi({ '/api/coding/problems': [] })
     const user = userEvent.setup()
     render(<App />)
+    await user.click(within(screen.getByRole('navigation', { name: 'Sections' })).getByRole('button', { name: 'Technical Interview' }))
     expect(fetchMock.mock.calls.some(([url]) => url === '/api/coding/problems')).toBe(false)
 
-    await user.click(within(screen.getByRole('navigation', { name: 'Sections' })).getByRole('button', { name: 'Coding Interview' }))
-    expect(await screen.findByRole('region', { name: 'Coding Interview Setup' })).toBeVisible()
+    await user.click(screen.getByRole('tab', { name: 'Coding practice' }))
+    // The editor's code loads on first use, which can take over a second while the suite runs in parallel.
+    expect(await screen.findByRole('region', { name: 'Coding Practice Setup' }, { timeout: 5000 })).toBeVisible()
     expect(fetchMock.mock.calls.some(([url]) => url === '/api/coding/problems')).toBe(true)
   })
 

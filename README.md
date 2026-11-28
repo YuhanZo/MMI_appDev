@@ -200,9 +200,11 @@ the audio to Google for recognition; nothing goes through our backend.
         ├── features/jobs      description box + filter chips, result cards, job page with
         │                      fit analysis, saved jobs (kept in the browser)
         ├── features/interview setup with resume status, five-question session,
-        │                      feedback, completion and summary components
-        ├── features/coding    coding interview: problem picker, code editor (CodeMirror 6,
-        │                      loaded only when the page opens) and the interviewer chat
+        │                      feedback, completion and summary components; the
+        │                      Technical Interview's General questions / Coding practice tabs
+        ├── features/coding    coding practice (a tab of the Technical Interview): problem
+        │                      picker, code editor (CodeMirror 6, loaded only when the tab
+        │                      first opens) and the interviewer chat
         ├── features/profile   profile overview (practice calendar, streaks, scores) and the editable profile with resume upload, saved in the browser
         ├── features/benchmark Aivana vs a general model: anonymous A/B answers, votes
         │                      (scoreboard saved in the browser)
@@ -261,7 +263,7 @@ drift apart.
 
 ```bash
 cd backend && .venv/bin/pytest          # 189 tests
-cd frontend && npm test                 # 138 tests
+cd frontend && npm test                 # 142 tests
 ```
 
 On Windows (PowerShell): `cd backend; .venv\Scripts\python.exe -m pytest -q`
@@ -375,9 +377,12 @@ a list, a malformed `error`) becomes `invalid_response`, so the route returns
 502 rather than crashing with 500. Tests never reach the real API: `conftest.py` forces mock mode
 and installs a transport that fails on any real request.
 
-### Coding interview
+### Coding practice (Technical Interview)
 
-A live coding interview with an AI interviewer, on Aivana MMI (`backend/app/coding_ai.py`).
+The Technical Interview page has two tabs: **General questions** (the five-question interview
+above) and **Coding practice**, a live coding interview with an AI interviewer on Aivana
+MMI (`backend/app/coding_ai.py`). The chosen tab is remembered; an interview started
+from a job's page opens General questions.
 The candidate picks one of six problems written for this project (`coding_problems.py`;
 each has notes for the interviewer -- expected approach, complexity, edge cases -- that
 never reach the browser) and a language, writes code in the editor and talks it through.

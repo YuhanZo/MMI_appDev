@@ -1,0 +1,40 @@
+/* General questions | Coding practice, at the top of the technical interview */
+.technical-tabs {
+  display: inline-flex;
+  gap: 2px;
+  margin-bottom: var(--aivana-space-4);
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--aivana-color-surface-row);
+}
+
+.technical-tab {
+  min-height: 36px;
+  padding: 0 var(--aivana-space-4);
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--aivana-color-text-secondary);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.technical-tab:hover {
+  color: var(--aivana-color-text-primary);
+}
+
+.technical-tab.active {
+  background: var(--aivana-color-surface-card);
+  color: var(--aivana-color-text-primary);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 12%);
+}
+
+.technical-tab:focus-visible {
+  outline: 2px solid var(--aivana-color-action-link);
+  outline-offset: 2px;
+}
+
+.technical-loading {
+  color: var(--aivana-color-text-secondary);
+}

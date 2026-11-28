@@ -30,9 +30,9 @@ export default function CodingSetup({
   }, [])
 
   return (
-    <section className="coding-setup" aria-label="Coding Interview Setup">
+    <section className="coding-setup" aria-label="Coding Practice Setup">
       <div className="coding-setup-intro">
-        <h1>Coding Interview</h1>
+        <h1>Coding practice</h1>
         <p>
           Solve a problem in the editor while you talk it through with an AI interviewer, as in a real interview: explain
           your approach, write the code, then discuss edge cases and complexity. The code isn't run.

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import './App.css'
 import * as api from './api'
 import BenchmarkView from './features/benchmark/BenchmarkView'
@@ -9,24 +9,22 @@ import JobSearchView from './features/jobs/JobSearchView'
 import { loadSavedJobs, saveSavedJobs, toggleSaved } from './features/jobs/savedJobs'
 import ProfilePage from './features/profile/ProfilePage'
 import ScenarioTestView from './features/scenarios/ScenarioTestView'
+import TechnicalInterview from './features/interview/TechnicalInterview'
 import { Icon, type IconName } from './icons'
 import TypingTitle from './TypingTitle'
 
-// Loaded on first visit: it brings the code editor, which the other pages don't need.
-const CodingInterview = lazy(() => import('./features/coding/CodingInterview'))
 import type { InterviewMode, Job } from './types'
 
 // Display-only user info for the account menu (no sign-in yet)
 const DEMO_USER = { name: 'Demo User', initials: 'DU' }
 
-type View = 'home' | 'jobs' | 'behavioral' | 'technical' | 'coding' | 'benchmark' | 'scenarios' | 'profile'
+type View = 'home' | 'jobs' | 'behavioral' | 'technical' | 'benchmark' | 'scenarios' | 'profile'
 
 const NAV: { view: View; label: string; icon: IconName }[] = [
   { view: 'home', label: 'Home', icon: 'sparkle' },
   { view: 'jobs', label: 'Job Search', icon: 'work' },
   { view: 'behavioral', label: 'Behavioral Interview', icon: 'mic' },
   { view: 'technical', label: 'Technical Interview', icon: 'search' },
-  { view: 'coding', label: 'Coding Interview', icon: 'code' },
   { view: 'benchmark', label: 'Benchmark', icon: 'chart' },
   { view: 'scenarios', label: 'Scenario Test', icon: 'flask' },
 ]
@@ -47,14 +45,8 @@ const HOME_OPTIONS: { view: View; title: string; description: string; icon: Icon
   {
     view: 'technical',
     title: 'Technical Interview',
-    description: 'Work through technical questions and sharpen your problem-solving.',
+    description: 'Answer technical questions, or code a problem live with an AI interviewer.',
     icon: 'search',
-  },
-  {
-    view: 'coding',
-    title: 'Coding Interview',
-    description: 'Solve a problem in an editor while you talk it through with an AI interviewer.',
-    icon: 'code',
   },
 ]
 
@@ -200,7 +192,6 @@ function useTheme() {
 
 export default function App() {
   const [view, setView] = useState<View>('home')
-  const [codingVisited, setCodingVisited] = useState(false) // kept mounted once opened, like the other pages
   const [profileVisit, setProfileVisit] = useState(0) // bumped each time My Profile opens, so it starts at the overview with fresh data
   // Saved jobs live here so the account menu can count them and open the list.
   const [savedJobs, setSavedJobs] = useState<Job[]>(loadSavedJobs)
@@ -242,7 +233,6 @@ export default function App() {
   // to an empty setup, so it asks for a company instead of reusing that job's; one the
   // user started here keeps its progress.
   function openView(next: View) {
-    if (next === 'coding') setCodingVisited(true)
     if ((next === 'behavioral' || next === 'technical') && interviewJob?.mode === next) {
       setInterviewReset((r) => ({ ...r, [next]: r[next] + 1 }))
       setInterviewJob(null)
@@ -337,8 +327,7 @@ export default function App() {
           />
         </section>
         <section hidden={view !== 'technical'}>
-          <InterviewWorkspace
-            mode="technical"
+          <TechnicalInterview
             launchRequest={interviewLaunch?.mode === 'technical' ? interviewLaunch : null}
             resetRequest={interviewReset.technical}
             back={
@@ -348,13 +337,6 @@ export default function App() {
             }
             onTryOtherMode={(m, company, position) => launchInterview(m, company, position, interviewJob?.title ?? null)}
           />
-        </section>
-        <section hidden={view !== 'coding'}>
-          {codingVisited && (
-            <Suspense fallback={<p className="coding-muted">Loading the editor…</p>}>
-              <CodingInterview />
-            </Suspense>
-          )}
         </section>
         <section hidden={view !== 'benchmark'}>
           <BenchmarkView />
