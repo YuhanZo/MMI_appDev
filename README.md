@@ -155,7 +155,7 @@ the audio to Google for recognition; nothing goes through our backend.
 │   │   ├── fit_analysis.py    prompt + format check for AI fit analysis
 │   │   ├── job_summary.py     short structured summary of a posting (baseline model, cached)
 │   │   ├── interview_ai.py    standard and resume-aware five-question generation
-│   │   ├── coding_problems.py practice topics, problems (one per topic so far) + interviewer-only notes
+│   │   ├── coding_problems.py 13 practice topics x 3 problems (easy to hard) + interviewer-only notes
 │   │   ├── coding_ai.py       coding interview: AI interviewer turns and the final score
 │   │   ├── resume.py          text from an uploaded resume (PDF, .docx, .txt)
 │   │   ├── baseline.py        general model for the Benchmark (OpenAI-compatible chat API)
@@ -262,8 +262,8 @@ drift apart.
 ## Tests
 
 ```bash
-cd backend && .venv/bin/pytest          # 191 tests
-cd frontend && npm test                 # 147 tests
+cd backend && .venv/bin/pytest          # 192 tests
+cd frontend && npm test                 # 148 tests
 ```
 
 On Windows (PowerShell): `cd backend; .venv\Scripts\python.exe -m pytest -q`
@@ -384,7 +384,7 @@ above) and **Coding practice**, a live coding interview with an AI interviewer o
 MMI (`backend/app/coding_ai.py`). The chosen tab is remembered; an interview started
 from a job's page opens General questions.
 The candidate picks a problem written for this project (`coding_problems.py`: 13 topics
-from Arrays & Hashing to 2-D Dynamic Programming, one problem each for now, more to come;
+from Arrays & Hashing to 2-D Dynamic Programming, three problems each from Easy to Hard;
 each has notes for the interviewer -- expected approach, complexity, edge cases -- that
 never reach the browser) and a language, writes code in the editor and talks it through.
 The code is never run, as in a real interview.

@@ -40,6 +40,13 @@ describe('practiceTree', () => {
     expect(topics.get('graphs')!.problems).toEqual([]) // known topic with no problems yet
   })
 
+  it('lists a topic\'s problems easiest first', () => {
+    const hard = { ...problem('h', 'stack'), difficulty: 'Hard' }
+    const medium = { ...problem('m', 'stack'), difficulty: 'Medium' }
+    const easy = { ...problem('e', 'stack'), difficulty: 'Easy' }
+    expect(topicProgress([hard, easy, medium]).get('stack')!.problems.map((p) => p.id)).toEqual(['e', 'm', 'h'])
+  })
+
   it('suggests the first topic, top to bottom, whose prerequisites are all done', () => {
     expect(suggestedTopic(topicProgress(all()))).toBe('arrays-hashing')
     expect(suggestedTopic(topicProgress(all({ 'arrays-hashing': 8 })))).toBe('two-pointers')

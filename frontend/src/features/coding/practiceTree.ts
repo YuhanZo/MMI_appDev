@@ -55,7 +55,10 @@ export interface TopicProgress {
   state: TopicState // done: every problem solved; started: some solved or attempted
 }
 
-/** Each topic's problems and how far along it is. */
+const DIFFICULTIES = ['Easy', 'Medium', 'Hard']
+const difficultyRank = (d: string) => (DIFFICULTIES.includes(d) ? DIFFICULTIES.indexOf(d) : DIFFICULTIES.length)
+
+/** Each topic's problems, easiest first, and how far along it is. */
 export function topicProgress(problems: CodingProblemInfo[]): Map<string, TopicProgress> {
   const topics = new Map<string, TopicProgress>()
   for (const node of NODES) topics.set(node.id, { name: node.name, problems: [], solved: 0, state: 'todo' })
@@ -67,6 +70,7 @@ export function topicProgress(problems: CodingProblemInfo[]): Map<string, TopicP
     if (p.solved) topic.solved += 1
   }
   for (const topic of topics.values()) {
+    topic.problems.sort((a, b) => difficultyRank(a.difficulty) - difficultyRank(b.difficulty))
     if (topic.problems.length > 0 && topic.solved === topic.problems.length) topic.state = 'done'
     else if (topic.solved > 0 || topic.problems.some((p) => p.best_score !== null)) topic.state = 'started'
   }

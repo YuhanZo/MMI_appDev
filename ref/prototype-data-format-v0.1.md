@@ -597,6 +597,7 @@ not empty), `latency_ms` (integer).
   "best_score": 8, "solved": true }
 ```
 
+- `difficulty`: `Easy` | `Medium` | `Hard`.
 - `topic_id`: one of `arrays-hashing`, `two-pointers`, `stack`, `sliding-window`,
   `binary-search`, `linked-list`, `trees`, `heap`, `backtracking`, `graphs`,
   `intervals-greedy`, `dp-1d`, `dp-2d` (the practice tree's topics); `topic` is its name.

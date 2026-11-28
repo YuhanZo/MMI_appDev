@@ -294,3 +294,13 @@ def test_problems_show_the_best_score_and_whether_it_counts_as_solved(client, mo
     assert (by_id["budget-pair"]["best_score"], by_id["budget-pair"]["solved"]) == (8, True)
     assert (by_id["fewest-coins"]["best_score"], by_id["fewest-coins"]["solved"]) == (6, False)  # below 7
     assert (by_id["sorted-squares"]["best_score"], by_id["sorted-squares"]["solved"]) == (None, False)
+
+
+def test_each_topic_has_three_problems_with_known_difficulties():
+    from collections import Counter
+
+    from app.coding_problems import TOPICS
+
+    assert Counter(p.topic_id for p in PROBLEMS) == {topic: 3 for topic in TOPICS}
+    assert {p.difficulty for p in PROBLEMS} <= {"Easy", "Medium", "Hard"}
+    assert len({p.id for p in PROBLEMS}) == len(PROBLEMS)

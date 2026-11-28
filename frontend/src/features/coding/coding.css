@@ -28,6 +28,14 @@
   color: #d97706;
 }
 
+.coding-difficulty.hard {
+  color: #dc2626;
+}
+
+:root[data-theme='dark'] .coding-difficulty.hard {
+  color: #f87171;
+}
+
 /* Setup */
 
 .coding-setup-intro h1 {
