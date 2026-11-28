@@ -155,7 +155,7 @@ the audio to Google for recognition; nothing goes through our backend.
 │   │   ├── fit_analysis.py    prompt + format check for AI fit analysis
 │   │   ├── job_summary.py     short structured summary of a posting (baseline model, cached)
 │   │   ├── interview_ai.py    standard and resume-aware five-question generation
-│   │   ├── coding_problems.py the coding interview's six problems + interviewer-only notes
+│   │   ├── coding_problems.py practice topics, problems (one per topic so far) + interviewer-only notes
 │   │   ├── coding_ai.py       coding interview: AI interviewer turns and the final score
 │   │   ├── resume.py          text from an uploaded resume (PDF, .docx, .txt)
 │   │   ├── baseline.py        general model for the Benchmark (OpenAI-compatible chat API)
@@ -245,7 +245,7 @@ drift apart.
 | GET | `/api/interview/stats?mode=behavioral\|technical&since=<ISO time>` | `InterviewStats {mode, completed, total}`: interviews of that mode with all five questions answered since `since`, and ever (the setup page sends the start of the user's week, Monday 00:00 local time) |
 | GET | `/api/interview/history?since=<ISO time>` | `InterviewHistoryItem[]` `{started_at, mode, answered, completed, scores}`: every practice interview started since `since` (behavioral, technical and coding), oldest first (the profile overview's activity chart, streaks and scores) |
 | POST | `/api/profile/resume` | multipart `file` (PDF, Word .docx or .txt, up to 5 MB) → `ResumeUploadResult {filename, text, truncated}`: the resume's plain text, at most 15,000 characters; the upload endpoint does not retain the file or text (starting a resume-aware interview separately stores a session snapshot); `413` over 5 MB, `422 {detail: {message, code: bad_resume}}` for an unreadable or unsupported file |
-| GET | `/api/coding/problems` | `CodingProblemInfo[]` `{id, title, difficulty, topic, statement}`: the coding interview's six problems (the interviewer's notes stay on the server) |
+| GET | `/api/coding/problems` | `CodingProblemInfo[]` `{id, title, difficulty, topic_id, topic, statement, best_score, solved}`: the coding problems with the best overall score of ended interviews on each; `solved` from 7 up (the interviewer's notes stay on the server) |
 | POST | `/api/coding/sessions` | `{problem_id?, language}` → `201 CodingSession` with the interviewer's fixed opening line (no AI call); no `problem_id` picks one at random; `422` for an unknown problem |
 | GET | `/api/coding/sessions/{id}` | `CodingSession {session_id, problem, language, status, code, messages, feedback}`, to resume after a reload; `404` if unknown |
 | POST | `/api/coding/sessions/{id}/messages` | `{content, code, language}` → the interviewer's reply (`CodingMessage`) from Aivana (canned in mock mode); saves both messages and the code only if the reply came back; `429 {detail: {retry_after_s}}` when Aivana rate limits, `502` for other Aivana failures; `409` with `code: busy` while the previous message is still with the AI, or `code: ended` once the interview has ended |
@@ -262,7 +262,7 @@ drift apart.
 ## Tests
 
 ```bash
-cd backend && .venv/bin/pytest          # 189 tests
+cd backend && .venv/bin/pytest          # 191 tests
 cd frontend && npm test                 # 142 tests
 ```
 
@@ -383,7 +383,8 @@ The Technical Interview page has two tabs: **General questions** (the five-quest
 above) and **Coding practice**, a live coding interview with an AI interviewer on Aivana
 MMI (`backend/app/coding_ai.py`). The chosen tab is remembered; an interview started
 from a job's page opens General questions.
-The candidate picks one of six problems written for this project (`coding_problems.py`;
+The candidate picks a problem written for this project (`coding_problems.py`: 13 topics
+from Arrays & Hashing to 2-D Dynamic Programming, one problem each for now, more to come;
 each has notes for the interviewer -- expected approach, complexity, edge cases -- that
 never reach the browser) and a language, writes code in the editor and talks it through.
 The code is never run, as in a real interview.

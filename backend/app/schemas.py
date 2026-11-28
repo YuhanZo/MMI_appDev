@@ -376,14 +376,21 @@ MAX_CODE_CHARS = 8_000  # what the interviewer reads of the editor; the dev key 
 MAX_MESSAGE_CHARS = 2_000
 
 
+SOLVED_SCORE = 7  # an ended interview with at least this overall score solves its problem
+
+
 class CodingProblemInfo(BaseModel):
-    """A problem as the candidate sees it (the interviewer's notes stay on the server)."""
+    """A problem as the candidate sees it (the interviewer's notes stay on the server),
+    with how they have done on it so far."""
 
     id: str
     title: str
     difficulty: str
-    topic: str
+    topic_id: str  # e.g. "arrays-hashing"; the practice tree groups problems by it
+    topic: str  # its display name, e.g. "Arrays & Hashing"
     statement: str
+    best_score: int | None = None  # best overall score of an ended interview on it
+    solved: bool = False  # best_score >= SOLVED_SCORE
 
 
 class CodingMessage(BaseModel):

@@ -5,7 +5,7 @@ import random
 from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import or_, update
+from sqlalchemy import or_, select, update
 from sqlalchemy.orm import Session
 
 from app import coding_ai
@@ -21,6 +21,7 @@ from app.schemas import (
     CodingSession,
     CodingSessionCreate,
     CodingTurn,
+    SOLVED_SCORE,
 )
 
 router = APIRouter(prefix="/api/coding", tags=["coding"])
@@ -30,13 +31,16 @@ router = APIRouter(prefix="/api/coding", tags=["coding"])
 BUSY_FOR = timedelta(seconds=120)
 
 
-def _info(problem: CodingProblem) -> CodingProblemInfo:
+def _info(problem: CodingProblem, best_score: int | None = None) -> CodingProblemInfo:
     return CodingProblemInfo(
         id=problem.id,
         title=problem.title,
         difficulty=problem.difficulty,
+        topic_id=problem.topic_id,
         topic=problem.topic,
         statement=problem.statement,
+        best_score=best_score,
+        solved=best_score is not None and best_score >= SOLVED_SCORE,
     )
 
 
@@ -105,8 +109,18 @@ def _aivana_failed(error: AivanaError) -> HTTPException:
 
 
 @router.get("/problems", response_model=list[CodingProblemInfo])
-def list_problems() -> list[CodingProblemInfo]:
-    return [_info(p) for p in PROBLEMS]
+def list_problems(db: Session = Depends(get_db)) -> list[CodingProblemInfo]:
+    """Every problem, with the best overall score of the interviews that ended on it."""
+    best: dict[str, int] = {}
+    for problem_id, feedback in db.execute(
+        select(CodingSessionRecord.problem_id, CodingSessionRecord.feedback).where(
+            CodingSessionRecord.feedback.is_not(None)
+        )
+    ):
+        overall = (feedback or {}).get("overall")
+        if isinstance(overall, int):
+            best[problem_id] = max(best.get(problem_id, 0), overall)
+    return [_info(p, best.get(p.id)) for p in PROBLEMS]
 
 
 @router.post("/sessions", response_model=CodingSession, status_code=201)

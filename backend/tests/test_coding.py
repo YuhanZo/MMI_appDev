@@ -56,7 +56,8 @@ def test_problems_are_listed_without_the_interviewers_notes(client):
     assert res.status_code == 200
     problems = res.json()
     assert [p["id"] for p in problems] == [p.id for p in PROBLEMS]
-    assert set(problems[0]) == {"id", "title", "difficulty", "topic", "statement"}
+    assert set(problems[0]) == {"id", "title", "difficulty", "topic_id", "topic", "statement", "best_score", "solved"}
+    assert (problems[0]["topic_id"], problems[0]["topic"]) == ("arrays-hashing", "Arrays & Hashing")
     assert all(BY_ID[p["id"]].notes not in str(p) for p in problems)
 
 
@@ -268,3 +269,28 @@ def test_an_empty_editor_caps_correctness(client, live_aivana):
 
     assert "the editor was empty" in calls[-1]["prompt"]
     assert "correctness is at most 2" in calls[-1]["prompt"]
+
+
+def test_every_topic_has_a_problem():
+    from app.coding_problems import TOPICS
+
+    assert {p.topic_id for p in PROBLEMS} == set(TOPICS)
+
+
+def finish_with(client, monkeypatch, problem_id, overall):
+    monkeypatch.setattr(coding_ai, "MOCK_FEEDBACK", coding_ai.MOCK_FEEDBACK.model_copy(update={"overall": overall}))
+    session_id = start(client, problem_id)["session_id"]
+    assert client.post(f"/api/coding/sessions/{session_id}/finish", json={}).status_code == 200
+
+
+def test_problems_show_the_best_score_and_whether_it_counts_as_solved(client, monkeypatch):
+    finish_with(client, monkeypatch, "budget-pair", 5)
+    finish_with(client, monkeypatch, "budget-pair", 8)
+    finish_with(client, monkeypatch, "budget-pair", 6)
+    finish_with(client, monkeypatch, "fewest-coins", 6)
+    start(client, "sorted-squares")  # started, never ended: no score
+
+    by_id = {p["id"]: p for p in client.get("/api/coding/problems").json()}
+    assert (by_id["budget-pair"]["best_score"], by_id["budget-pair"]["solved"]) == (8, True)
+    assert (by_id["fewest-coins"]["best_score"], by_id["fewest-coins"]["solved"]) == (6, False)  # below 7
+    assert (by_id["sorted-squares"]["best_score"], by_id["sorted-squares"]["solved"]) == (None, False)

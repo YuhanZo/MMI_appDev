@@ -592,8 +592,16 @@ not empty), `latency_ms` (integer).
 
 ```json
 { "id": "budget-pair", "title": "Two Items Within Budget", "difficulty": "Easy",
-  "topic": "Arrays & Hashing", "statement": "You are given a list of item prices..." }
+  "topic_id": "arrays-hashing", "topic": "Arrays & Hashing",
+  "statement": "You are given a list of item prices...",
+  "best_score": 8, "solved": true }
 ```
+
+- `topic_id`: one of `arrays-hashing`, `two-pointers`, `stack`, `sliding-window`,
+  `binary-search`, `linked-list`, `trees`, `heap`, `backtracking`, `graphs`,
+  `intervals-greedy`, `dp-1d`, `dp-2d` (the practice tree's topics); `topic` is its name.
+- `best_score`: the best `overall` of the interviews on it that ended, or `null`.
+- `solved`: `best_score` is 7 or more.
 
 `POST /api/coding/sessions` takes `{"problem_id": "budget-pair", "language": "python"}`
 (`problem_id` optional: random) and returns a `CodingSession`, as does

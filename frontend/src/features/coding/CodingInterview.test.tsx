@@ -13,8 +13,8 @@ vi.mock('./CodeEditor', () => ({
 }))
 
 const PROBLEMS = [
-  { id: 'budget-pair', title: 'Two Items Within Budget', difficulty: 'Easy', topic: 'Arrays & Hashing', statement: 'Find two prices.' },
-  { id: 'fewest-coins', title: 'Fewest Coins for an Amount', difficulty: 'Medium', topic: 'Dynamic Programming', statement: 'Fewest coins.' },
+  { id: 'budget-pair', title: 'Two Items Within Budget', difficulty: 'Easy', topic_id: 'arrays-hashing', topic: 'Arrays & Hashing', statement: 'Find two prices.', best_score: null, solved: false },
+  { id: 'fewest-coins', title: 'Fewest Coins for an Amount', difficulty: 'Medium', topic_id: 'dp-1d', topic: '1-D Dynamic Programming', statement: 'Fewest coins.', best_score: null, solved: false },
 ]
 
 const SESSION: CodingSession = {

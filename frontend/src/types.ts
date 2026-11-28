@@ -263,8 +263,11 @@ export interface CodingProblemInfo {
   id: string
   title: string
   difficulty: string
-  topic: string
+  topic_id: string // e.g. 'arrays-hashing'; the practice tree groups problems by it
+  topic: string // its display name
   statement: string
+  best_score: number | null // best overall score of an ended interview on it
+  solved: boolean // best_score >= 7
 }
 
 export interface CodingMessage {
