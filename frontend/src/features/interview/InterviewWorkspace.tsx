@@ -246,7 +246,6 @@ export default function InterviewWorkspace({
                   <br />
                   Interview<span aria-hidden="true">.</span>
                 </h1>
-                <p>Practice five questions for a real opening, with feedback after each answer.</p>
               </div>
               <div className="interview-stats">
                 <div className="interview-stat" aria-label="Completed this week">

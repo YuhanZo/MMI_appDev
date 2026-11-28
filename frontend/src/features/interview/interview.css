@@ -133,13 +133,6 @@
   color: var(--aivana-color-accent-violet);
 }
 
-.interview-hero > div > p {
-  max-width: 300px;
-  margin: 0;
-  color: var(--aivana-color-text-secondary);
-  line-height: 1.5;
-}
-
 .interview-stats {
   display: flex;
   flex-wrap: wrap;
@@ -246,10 +239,6 @@
   color: var(--aivana-color-success, #188038);
 }
 
-.interview-resume-status span {
-  color: var(--aivana-color-text-secondary);
-  font-size: 13px;
-}
 
 .interview-field {
   display: grid;

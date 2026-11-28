@@ -91,11 +91,6 @@ export default function InterviewSetup({
     <section className="interview-panel interview-setup-panel" aria-label={`${label} Interview Setup`}>
       <div className={`interview-resume-status${hasResume ? ' uploaded' : ''}`} aria-label="Resume status">
         <strong>{hasResume ? 'Resume Uploaded' : 'No Resume Uploaded'}</strong>
-        <span>
-          {hasResume
-            ? 'Questions will be personalized using your uploaded resume.'
-            : 'Upload a resume from Profile to personalize your interview.'}
-        </span>
       </div>
       <form
         className="interview-setup-grid"
