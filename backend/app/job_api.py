@@ -179,7 +179,10 @@ def extract_listings(body: Any) -> list[dict[str, Any]]:
 #  Calling the API 
 
 def _cache_path(params: dict[str, str]) -> Path:
-    key = hashlib.sha256(json.dumps(params, sort_keys=True).encode()).hexdigest()[:16]
+    # JSearch ignores case, so "SWE at nvidia" and "swe at NVIDIA" share one cache entry
+    # (and one request from the 200-a-month quota).
+    keyed = {**params, "query": params.get("query", "").strip().lower()}
+    key = hashlib.sha256(json.dumps(keyed, sort_keys=True).encode()).hexdigest()[:16]
     return CACHE_DIR / f"{CACHE_VERSION}-{key}.json"
 
 

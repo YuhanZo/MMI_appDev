@@ -382,6 +382,100 @@ describe('InterviewWorkspace', () => {
     expect(session).toMatchObject({ company: 'Aivana', position: 'Senior Engineer' }) // the posting's own names
   })
 
+  it('spells out an abbreviated title when looking it up, and matches it', async () => {
+    const swe = { ...ROLE, id: 'swe-1', company: 'NVIDIA Corporation', title: 'Senior Software Engineer, Networking' }
+    const fetchMock = mockInterviewApi({ roles: [swe] })
+    const user = userEvent.setup()
+    render(<InterviewWorkspace mode="behavioral" onTryOtherMode={vi.fn()} />)
+    await user.type(screen.getByLabelText('Company'), 'nvidia')
+    await user.type(screen.getByLabelText('Position / Job Title'), 'swe')
+    await user.click(screen.getByRole('button', { name: 'Find this role' }))
+
+    expect(await screen.findByRole('radio', { name: /Senior Software Engineer, Networking/ })).toBeChecked()
+    const search = fetchMock.mock.calls.find(([url]) => url === '/api/jobs/search')
+    expect(JSON.parse(String(search?.[1]?.body)).job_functions).toEqual(['software engineer at nvidia'])
+  })
+
+  it('offers the company\'s other open roles when none match the title', async () => {
+    const other = { ...ROLE, id: 'acct-1', company: 'Aivana', title: 'Account Executive' }
+    mockInterviewApi({ roles: [other] })
+    const user = userEvent.setup()
+    render(<InterviewWorkspace mode="behavioral" onTryOtherMode={vi.fn()} />)
+    await user.type(screen.getByLabelText('Company'), 'Aivana')
+    await user.type(screen.getByLabelText('Position / Job Title'), 'robotics')
+    await user.click(screen.getByRole('button', { name: 'Find this role' }))
+
+    expect(await screen.findByText(/No “robotics” roles open at Aivana right now\. Other open roles there:/)).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: /Account Executive/ })).toBeChecked()
+    expect(screen.getByRole('button', { name: 'Start interview for this role' })).toBeEnabled()
+  })
+
+  it('looks up the company on its own when the title search has none of its roles', async () => {
+    const fetchMock = mockInterviewApi()
+    const searchReplies = [[OTHER_COMPANY], [{ ...ROLE, id: 'ms-1', company: 'Microsoft', title: 'Account Manager' }]]
+    const route = fetchMock.getMockImplementation()!
+    fetchMock.mockImplementation(async (url: string, init?: RequestInit) =>
+      url === '/api/jobs/search' ? new Response(JSON.stringify(searchReplies.shift() ?? []), { status: 200 }) : route(url, init),
+    )
+    const user = userEvent.setup()
+    render(<InterviewWorkspace mode="behavioral" onTryOtherMode={vi.fn()} />)
+    await user.type(screen.getByLabelText('Company'), 'microsoft')
+    await user.type(screen.getByLabelText('Position / Job Title'), 'robotics')
+    await user.click(screen.getByRole('button', { name: 'Find this role' }))
+
+    expect(await screen.findByText(/Other open roles there:/)).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: /Account Manager/ })).toBeChecked()
+  })
+
+  it('ignores a lookup that was overtaken by an edit and a newer lookup', async () => {
+    const fetchMock = mockInterviewApi()
+    const route = fetchMock.getMockImplementation()!
+    const nvidiaRole = { ...ROLE, id: 'nv-1', company: 'NVIDIA', title: 'Software Engineer' }
+    const microsoftRole = { ...ROLE, id: 'ms-1', company: 'Microsoft', title: 'Software Engineer' }
+    let answerNvidia: (r: Response) => void = () => {}
+    fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
+      if (url !== '/api/jobs/search') return route(url, init)
+      const query: string = JSON.parse(String(init?.body)).job_functions[0]
+      if (query.includes('nvidia')) return new Promise<Response>((resolve) => (answerNvidia = resolve))
+      return new Response(JSON.stringify([microsoftRole]), { status: 200 })
+    })
+    const user = userEvent.setup()
+    render(<InterviewWorkspace mode="behavioral" onTryOtherMode={vi.fn()} />)
+    await user.type(screen.getByLabelText('Company'), 'nvidia')
+    await user.type(screen.getByLabelText('Position / Job Title'), 'software')
+    await user.click(screen.getByRole('button', { name: 'Find this role' }))
+
+    // While NVIDIA is still loading, switch to Microsoft and look that up.
+    await user.clear(screen.getByLabelText('Company'))
+    await user.type(screen.getByLabelText('Company'), 'microsoft')
+    await user.click(screen.getByRole('button', { name: 'Find this role' }))
+    expect(await screen.findByRole('radio', { name: /Software Engineer/ })).toBeChecked()
+
+    answerNvidia(new Response(JSON.stringify([nvidiaRole]), { status: 200 }))
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(screen.getByText(/at Microsoft\. Pick one/)).toBeInTheDocument()
+    expect(screen.queryByText(/NVIDIA/)).not.toBeInTheDocument()
+  })
+
+  it('makes no second search for a lookup whose page has gone', async () => {
+    const fetchMock = mockInterviewApi()
+    const route = fetchMock.getMockImplementation()!
+    let answerFirst: (r: Response) => void = () => {}
+    fetchMock.mockImplementation(async (url: string, init?: RequestInit) =>
+      url === '/api/jobs/search' ? new Promise<Response>((resolve) => (answerFirst = resolve)) : route(url, init),
+    )
+    const user = userEvent.setup()
+    const { unmount } = render(<InterviewWorkspace mode="behavioral" onTryOtherMode={vi.fn()} />)
+    await user.type(screen.getByLabelText('Company'), 'microsoft')
+    await user.type(screen.getByLabelText('Position / Job Title'), 'software')
+    await user.click(screen.getByRole('button', { name: 'Find this role' }))
+    unmount()
+
+    answerFirst(new Response(JSON.stringify([OTHER_COMPANY]), { status: 200 })) // nothing from Microsoft
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(fetchMock.mock.calls.filter(([url]) => url === '/api/jobs/search')).toHaveLength(1)
+  })
+
   it('does not start when no matching role is found', async () => {
     const fetchMock = mockInterviewApi({ roles: [OTHER_COMPANY] })
     const user = userEvent.setup()
@@ -390,7 +484,13 @@ describe('InterviewWorkspace', () => {
     await user.type(screen.getByLabelText('Position / Job Title'), 'software')
     await user.click(screen.getByRole('button', { name: 'Find this role' }))
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('No open “software” roles found at “microsoft”')
+    expect(await screen.findByRole('alert')).toHaveTextContent('This search found no openings at “microsoft”')
+    // Nothing from Microsoft for the title, so its openings in general were looked up too.
+    const searches = fetchMock.mock.calls.filter(([url]) => url === '/api/jobs/search')
+    expect(searches.map(([, init]) => JSON.parse(String(init?.body)).job_functions[0])).toEqual([
+      'software at microsoft',
+      'jobs at microsoft',
+    ])
     expect(screen.queryByRole('button', { name: 'Start interview for this role' })).not.toBeInTheDocument()
     expect(fetchMock.mock.calls.some(([url]) => url === '/api/interview/sessions')).toBe(false)
   })

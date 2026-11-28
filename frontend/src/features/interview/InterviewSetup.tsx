@@ -1,8 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import * as api from '../../api'
 import type { InterviewMode, Job } from '../../types'
+import { expandTitle, pickRoles } from './roleMatching'
 
-const MAX_ROLES = 5
 
 interface InterviewSetupProps {
   mode: InterviewMode
@@ -18,25 +18,12 @@ interface InterviewSetupProps {
 type Lookup =
   | { status: 'idle' }
   | { status: 'searching' }
-  | { status: 'found'; roles: Job[] }
+  | { status: 'found'; roles: Job[]; otherRoles: boolean } // otherRoles: none matched the title
   | { status: 'none' }
   | { status: 'error'; message: string }
 
-const normalize = (text: string) => text.toLowerCase().replace(/[^a-z0-9]/g, '')
-
-/** "Microsoft Corporation" is Microsoft; "Microsoftie Labs" isn't a match for "Soft". */
-function sameCompany(listed: string, typed: string): boolean {
-  const a = normalize(listed)
-  const b = normalize(typed)
-  return b.length >= 2 && (a === b || a.startsWith(b) || b.startsWith(a))
-}
-
-/** The title shares a real word with what was typed ("software" matches "Software Engineer"). */
-function relatedTitle(title: string, typed: string): boolean {
-  const words = typed.toLowerCase().split(/[^a-z0-9+#]+/).filter((w) => w.length >= 3)
-  const lower = title.toLowerCase()
-  return words.length > 0 && words.some((w) => lower.includes(w))
-}
+// The employer's name without a trailing period, so it can end a sentence ("..., Inc.").
+const employer = (job: Job) => job.company.replace(/\.+$/, '')
 
 // Practice starts from a real opening: what was typed is looked up first (JSearch, via
 // the job search endpoint), and the interview uses the chosen posting's own company and
@@ -54,32 +41,51 @@ export default function InterviewSetup({
   const label = mode === 'behavioral' ? 'Behavioral' : 'Technical'
   const [lookup, setLookup] = useState<Lookup>({ status: 'idle' })
   const [chosen, setChosen] = useState<string | null>(null)
+  // Bumped by every new lookup and every edit: a lookup whose number is no longer current
+  // was overtaken, so whatever it brings back (results, a second search, an error) is dropped.
+  const lookupNumber = useRef(0)
+  // Leaving the setup (e.g. an interview launched from a job's page replaces it) drops a
+  // lookup in progress too, so it can't still make its second JSearch request.
+  useEffect(() => {
+    const number = lookupNumber
+    return () => {
+      number.current += 1
+    }
+  }, [])
   const ready = company.trim().length > 0 && position.trim().length > 0
 
   async function findRoles() {
     const typedCompany = company.trim()
     const typedPosition = position.trim()
+    const mine = ++lookupNumber.current
+    const current = () => mine === lookupNumber.current
     setLookup({ status: 'searching' })
     try {
-      const results = await api.searchJobs({
-        location: '',
-        job_functions: [`${typedPosition} at ${typedCompany}`],
-        experience_levels: [],
-        job_types: [],
-        work_models: [],
-      })
-      const roles = results
-        .filter((job) => sameCompany(job.company, typedCompany) && relatedTitle(job.title, typedPosition))
-        .slice(0, MAX_ROLES)
+      const search = (query: string) =>
+        api.searchJobs({ location: '', job_functions: [query], experience_levels: [], job_types: [], work_models: [] })
+      // Abbreviations spelled out ("swe" -> "software engineer"), as postings are titled.
+      let picked = pickRoles(
+        await search(`${expandTitle(typedPosition) || typedPosition} at ${typedCompany}`),
+        typedCompany,
+        typedPosition,
+      )
+      // Nothing at all from that company for this title: look for its openings in general,
+      // so its other roles can still be offered. (A second JSearch request, only here.)
+      if (!current()) return
+      if (picked.roles.length === 0) picked = pickRoles(await search(`jobs at ${typedCompany}`), typedCompany, typedPosition)
+      if (!current()) return
+      const { roles, otherRoles } = picked
       setChosen(roles[0]?.id ?? null)
-      setLookup(roles.length > 0 ? { status: 'found', roles } : { status: 'none' })
+      setLookup(roles.length > 0 ? { status: 'found', roles, otherRoles } : { status: 'none' })
     } catch (e) {
+      if (!current()) return
       setLookup({ status: 'error', message: `Couldn't look up roles: ${String(e)}` })
     }
   }
 
   // Changing what was typed makes the last lookup stale.
   function edit(change: (value: string) => void, value: string) {
+    lookupNumber.current += 1
     change(value)
     setLookup({ status: 'idle' })
     setChosen(null)
@@ -124,8 +130,9 @@ export default function InterviewSetup({
       {lookup.status === 'found' ? (
         <fieldset className="interview-roles">
           <legend>
-            Found {lookup.roles.length} open {lookup.roles.length === 1 ? 'role' : 'roles'} at {lookup.roles[0].company}.
-            Pick one to practice for:
+            {lookup.otherRoles
+              ? `No “${position.trim()}” roles open at ${employer(lookup.roles[0])} right now. Other open roles there:`
+              : `Found ${lookup.roles.length} open ${lookup.roles.length === 1 ? 'role' : 'roles'} at ${employer(lookup.roles[0])}. Pick one to practice for:`}
           </legend>
           {lookup.roles.map((r) => (
             <label key={r.id} className={chosen === r.id ? 'selected' : ''}>
@@ -146,8 +153,8 @@ export default function InterviewSetup({
         </fieldset>
       ) : lookup.status === 'none' ? (
         <p className="interview-role-none" role="alert">
-          No open “{position.trim()}” roles found at “{company.trim()}”. Check the spelling, or try a more specific
-          title such as “Software Engineer Intern”.
+          This search found no openings at “{company.trim()}”. Check the spelling of the company name, or try again
+          later.
         </p>
       ) : lookup.status === 'error' ? (
         <p className="error" role="alert">

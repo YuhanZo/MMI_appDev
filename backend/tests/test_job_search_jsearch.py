@@ -190,3 +190,10 @@ def test_salary_is_built_from_min_and_max_when_there_is_no_text(fields, salary):
 )
 def test_work_model_is_blank_when_the_posting_does_not_say(fields, work_model):
     assert job_api.to_job(listing("w", "Engineer", **fields))["work_model"] == work_model
+
+
+def test_searches_differing_only_in_case_share_a_cache_entry():
+    assert job_api._cache_path({"query": "SWE at nvidia"}) == job_api._cache_path({"query": "swe at NVIDIA "})
+    assert job_api._cache_path({"query": "swe at nvidia"}) != job_api._cache_path({"query": "swe at intel"})
+    with_filter = {"query": "swe at nvidia", "employment_types": "INTERN"}
+    assert job_api._cache_path(with_filter) != job_api._cache_path({"query": "swe at nvidia"})

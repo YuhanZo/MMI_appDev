@@ -118,9 +118,18 @@ also use Aivana and are persisted in SQLite.
 
 Practice interviews start from a real opening. On the interview setup, the typed
 company and title are looked up first (`/api/jobs/search`, so JSearch in
-`JOB_API_MODE=jsearch`): up to five openings at that company whose title shares a word
-with what was typed are listed, and the interview uses the chosen posting's own company
-and title. If none match, the interview can't start until the input is changed. (In
+`JOB_API_MODE=jsearch`), with common abbreviations spelled out ("swe" -> software
+engineer, "sde", "pm", "mle", "ds", "sre", ...; `roleMatching.ts`). Up to five openings
+at that company are listed, best title match first. The company matches by whole words,
+ignoring legal endings like Inc. or Corporation ("nvidia" finds "2100 NVIDIA USA";
+"Meta" doesn't find "Metaverse Labs"). If none of the results are from that company, a
+second search for the company alone ("jobs at nvidia") runs. If the company has openings
+but none fit the title, its other open roles are offered instead. The interview uses the
+chosen posting's own company and title. If neither search finds the company, the
+interview can't start until the input is changed. Editing the fields or starting a new
+lookup drops a lookup still in progress (so does leaving the setup), so a late reply
+can't show the wrong company or make a second JSearch request. JSearch results are cached for 24 h regardless
+of case, so "SWE" and "swe" cost one request. (In
 mock mode only the three canned jobs exist, e.g. "Example Company" / "Software Engineer
 Intern".) An interview started from a job's page skips the lookup. The setup page also shows how many
 interviews of that mode were completed this week (all five questions answered,
@@ -262,8 +271,8 @@ drift apart.
 ## Tests
 
 ```bash
-cd backend && .venv/bin/pytest          # 192 tests
-cd frontend && npm test                 # 150 tests
+cd backend && .venv/bin/pytest          # 193 tests
+cd frontend && npm test                 # 161 tests
 ```
 
 On Windows (PowerShell): `cd backend; .venv\Scripts\python.exe -m pytest -q`
