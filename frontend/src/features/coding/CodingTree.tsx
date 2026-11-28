@@ -121,10 +121,6 @@ export default function CodingTree({
     <section className="coding-setup" aria-label="Coding Practice Setup">
       <div className="coding-setup-intro">
         <h1>Coding practice</h1>
-        <p>
-          Work down the tree from the basics: pick a topic, solve its problem while you talk it through with an AI
-          interviewer, and the topic lights up once you score 7 or more. The code isn't run.
-        </p>
       </div>
 
       {loadError && <p className="coding-error" role="alert">{loadError}</p>}

@@ -31,13 +31,9 @@
 /* Setup */
 
 .coding-setup-intro h1 {
-  margin-bottom: var(--aivana-space-2);
+  margin-bottom: var(--aivana-space-4);
 }
 
-.coding-setup-intro p {
-  margin: 0 0 20px;
-  color: var(--aivana-color-text-secondary);
-}
 
 .coding-problem {
   position: relative;
