@@ -243,3 +243,28 @@ def test_finishing_while_the_ai_is_busy_is_refused_without_scoring_twice(client,
     res = client.post(f"/api/coding/sessions/{session_id}/finish", json={})
     assert res.status_code == 409 and res.json()["detail"]["code"] == "busy"
     assert calls == []
+
+
+def test_the_score_prompt_ends_with_the_final_code_and_the_answer_format(client, live_aivana):
+    calls, replies = live_aivana
+    session_id = start(client)["session_id"]
+    say(client, session_id, "Hash map, O(n).")
+    replies.append({"structured": FEEDBACK})
+
+    client.post(f"/api/coding/sessions/{session_id}/finish", json={"code": "seen = {}", "language": "python"})
+
+    prompt = calls[-1]["prompt"]
+    assert prompt.index("CANDIDATE: Hash map, O(n).") < prompt.index("```\nseen = {}\n```") < prompt.index('"understanding"')
+    assert "Judge correctness from this code" in prompt
+    assert "correctness is at most 2" not in prompt
+
+
+def test_an_empty_editor_caps_correctness(client, live_aivana):
+    calls, replies = live_aivana
+    session_id = start(client)["session_id"]
+    replies.append({"structured": FEEDBACK})
+
+    client.post(f"/api/coding/sessions/{session_id}/finish", json={"code": "   ", "language": "python"})
+
+    assert "the editor was empty" in calls[-1]["prompt"]
+    assert "correctness is at most 2" in calls[-1]["prompt"]

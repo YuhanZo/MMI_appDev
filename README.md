@@ -260,7 +260,7 @@ drift apart.
 ## Tests
 
 ```bash
-cd backend && .venv/bin/pytest          # 187 tests
+cd backend && .venv/bin/pytest          # 189 tests
 cd frontend && npm test                 # 138 tests
 ```
 
