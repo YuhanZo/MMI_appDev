@@ -225,7 +225,8 @@ describe('App', () => {
     await user.click(screen.getByRole('tab', { name: 'Coding practice' }))
     // The editor's code loads on first use, which can take over a second while the suite runs in parallel.
     expect(await screen.findByRole('region', { name: 'Coding Practice Setup' }, { timeout: 5000 })).toBeVisible()
-    expect(fetchMock.mock.calls.some(([url]) => url === '/api/coding/problems')).toBe(true)
+    // The request goes out just after the first render, so wait for it rather than check at once.
+    await waitFor(() => expect(fetchMock.mock.calls.some(([url]) => url === '/api/coding/problems')).toBe(true))
   })
 
   it('opens the Scenario Test from the sidebar and only then loads its questions', async () => {
