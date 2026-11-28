@@ -29,9 +29,6 @@
 }
 
 /* Setup */
-.coding-setup {
-  max-width: 820px;
-}
 
 .coding-setup-intro h1 {
   margin-bottom: var(--aivana-space-2);
@@ -40,20 +37,6 @@
 .coding-setup-intro p {
   margin: 0 0 20px;
   color: var(--aivana-color-text-secondary);
-}
-
-.coding-problems {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  gap: var(--aivana-space-3);
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-.coding-problems legend {
-  margin-bottom: var(--aivana-space-2);
-  font-weight: 600;
 }
 
 .coding-problem {
@@ -576,5 +559,222 @@
 
   .coding-feedback-lists {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Practice tree */
+.practice-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 320px);
+  align-items: start;
+  gap: var(--aivana-space-4);
+}
+
+.practice-tree-frame {
+  padding: var(--aivana-space-3) var(--aivana-space-4) var(--aivana-space-4);
+  border: 1px solid var(--aivana-color-border-hairline);
+  border-radius: var(--aivana-radius-lg);
+  background-color: var(--aivana-color-surface-row);
+  background-image: radial-gradient(color-mix(in srgb, var(--aivana-color-text-secondary) 28%, transparent) 1px, transparent 1px);
+  background-size: 16px 16px;
+  container-type: inline-size; /* the tree switches to a list when this gets narrow */
+}
+
+.practice-summary {
+  margin: 0 0 var(--aivana-space-2);
+  color: var(--aivana-color-text-secondary);
+  font-size: 13px;
+}
+
+.practice-tree {
+  position: relative;
+}
+
+.practice-tree-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.practice-tree-lines path {
+  fill: none;
+  stroke: color-mix(in srgb, var(--aivana-color-text-secondary) 45%, transparent);
+  stroke-width: 2;
+}
+
+.practice-tree-lines path.lit {
+  stroke: var(--aivana-color-accent-teal);
+}
+
+.practice-node {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 5px;
+  width: 136px;
+  padding: 7px 10px 8px;
+  transform: translate(-50%, -50%);
+  border: 1px solid var(--aivana-color-border-control);
+  border-radius: var(--aivana-radius-md);
+  background: var(--aivana-color-surface-card);
+  color: var(--aivana-color-text-primary);
+  font: inherit;
+  cursor: pointer;
+  transition: transform 0.12s, box-shadow 0.12s;
+}
+
+.practice-node:hover {
+  transform: translate(-50%, -50%) translateY(-1px);
+  box-shadow: 0 3px 10px rgb(0 0 0 / 12%);
+}
+
+.practice-node:focus-visible {
+  outline: 2px solid var(--aivana-color-action-link);
+  outline-offset: 2px;
+}
+
+.practice-node-name {
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.practice-node-bar {
+  display: block;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--aivana-color-text-secondary) 22%, transparent);
+}
+
+.practice-node-bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--aivana-color-accent-teal);
+}
+
+/* Lit up: every problem in the topic solved */
+.practice-node.done {
+  border-color: color-mix(in srgb, var(--aivana-color-accent-teal) 70%, black);
+  background: color-mix(in srgb, var(--aivana-color-accent-teal) 78%, black);
+  color: #fff;
+}
+
+.practice-node.done .practice-node-bar {
+  background: rgb(255 255 255 / 25%);
+}
+
+.practice-node.done .practice-node-bar span {
+  background: #7ff0c8;
+}
+
+.practice-node.started {
+  border-color: var(--aivana-color-accent-teal);
+}
+
+.practice-node.suggested {
+  border-color: var(--aivana-color-accent-violet);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--aivana-color-accent-violet) 25%, transparent);
+}
+
+.practice-node.selected {
+  outline: 2px solid var(--aivana-color-action-link);
+  outline-offset: 2px;
+}
+
+.practice-node-next {
+  position: absolute;
+  top: -9px;
+  right: -8px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--aivana-color-accent-violet);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.practice-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--aivana-space-3);
+  padding: var(--aivana-space-4);
+  border: 1px solid var(--aivana-color-border-hairline);
+  border-radius: var(--aivana-radius-lg);
+  background: var(--aivana-color-surface-card);
+}
+
+.practice-panel h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.practice-panel > .coding-muted {
+  margin: calc(-1 * var(--aivana-space-2)) 0 0;
+}
+
+.practice-problems {
+  display: flex;
+  flex-direction: column;
+  gap: var(--aivana-space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.practice-problems .coding-problem-title {
+  display: flex;
+  align-items: center;
+  gap: var(--aivana-space-1);
+}
+
+.practice-problems .coding-problem-title svg {
+  color: var(--aivana-color-accent-teal);
+}
+
+.practice-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--aivana-space-2);
+}
+
+/* Side by side only when there's room for both */
+@media (max-width: 1279px) {
+  .practice-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Too narrow for the tree (about 470px): the topics as a list, in order */
+@container (max-width: 470px) {
+  .practice-tree {
+    display: flex;
+    flex-direction: column;
+    gap: var(--aivana-space-2);
+    min-width: 0;
+    height: auto !important;
+  }
+
+  .practice-tree-lines {
+    display: none;
+  }
+
+  .practice-node,
+  .practice-node:hover {
+    position: relative;
+    left: auto !important;
+    top: auto !important;
+    width: 100%;
+    transform: none;
+  }
+
+  .practice-node-name {
+    text-align: left;
   }
 }

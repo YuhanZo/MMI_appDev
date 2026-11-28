@@ -6,7 +6,7 @@ import '../interview/interview.css'
 import CodeEditor from './CodeEditor'
 import CodingChat from './CodingChat'
 import CodingFeedbackView from './CodingFeedbackView'
-import CodingSetup from './CodingSetup'
+import CodingTree from './CodingTree'
 import { LANGUAGES } from './codingLanguages'
 import { codeKey, MAX_CODE_CHARS, SESSION_KEY, store, stored } from './codingStorage'
 import './coding.css'
@@ -167,7 +167,7 @@ export default function CodingInterview() {
       </div>
     )
   }
-  if (!session) return <CodingSetup starting={starting} error={setupError} onStart={start} />
+  if (!session) return <CodingTree starting={starting} error={setupError} onStart={start} />
 
   if (session.status === 'completed' && session.feedback) {
     return <CodingFeedbackView session={session} feedback={session.feedback} onAnother={leave} />

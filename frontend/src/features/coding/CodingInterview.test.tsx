@@ -67,8 +67,8 @@ afterEach(() => {
 })
 
 async function startInterview(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(await screen.findByRole('radio', { name: /Fewest Coins for an Amount/ }))
-  await user.selectOptions(screen.getByLabelText('Language'), 'java')
+  await user.click(await screen.findByRole('button', { name: /^1-D Dynamic Programming,/ }))
+  await user.click(screen.getByRole('radio', { name: /Fewest Coins for an Amount/ }))
   await user.click(screen.getByRole('button', { name: 'Start interview' }))
   await screen.findByRole('heading', { name: 'Fewest Coins for an Amount' })
 }
@@ -81,20 +81,10 @@ describe('CodingInterview', () => {
 
     await startInterview(user)
 
-    expect(calls.find((c) => c.url === '/api/coding/sessions')?.body).toEqual({ problem_id: 'fewest-coins', language: 'java' })
+    expect(calls.find((c) => c.url === '/api/coding/sessions')?.body).toEqual({ problem_id: 'fewest-coins', language: 'python' })
     expect(screen.getByRole('region', { name: 'Problem' })).toHaveTextContent('Fewest coins.')
     expect(within(screen.getByRole('region', { name: 'Interviewer chat' })).getByText('Hi, read the problem first.')).toBeInTheDocument()
     expect(localStorage.getItem(SESSION_KEY)).toBe('s1')
-  })
-
-  it('can let the server pick a problem', async () => {
-    const calls = mockApi()
-    const user = userEvent.setup()
-    render(<CodingInterview />)
-
-    await user.click(await screen.findByRole('button', { name: 'Start interview' }))
-    await screen.findByRole('region', { name: 'Interviewer chat' })
-    expect(calls.find((c) => c.url === '/api/coding/sessions')?.body).toEqual({ problem_id: null, language: 'python' })
   })
 
   it('sends a message with the current code and shows the reply', async () => {

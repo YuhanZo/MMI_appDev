@@ -263,7 +263,7 @@ drift apart.
 
 ```bash
 cd backend && .venv/bin/pytest          # 191 tests
-cd frontend && npm test                 # 142 tests
+cd frontend && npm test                 # 147 tests
 ```
 
 On Windows (PowerShell): `cd backend; .venv\Scripts\python.exe -m pytest -q`
@@ -404,8 +404,15 @@ The code is never run, as in a real interview.
   message or finish meanwhile gets `409 busy` without calling the AI, so two tabs or a
   double click can't pay twice or save two replies. The mark is cleared when the call
   ends, and lapses by itself if the request dies.
-- **The page** (`frontend/src/features/coding`): pick a problem (or "Surprise me") and a
-  language; the problem sits above a CodeMirror 6 editor (syntax highlighting for
+- **The practice tree** (`CodingTree.tsx`, layout and rules in `practiceTree.ts`): the
+  13 topics drawn as a tree from basic to advanced. A topic lights up (and the lines
+  leaving it turn green) once all its problems are solved, i.e. scored 7 or more; a bar
+  in each node shows how many are. Every topic can be opened; "Next" marks the first one,
+  top to bottom, whose prerequisites are all done. Picking a topic lists its problems
+  with their best score. When the tree
+  has less than about 470px (phones), it becomes a list in the same order.
+- **The page** (`frontend/src/features/coding`): pick a problem from the tree (it opens
+  in Python; the language is chosen in the interview's header); the problem sits above a CodeMirror 6 editor (syntax highlighting for
   Python, Java, C++, JavaScript, TypeScript and Go; colors follow light/dark mode), with
   the chat beside it. While a reply is on its way the chat shows "Interviewer is
   typing…" and the seconds waited, and Send is disabled. If a reply fails, the message
@@ -530,7 +537,10 @@ call JSearch: `conftest.py` forces mock mode and fails on any real request.
   uploaded resume text are saved in the browser (localStorage), not as a
   server-side Profile record. Fit analysis sends both when requested; starting
   a resume-aware interview stores a separate immutable resume snapshot for that
-  session.
+  session. Practice history is also per server, not per person: everyone using the
+  same backend shares the profile overview's calendar, streaks and average, and the
+  coding practice tree's scores (a problem solved by one person shows as solved for
+  all). Separating them needs a user or guest id on interview and coding sessions.
 - `FitAnalysisResult` has no `match_score`, though the proposal's success
   criteria and UI mockup both call for one.
 - Tables are created via `create_all`; move to Alembic once the schema settles.
