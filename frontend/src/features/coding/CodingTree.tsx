@@ -109,8 +109,9 @@ export default function CodingTree({
   const suggested = useMemo(() => suggestedTopic(topics), [topics])
   const selected = picked ?? suggested ?? NODES[0].id
   const topic = topics.get(selected)!
-  const problem = topic.problems.find((p) => p.id === chosenProblem) ?? topic.problems[0]
-  const solvedCount = (problems ?? []).filter((p) => p.solved).length
+  // Unless one was clicked: the first problem not solved yet (any can still be picked to redo).
+  const problem =
+    topic.problems.find((p) => p.id === chosenProblem) ?? topic.problems.find((p) => !p.solved) ?? topic.problems[0]
 
   function selectTopic(id: string) {
     setPicked(id)
@@ -129,19 +130,19 @@ export default function CodingTree({
       {problems && (
         <div className="practice-layout">
           <div className="practice-tree-frame">
-            <p className="practice-summary">
-              <strong>{solvedCount}</strong> of {problems.length} problems solved
-              <span title="There are no accounts yet, so scores are saved on the server and shared by everyone using it.">
-                {' · '}Shared progress: everyone using this server sees the same scores
-              </span>
-            </p>
             <Tree topics={topics} selected={selected} suggested={suggested} onSelect={selectTopic} />
           </div>
 
           <aside className="practice-panel" aria-label={`${topic.name} problems`}>
             <h2>{topic.name}</h2>
             <p className="coding-muted">
-              {stateLabel(topic, selected === suggested)}
+              {stateLabel(topic, selected === suggested)}{' '}
+              <span
+                className="practice-shared"
+                title="There are no accounts yet: solved problems and best scores are saved on the server and shared by everyone using it."
+              >
+                (shared)
+              </span>
             </p>
             {topic.problems.length === 0 ? (
               <p className="coding-muted">No problems in this topic yet.</p>

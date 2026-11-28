@@ -263,7 +263,7 @@ drift apart.
 
 ```bash
 cd backend && .venv/bin/pytest          # 192 tests
-cd frontend && npm test                 # 148 tests
+cd frontend && npm test                 # 150 tests
 ```
 
 On Windows (PowerShell): `cd backend; .venv\Scripts\python.exe -m pytest -q`
@@ -409,7 +409,8 @@ The code is never run, as in a real interview.
   leaving it turn green) once all its problems are solved, i.e. scored 7 or more; a bar
   in each node shows how many are. Every topic can be opened; "Next" marks the first one,
   top to bottom, whose prerequisites are all done. Picking a topic lists its problems
-  with their best score. When the tree
+  with their best score and selects the first unsolved one (a solved one can be picked to
+  redo); a "(shared)" note by the topic's progress says scores are shared per server. When the tree
   has less than about 470px (phones), it becomes a list in the same order.
 - **The page** (`frontend/src/features/coding`): pick a problem from the tree (it opens
   in Python; the language is chosen in the interview's header); the problem sits above a CodeMirror 6 editor (syntax highlighting for

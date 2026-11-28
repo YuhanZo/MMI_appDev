@@ -584,12 +584,6 @@
   container-type: inline-size; /* the tree switches to a list when this gets narrow */
 }
 
-.practice-summary {
-  margin: 0 0 var(--aivana-space-2);
-  color: var(--aivana-color-text-secondary);
-  font-size: 13px;
-}
-
 .practice-tree {
   position: relative;
 }
@@ -721,6 +715,11 @@
 
 .practice-panel > .coding-muted {
   margin: calc(-1 * var(--aivana-space-2)) 0 0;
+}
+
+.practice-shared {
+  text-decoration: underline dotted;
+  cursor: help;
 }
 
 .practice-problems {

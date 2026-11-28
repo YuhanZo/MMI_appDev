@@ -38,8 +38,6 @@ describe('CodingTree', () => {
     expect(twoPointers).toHaveClass('started', 'suggested')
     expect(within(twoPointers).getByText('Next')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Stack, 0 of 1 solved' })).toHaveClass('todo')
-    expect(screen.getByText('of 3 problems solved', { exact: false })).toHaveTextContent('1 of 3 problems solved')
-    expect(screen.getByText('Shared progress', { exact: false })).toBeInTheDocument() // no accounts yet
   })
 
   it('opens on the suggested topic and starts its problem', async () => {
@@ -69,5 +67,32 @@ describe('CodingTree', () => {
     await user.click(screen.getByRole('button', { name: /^Graphs,/ }))
     expect(screen.getByText('No problems in this topic yet.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Start interview' })).toBeDisabled()
+  })
+
+  it('selects the first unsolved problem of a topic, and still allows redoing a solved one', async () => {
+    const problems = [
+      { ...p('first', 'stack', 'Stack', 9), difficulty: 'Easy' },
+      { ...p('second', 'stack', 'Stack', null), difficulty: 'Medium' },
+      { ...p('third', 'stack', 'Stack', null), difficulty: 'Hard' },
+    ]
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(problems), { status: 200 })))
+    const onStart = vi.fn()
+    const user = userEvent.setup()
+    render(<CodingTree starting={false} error="" onStart={onStart} />)
+
+    await user.click(await screen.findByRole('button', { name: /^Stack,/ }))
+    await user.click(screen.getByRole('button', { name: 'Start interview' }))
+    expect(onStart).toHaveBeenLastCalledWith('second', 'python')
+
+    await user.click(screen.getAllByRole('radio')[0])
+    await user.click(screen.getByRole('button', { name: 'Start interview' }))
+    expect(onStart).toHaveBeenLastCalledWith('first', 'python')
+  })
+
+  it('says next to the progress that scores are shared', async () => {
+    mockProblems()
+    render(<CodingTree starting={false} error="" onStart={vi.fn()} />)
+    const panel = await screen.findByRole('complementary', { name: /problems$/ })
+    expect(within(panel).getByText('(shared)')).toHaveAttribute('title', expect.stringContaining('shared by everyone'))
   })
 })
