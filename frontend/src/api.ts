@@ -23,6 +23,7 @@ import type {
   Scenario,
   ScenarioAnswer,
   ScenarioJudgement,
+  CodingFeedback,
   CodingLanguage,
   CodingMessage,
   CodingProblemInfo,
@@ -140,3 +141,7 @@ export const getCodingSession = (sessionId: string) =>
 
 export const sendCodingMessage = (sessionId: string, content: string, code: string, language: CodingLanguage) =>
   post<CodingMessage>(`/api/coding/sessions/${encodeURIComponent(sessionId)}/messages`, { content, code, language })
+
+/** Ends the interview and returns its score (the stored one if it already ended). */
+export const finishCodingInterview = (sessionId: string, code: string, language: CodingLanguage) =>
+  post<CodingFeedback>(`/api/coding/sessions/${encodeURIComponent(sessionId)}/finish`, { code, language })

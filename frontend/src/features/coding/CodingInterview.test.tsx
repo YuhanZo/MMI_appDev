@@ -27,10 +27,22 @@ const SESSION: CodingSession = {
   feedback: null,
 }
 
+const FEEDBACK = {
+  understanding: 6,
+  approach: 8,
+  correctness: 7,
+  complexity: 5,
+  communication: 9,
+  overall: 7,
+  summary: 'Good approach; complexity needed prompting.',
+  strengths: ['Explained the DP state clearly'],
+  improvements: ['State the time complexity unprompted'],
+}
+
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
 
 /** Routes the coding API; `reply` answers the next message (a function for errors). */
-function mockApi(options: { session?: CodingSession; sessionReply?: () => Response; reply?: () => Response } = {}) {
+function mockApi(options: { session?: CodingSession; sessionReply?: () => Response; reply?: () => Response; finish?: () => Response } = {}) {
   const calls: { url: string; body: unknown }[] = []
   const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
     const body = init?.body ? JSON.parse(String(init.body)) : undefined
@@ -41,6 +53,7 @@ function mockApi(options: { session?: CodingSession; sessionReply?: () => Respon
     if (url === '/api/coding/sessions/s1/messages') {
       return options.reply ? options.reply() : json({ role: 'interviewer', content: 'What is the brute force?', created_at: '2026-11-20T15:01:00Z' })
     }
+    if (url === '/api/coding/sessions/s1/finish') return options.finish ? options.finish() : json(FEEDBACK)
     throw new Error(`unmocked route: ${url}`)
   })
   vi.stubGlobal('fetch', fetchMock)
@@ -219,5 +232,73 @@ describe('CodingInterview', () => {
     await user.click(screen.getByRole('button', { name: 'All problems' }))
     expect(await screen.findByRole('button', { name: 'Start interview' })).toBeInTheDocument()
     expect(localStorage.getItem(SESSION_KEY)).toBeNull()
+  })
+
+  it('ends the interview after confirming and shows the score', async () => {
+    const calls = mockApi()
+    const user = userEvent.setup()
+    render(<CodingInterview />)
+    await startInterview(user)
+    await user.type(screen.getByLabelText('Your code'), 'int[[] best;') // [[ types a [
+
+    await user.click(screen.getByRole('button', { name: 'End interview' }))
+    await user.click(within(screen.getByRole('group', { name: 'End the interview' })).getByRole('button', { name: 'End and score' }))
+
+    expect(await screen.findByRole('heading', { name: 'Interview feedback' })).toBeInTheDocument()
+    expect(calls.find((c) => c.url.endsWith('/finish'))?.body).toEqual({ code: 'int[] best;', language: 'java' })
+    expect(screen.getByLabelText('Overall score 7 out of 10')).toBeInTheDocument()
+    expect(screen.getByRole('meter', { name: 'Communication' })).toHaveAttribute('aria-valuenow', '9')
+    expect(screen.getByText('Good approach; complexity needed prompting.')).toBeInTheDocument()
+    expect(screen.getByText('State the time complexity unprompted')).toBeInTheDocument()
+    expect(localStorage.getItem(codeKey('s1'))).toBeNull()
+  })
+
+  it('can keep going instead of ending', async () => {
+    const calls = mockApi()
+    const user = userEvent.setup()
+    render(<CodingInterview />)
+    await startInterview(user)
+
+    await user.click(screen.getByRole('button', { name: 'End interview' }))
+    await user.click(screen.getByRole('button', { name: 'Keep going' }))
+    expect(screen.queryByRole('group', { name: 'End the interview' })).not.toBeInTheDocument()
+    expect(calls.some((c) => c.url.endsWith('/finish'))).toBe(false)
+  })
+
+  it('stays in the interview when scoring fails', async () => {
+    mockApi({ finish: () => json({ detail: { message: 'busy', code: 'busy' } }, 409) })
+    const user = userEvent.setup()
+    render(<CodingInterview />)
+    await startInterview(user)
+
+    await user.click(screen.getByRole('button', { name: 'End interview' }))
+    await user.click(screen.getByRole('button', { name: 'End and score' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('End the interview in a moment')
+    expect(screen.getByLabelText('Message to the interviewer')).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'End interview' })).toBeEnabled()
+  })
+
+  it('shows a finished interview again after a reload, then moves on', async () => {
+    localStorage.setItem(SESSION_KEY, 's1')
+    mockApi({ session: { ...SESSION, status: 'completed', code: 'final', feedback: FEEDBACK } })
+    const user = userEvent.setup()
+    render(<CodingInterview />)
+
+    expect(await screen.findByRole('heading', { name: 'Interview feedback' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Try another problem' }))
+    expect(await screen.findByRole('button', { name: 'Start interview' })).toBeInTheDocument()
+    expect(localStorage.getItem(SESSION_KEY)).toBeNull()
+  })
+
+  it('will not end while the code is over the length limit', async () => {
+    mockApi()
+    const user = userEvent.setup()
+    render(<CodingInterview />)
+    await startInterview(user)
+
+    await user.click(screen.getByLabelText('Your code'))
+    await user.paste('x'.repeat(MAX_CODE_CHARS + 1))
+    expect(screen.getByRole('button', { name: 'End interview' })).toBeDisabled()
   })
 })

@@ -261,7 +261,7 @@ drift apart.
 
 ```bash
 cd backend && .venv/bin/pytest          # 187 tests
-cd frontend && npm test                 # 133 tests
+cd frontend && npm test                 # 138 tests
 ```
 
 On Windows (PowerShell): `cd backend; .venv\Scripts\python.exe -m pytest -q`
@@ -410,6 +410,13 @@ The code is never run, as in a real interview.
   8,000-character limit, and Send stays disabled until the code is shorter; messages are
   capped at 2,000 characters.
   The editor is a separate chunk loaded on first visit, so other pages don't download it.
+- **Ending:** **End interview** asks for confirmation, then shows "Scoring your
+  interview…" with the seconds waited (about half a minute) and disables the chat. The
+  score page shows the overall score, a meter per area, the summary, strengths, things to
+  improve, and (folded) the conversation and final code; **Try another problem** goes
+  back to the list. If scoring fails the interview stays open. A finished interview
+  still opens on its score after a reload. Its overall score counts in the profile's
+  practice calendar and average.
 - Live turns took 3-10 s and scoring ~30 s in testing. Mock mode answers with canned
   replies and a canned score, so the page works without a key.
 

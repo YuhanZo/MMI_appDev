@@ -3,17 +3,7 @@ import { Icon } from '../../icons'
 import type { CodingMessage } from '../../types'
 import { useSpeechToText } from '../interview/useSpeechToText'
 import { MAX_MESSAGE_CHARS } from './codingStorage'
-
-/** Seconds since `since`, ticking every second while it is set. */
-function useElapsed(since: number | null) {
-  const [now, setNow] = useState(() => Date.now())
-  useEffect(() => {
-    if (since === null) return
-    const timer = setInterval(() => setNow(Date.now()), 1000)
-    return () => clearInterval(timer)
-  }, [since])
-  return since === null ? 0 : Math.max(0, Math.floor((now - since) / 1000))
-}
+import { useElapsed } from './useElapsed'
 
 /**
  * The conversation with the interviewer: messages, a "typing" line while the reply is

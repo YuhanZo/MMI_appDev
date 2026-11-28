@@ -5,10 +5,12 @@ import type { CodingLanguage, CodingSession } from '../../types'
 import '../interview/interview.css'
 import CodeEditor from './CodeEditor'
 import CodingChat from './CodingChat'
+import CodingFeedbackView from './CodingFeedbackView'
 import CodingSetup from './CodingSetup'
 import { LANGUAGES } from './codingLanguages'
 import { codeKey, MAX_CODE_CHARS, SESSION_KEY, store, stored } from './codingStorage'
 import './coding.css'
+import { useElapsed } from './useElapsed'
 
 /** What to tell the user when sending a message failed. */
 function sendError(e: unknown): string {
@@ -32,6 +34,10 @@ export default function CodingInterview() {
   const [pending, setPending] = useState<string | null>(null)
   const [waitingSince, setWaitingSince] = useState<number | null>(null)
   const [chatError, setChatError] = useState('')
+  const [confirmingEnd, setConfirmingEnd] = useState(false)
+  const [scoringSince, setScoringSince] = useState<number | null>(null)
+  const [endError, setEndError] = useState('')
+  const scoringSeconds = useElapsed(scoringSince)
   const codeRef = useRef(code)
 
   function open(s: CodingSession) {
@@ -49,7 +55,7 @@ export default function CodingInterview() {
     api
       .getCodingSession(id)
       .then((s) => {
-        if (s.status === 'active') open(s)
+        if (s.status === 'active' || s.feedback) open(s)
         else store(SESSION_KEY, null)
       })
       .catch((e) => {
@@ -116,10 +122,35 @@ export default function CodingInterview() {
     }
   }
 
+  async function finish() {
+    if (!session) return
+    setConfirmingEnd(false)
+    setEndError('')
+    setScoringSince(Date.now())
+    try {
+      const feedback = await api.finishCodingInterview(session.session_id, codeRef.current, language)
+      setSession((s) => (s ? { ...s, status: 'completed', feedback, code: codeRef.current, language } : s))
+      store(codeKey(session.session_id), null)
+    } catch (e) {
+      if (e instanceof api.ApiError && e.code === 'busy') {
+        setEndError('The interviewer is still answering your last message. End the interview in a moment.')
+      } else if (e instanceof api.ApiError && e.retryAfterS !== null) {
+        setEndError(`Aivana is busy right now. Try again in ${Math.ceil(e.retryAfterS)} s.`)
+      } else {
+        setEndError(`Couldn't score the interview: ${String(e)}. You can keep going or try ending it again.`)
+      }
+    } finally {
+      setScoringSince(null)
+    }
+  }
+
   function leave() {
+    if (session) store(codeKey(session.session_id), null)
     store(SESSION_KEY, null)
     setSession(null)
     setChatError('')
+    setEndError('')
+    setConfirmingEnd(false)
   }
 
   if (restoring) return <p className="coding-muted">Loading your interview…</p>
@@ -138,7 +169,12 @@ export default function CodingInterview() {
   }
   if (!session) return <CodingSetup starting={starting} error={setupError} onStart={start} />
 
+  if (session.status === 'completed' && session.feedback) {
+    return <CodingFeedbackView session={session} feedback={session.feedback} onAnother={leave} />
+  }
+
   const { problem } = session
+  const scoring = scoringSince !== null
   const tooLong = code.length > MAX_CODE_CHARS
   return (
     <div className="coding-workspace">
@@ -160,7 +196,34 @@ export default function CodingInterview() {
             ))}
           </select>
         </label>
+        <button
+          type="button"
+          className="btn-outline"
+          onClick={() => setConfirmingEnd(true)}
+          disabled={scoring || waitingSince !== null || confirmingEnd || tooLong}
+        >
+          End interview
+        </button>
       </header>
+
+      {confirmingEnd && (
+        <div className="coding-confirm" role="group" aria-label="End the interview">
+          <span>End the interview and get your score? You won't be able to send more messages.</span>
+          <button type="button" className="btn-filled" onClick={() => void finish()}>
+            End and score
+          </button>
+          <button type="button" className="btn-outline" onClick={() => setConfirmingEnd(false)}>
+            Keep going
+          </button>
+        </div>
+      )}
+      {scoring && (
+        <p className="coding-scoring" role="status">
+          Scoring your interview… {scoringSeconds > 0 && <span className="coding-muted">{scoringSeconds}s</span>}
+          <span className="coding-muted"> (this usually takes about half a minute)</span>
+        </p>
+      )}
+      {endError && <p className="coding-error" role="alert">{endError}</p>}
 
       <div className="coding-panes">
         <div className="coding-left">
@@ -180,7 +243,7 @@ export default function CodingInterview() {
           waitingSince={waitingSince}
           error={chatError}
           blocked={tooLong ? `Your code is over ${MAX_CODE_CHARS.toLocaleString()} characters. Shorten it to send a message.` : ''}
-          disabled={false}
+          disabled={scoring}
           onSend={send}
         />
       </div>
