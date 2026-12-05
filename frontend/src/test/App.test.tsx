@@ -78,7 +78,6 @@ function searchBodies(fetchMock: ReturnType<typeof mockApi>) {
 /** Routes each API path to a canned response so tests never need a live backend. */
 function mockApi(overrides: Record<string, unknown> = {}) {
   const routes: Record<string, unknown> = {
-    '/api/health': { status: 'ok', database: 'sqlite' },
     '/api/jobs/search': [JOB],
     // Job page summaries fail by default, so pages show the description as written.
     '/api/jobs/summary': new HttpReply(502, 'Bad Gateway', { detail: { message: 'no summary', code: 'summary_failed' } }),
@@ -174,12 +173,6 @@ afterEach(() => {
 })
 
 describe('App', () => {
-  it('shows backend status once health responds', async () => {
-    mockApi()
-    render(<App />)
-    expect(await screen.findByText(/Backend: ok \(db: sqlite\)/)).toBeInTheDocument()
-  })
-
   it('switches to dark mode and remembers the choice', async () => {
     mockApi()
     localStorage.clear()
@@ -194,12 +187,6 @@ describe('App', () => {
     expect(toggle).toHaveAttribute('aria-pressed', 'true')
     expect(document.documentElement.dataset.theme).toBe('dark')
     expect(localStorage.getItem('theme')).toBe('dark')
-  })
-
-  it('reports an unreachable backend instead of crashing', async () => {
-    mockApi({ '/api/health': new Error('network down') })
-    render(<App />)
-    expect(await screen.findByText(/backend unreachable/)).toBeInTheDocument()
   })
 
   it('opens the Benchmark from the sidebar, below the interviews', async () => {

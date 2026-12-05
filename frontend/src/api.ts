@@ -73,7 +73,6 @@ async function apiError(res: Response): Promise<ApiError> {
 const post = <T>(path: string, body: unknown) =>
   request<T>(path, { method: 'POST', body: JSON.stringify(body) })
 
-export const health = () => request<{ status: string; database: string }>('/api/health')
 
 export const searchJobs = (req: JobSearchRequest) => post<Job[]>('/api/jobs/search', req)
 

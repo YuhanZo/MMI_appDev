@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
 import './App.css'
-import * as api from './api'
 import BenchmarkView from './features/benchmark/BenchmarkView'
 import InterviewWorkspace, {
   type InterviewLaunchRequest,
@@ -203,7 +202,6 @@ export default function App() {
     setSavedJobs(next)
     saveSavedJobs(next)
   }
-  const [status, setStatus] = useState('checking...')
   const [interviewLaunch, setInterviewLaunch] = useState<
     (InterviewLaunchRequest & { mode: InterviewMode }) | null
   >(null)
@@ -212,13 +210,6 @@ export default function App() {
   const [interviewJob, setInterviewJob] = useState<{ mode: InterviewMode; title: string } | null>(null)
   const [interviewReset, setInterviewReset] = useState({ behavioral: 0, technical: 0 })
   const { theme, toggle } = useTheme()
-
-  useEffect(() => {
-    api
-      .health()
-      .then((h) => setStatus(`${h.status} (db: ${h.database})`))
-      .catch(() => setStatus('backend unreachable'))
-  }, [])
 
   // Opens an interview straight at question one for a company and position, from a
   // finished interview ("try the other mode") or from a job's page.
@@ -240,8 +231,6 @@ export default function App() {
     setView(next)
   }
 
-  const health = status.startsWith('ok') ? 'ok' : status === 'backend unreachable' ? 'down' : 'checking'
-
   return (
     <div className="app">
       <header className="topbar">
@@ -253,11 +242,6 @@ export default function App() {
         </div>
 
           <div className="topbar-actions">
-            <div className={`status status-${health}`} title={`Backend: ${status}`}>
-              <span className="dot" />
-              <span className="status-label">Backend: {status}</span>
-            </div>
-
             <button
             type="button"
             className="theme-toggle"

@@ -90,7 +90,7 @@ Both servers reload on save. Stop each with `Ctrl+C`.
 
 | Symptom | Cause / fix |
 | --- | --- |
-| Page shows `backend unreachable` or `Error: 502 Bad Gateway` | The backend isn't running (start it, then refresh), or `/api/health` returned 503 because the database is unreachable. |
+| Page shows `Error: 502 Bad Gateway` | The backend isn't running (start it, then refresh), or the database is unreachable: http://localhost:8000/api/health returns 503. |
 | Backend exits with `unable to open database file` / `Application startup failed` | It can't reach `DATABASE_URL` at startup (tables are created then). Check the URL in `backend/.env`. |
 | `npm error enoent Could not read package.json` | `npm run dev` was run in `backend/`. It belongs in `frontend/`. |
 | `uvicorn: command not found` | The venv isn't active. Run `source .venv/bin/activate`, use `.venv/bin/uvicorn ...`, or use `./dev.sh`. |
@@ -299,7 +299,7 @@ stub `fetch`, so no backend is required.
 | UI state | Each interview question keeps its own answer; one fit analysis at a time, with an Analyzing… state |
 | Interview flow | Setup, five questions, detailed feedback, completion, summary and cross-mode launch |
 | Resume-aware interview | Profile resume status, fixed question mix, session snapshot, contextual evaluation, optional resume-based summary and unchanged no-resume behavior |
-| Failure paths | Unreachable backend and a failing search both surface to the user; a failed fit analysis shows the backend's message and `request_id`; health returns 503 when the database is down |
+| Failure paths | A failing search surfaces to the user; a failed fit analysis shows the backend's message and `request_id`; health returns 503 when the database is down |
 
 ## Aivana MMI
 
