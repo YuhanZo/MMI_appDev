@@ -17,6 +17,13 @@ class Settings(BaseSettings):
 
     cors_origins: str = "http://localhost:5173"
 
+    # The sign-in cookie. Locally (http://localhost) it can't be Secure. In production
+    # serve over HTTPS and set COOKIE_SECURE=true. If the frontend and API end up on
+    # different sites (e.g. app.vercel.app and api.onrender.com), the browser only sends
+    # the cookie with COOKIE_SAMESITE=none, which requires COOKIE_SECURE=true.
+    cookie_secure: bool = False
+    cookie_samesite: Literal["lax", "strict", "none"] = "lax"
+
     # mock: canned responses from mock_data.py, no key needed (default).
     # live: real Aivana MMI calls, which need a key and base URL.
     aivana_mode: Literal["mock", "live"] = "mock"
@@ -51,6 +58,8 @@ class Settings(BaseSettings):
             raise ValueError("JOB_API_MODE=jsearch needs JSEARCH_API_KEY in backend/.env")
         if self.baseline_mode == "live" and not self.baseline_api_key:
             raise ValueError("BASELINE_MODE=live needs BASELINE_API_KEY in backend/.env")
+        if self.cookie_samesite == "none" and not self.cookie_secure:
+            raise ValueError("COOKIE_SAMESITE=none needs COOKIE_SECURE=true (browsers reject it otherwise)")
         return self
 
     @property

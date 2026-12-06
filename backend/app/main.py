@@ -1,15 +1,16 @@
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request, Response
+from fastapi import Depends, FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
 from app import models  # noqa: F401  -- registers tables on Base
+from app.auth import current_user
 from app.config import settings
 from app.db import Base, engine
-from app.routers import benchmark, coding, interview, jobs, profile, scenarios
+from app.routers import auth, benchmark, coding, interview, jobs, profile, scenarios
 
 
 @asynccontextmanager
@@ -31,12 +32,15 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-app.include_router(jobs.router)
-app.include_router(interview.router)
-app.include_router(profile.router)
-app.include_router(benchmark.router)
-app.include_router(scenarios.router)
-app.include_router(coding.router)
+# Open to everyone: signing up and in. Everything else needs an account
+app.include_router(auth.router)
+signed_in = [Depends(current_user)]
+app.include_router(jobs.router, dependencies=signed_in)
+app.include_router(interview.router, dependencies=signed_in)
+app.include_router(profile.router, dependencies=signed_in)
+app.include_router(benchmark.router, dependencies=signed_in)
+app.include_router(scenarios.router, dependencies=signed_in)
+app.include_router(coding.router, dependencies=signed_in)
 
 
 @app.get("/api/health")

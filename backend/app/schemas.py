@@ -1,5 +1,6 @@
 """Request/response models -- see ref/prototype-data-format-v0.1.md."""
 
+import re
 from datetime import datetime
 from typing import Annotated, Literal
 
@@ -442,3 +443,49 @@ class CodingSession(BaseModel):
     code: str  # the editor as last sent
     messages: list[CodingMessage]
     feedback: CodingFeedback | None = None
+
+
+# Accounts 
+
+MIN_PASSWORD = 8
+MAX_PASSWORD = 30  # can be change, seems like a reasonable length.
+_EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+
+def _clean_email(value: str) -> str:
+    value = value.strip().lower()
+    if len(value) > 255 or not _EMAIL.match(value):
+        raise ValueError("enter a valid email address")
+    return value
+
+
+class RegisterRequest(BaseModel):
+    # Passwords are kept exactly as typed, so no str_strip_whitespace here.
+    name: str = Field(max_length=100)
+    email: str
+    password: str = Field(min_length=MIN_PASSWORD, max_length=MAX_PASSWORD)
+
+    @field_validator("name")
+    @classmethod
+    def clean_name(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("enter your name")
+        return value
+
+    _email = field_validator("email")(_clean_email)
+
+
+class LoginRequest(BaseModel):
+    email: str
+    password: str = Field(min_length=1, max_length=MAX_PASSWORD)
+
+    _email = field_validator("email")(_clean_email)
+
+
+class Account(BaseModel):
+    """The signed-in user, as the frontend sees them."""
+
+    id: int
+    name: str
+    email: str

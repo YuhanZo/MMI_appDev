@@ -3,17 +3,22 @@ from sqlalchemy.orm import Session
 
 from app import job_api, job_summary, mock_data
 from app.aivana import AivanaError
+from app.auth import current_user
 from app.config import settings
 from app.db import get_db
 from app.fit_analysis import analyze_fit
-from app.models import SearchLog
+from app.models import SearchLog, User
 from app.schemas import FitAnalysisRequest, FitAnalysisResult, Job, JobSearchRequest, JobSummary, JobSummaryRequest
 
 router = APIRouter(prefix="/api/jobs", tags=["jobs"])
 
 
 @router.post("/search", response_model=list[Job])
-async def search_jobs(req: JobSearchRequest, db: Session = Depends(get_db)) -> list[Job]:
+async def search_jobs(
+    req: JobSearchRequest,
+    db: Session = Depends(get_db),
+    user: User = Depends(current_user),
+) -> list[Job]:
     """Real listings from JSearch when JOB_API_MODE=jsearch, canned jobs otherwise."""
     if settings.job_api_mode == "mock":
         results = _mock_search(req)
@@ -26,6 +31,7 @@ async def search_jobs(req: JobSearchRequest, db: Session = Depends(get_db)) -> l
 
     db.add(
         SearchLog(
+            user_id=user.id,
             # The table predates multi-value filters: job functions are stored joined,
             # and `remote` records whether the search was remote-only.
             role=", ".join(req.job_functions)[:255],

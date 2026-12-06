@@ -1,0 +1,280 @@
+/* Sign-in screen: the app summary on the left, the form on the right*/
+
+.auth-page {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow-y: auto;
+  padding: var(--aivana-space-6, 24px);
+  background: var(--aivana-color-surface-row, #f4f5f7);
+}
+
+.auth-shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  width: 100%;
+  max-width: 960px;
+  min-height: 580px;
+  overflow: hidden;
+  border: 1px solid var(--aivana-color-border-hairline, #e3e5e8);
+  border-radius: var(--aivana-radius-lg, 16px);
+  background: var(--aivana-color-surface-card, #fff);
+}
+
+/* Left: what the app does */
+.auth-hero {
+  display: flex;
+  flex-direction: column;
+  padding: 40px;
+  background: var(--aivana-color-action-primary, #0b6fd6);
+  color: #fff;
+}
+
+.auth-hero-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.auth-hero-mark {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: rgb(255 255 255 / 18%);
+}
+
+.auth-hero-title {
+  margin: 48px 0 12px;
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #fff;
+}
+
+.auth-hero-lead {
+  margin: 0 0 32px;
+  font-size: 16px;
+  line-height: 1.5;
+  color: rgb(255 255 255 / 85%);
+}
+
+.auth-features {
+  display: grid;
+  gap: 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.auth-features li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.auth-feature-icon {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: rgb(255 255 255 / 15%);
+}
+
+.auth-features strong {
+  display: block;
+  font-weight: 600;
+}
+
+.auth-features li span > span {
+  display: block;
+  font-size: 14px;
+  color: rgb(255 255 255 / 78%);
+}
+
+.auth-hero-foot {
+  margin: auto 0 0;
+  padding-top: 32px;
+  font-size: 13px;
+  color: rgb(255 255 255 / 65%);
+}
+
+/* Right: the form */
+.auth-panel {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 40px 48px;
+  color: var(--aivana-color-text-primary, #1a1a1a);
+}
+
+.auth-title {
+  margin: 0 0 4px;
+  font-size: 26px;
+  font-weight: 700;
+}
+
+.auth-subtitle {
+  margin: 0 0 28px;
+  color: var(--aivana-color-text-secondary, #5f6368);
+}
+
+.auth-form {
+  display: grid;
+  gap: 16px;
+}
+
+.auth-form label {
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.auth-form input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--aivana-touch-preferred, 44px);
+  padding: 0 var(--aivana-space-3, 12px);
+  border: 1px solid var(--aivana-color-border-control, #c4c7cc);
+  border-radius: var(--aivana-radius-md, 8px);
+  background: var(--aivana-color-surface-field, #fff);
+  color: var(--aivana-color-text-primary, #1a1a1a);
+  font: inherit;
+  font-weight: 400;
+}
+
+.auth-form input::placeholder {
+  color: var(--aivana-color-text-placeholder, #9aa0a6);
+}
+
+.auth-form input:focus-visible {
+  outline: var(--aivana-focus-ring, 2px solid #0b6fd6);
+  outline-offset: 0;
+}
+
+.auth-hint {
+  display: grid;
+  gap: 8px;
+  margin-top: -6px;
+  font-size: 13px;
+}
+
+.auth-hint p {
+  margin: 0;
+  color: var(--aivana-color-text-secondary, #5f6368);
+}
+
+/* The no reset warning */
+.auth-hint .auth-hint-warning {
+  padding: 10px 12px;
+  border-left: 3px solid #e0a800;
+  border-radius: 0;
+  background: color-mix(in srgb, #e0a800 12%, transparent);
+  color: var(--aivana-color-text-primary, #1a1a1a);
+  line-height: 1.45;
+}
+
+.auth-error {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--aivana-radius-md, 8px);
+  background: color-mix(in srgb, #d93025 12%, transparent);
+  color: #c5221f;
+  font-size: 14px;
+}
+
+[data-theme='dark'] .auth-error {
+  color: #f28b82;
+}
+
+.auth-submit {
+  width: 100%;
+  min-height: var(--aivana-touch-preferred, 44px);
+  margin-top: 4px;
+}
+
+.auth-switch {
+  margin: 24px 0 0;
+  color: var(--aivana-color-text-secondary, #5f6368);
+  font-size: 14px;
+  text-align: center;
+}
+
+.auth-switch button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--aivana-color-action-link, #0b6fd6);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.auth-switch button:hover {
+  text-decoration: underline;
+}
+
+/* Loading / server-unreachable screen shown before the app */
+.auth-status {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  gap: 12px;
+  text-align: center;
+}
+
+/* The account menu's name with the email under it */
+.profile-menu-who {
+  display: grid;
+  min-width: 0;
+}
+
+.profile-menu-email {
+  overflow: hidden;
+  color: var(--aivana-color-text-secondary, #5f6368);
+  font-size: 13px;
+  text-overflow: ellipsis;
+}
+
+/* summary shrinks to a header above the form */
+@media (max-width: 760px) {
+  .auth-page {
+    place-items: start center;
+    padding: 16px;
+  }
+
+  .auth-shell {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+  }
+
+  .auth-hero {
+    padding: 24px;
+  }
+
+  .auth-hero-title {
+    margin: 20px 0 8px;
+    font-size: 22px;
+  }
+
+  .auth-hero-lead {
+    margin: 0;
+  }
+
+  .auth-features,
+  .auth-hero-foot {
+    display: none;
+  }
+
+  .auth-panel {
+    padding: 28px 24px;
+  }
+}
