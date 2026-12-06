@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { completenessItems, completenessPercent } from './profileCompleteness'
-import { MOCK_CAREER_PROFILE } from './profileStorage'
+import { SAMPLE_PROFILE as MOCK_CAREER_PROFILE } from '../../test/account'
 
 describe('profile completeness', () => {
   it('weights the resume at 25% and the other five items at 15% each', () => {

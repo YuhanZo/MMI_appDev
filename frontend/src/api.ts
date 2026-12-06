@@ -1,6 +1,8 @@
 import type {
   AuthCredentials,
   AuthUser,
+  CareerProfileData,
+  SavedJob,
   CreateInterviewSessionRequest,
   CreatedInterviewSession,
   BenchmarkResult,
@@ -82,6 +84,15 @@ export const register = (creds: AuthCredentials) => post<AuthUser>('/api/auth/re
 export const login = (creds: AuthCredentials) => post<AuthUser>('/api/auth/login', creds)
 export const logout = () => request<void>('/api/auth/logout', { method: 'POST' })
 export const currentUser = () => request<AuthUser>('/api/auth/me')
+
+// The signed-in account's profile and saved jobs.
+export const getProfile = () => request<CareerProfileData | null>('/api/profile')
+export const saveProfile = (profile: CareerProfileData) =>
+  request<CareerProfileData>('/api/profile', { method: 'PUT', body: JSON.stringify(profile) })
+export const listSavedJobs = () => request<SavedJob[]>('/api/saved-jobs')
+export const saveJob = (job: Job) => post<SavedJob>('/api/saved-jobs', job)
+export const unsaveJob = (jobId: string) =>
+  request<void>(`/api/saved-jobs?job_id=${encodeURIComponent(jobId)}`, { method: 'DELETE' })
 
 export const searchJobs = (req: JobSearchRequest) => post<Job[]>('/api/jobs/search', req)
 

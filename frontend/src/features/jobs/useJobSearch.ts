@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import * as api from '../../api'
-import { loadCareerProfile, toUserProfile } from '../profile/profileStorage'
+import { useProfile } from '../profile/profileContext'
+import { emptyProfile, toUserProfile } from '../profile/profileStorage'
 import type { FitAnalysisResult, Job, JobSearchRequest, JobSummary } from '../../types'
 
 // Aivana allows 20 requests a minute and only a few at once (seen as "per-minute
@@ -24,6 +25,10 @@ const DEFAULT_FILTERS: JobSearchRequest = {
 // Used by JobSearchView; the view stays mounted when hidden, so results survive switching views.
 export function useJobSearch() {
   const [filters, setFilters] = useState<JobSearchRequest>(DEFAULT_FILTERS)
+  // The latest profile, read when an analysis starts (so edits apply to the next one).
+  const { profile } = useProfile()
+  const profileRef = useRef(profile)
+  profileRef.current = profile
 
   // Filter changes only update the filters; the Search button runs the search.
   function applyFilter<K extends keyof JobSearchRequest>(key: K, value: JobSearchRequest[K]) {
@@ -81,8 +86,7 @@ export function useJobSearch() {
     setSelected(job)
     setFitError('')
 
-    // Read at call time, so edits saved on the Profile page apply to the next analysis.
-    const request = { job, user_profile: toUserProfile(loadCareerProfile()) }
+    const request = { job, user_profile: toUserProfile(profileRef.current ?? emptyProfile()) }
     const key = JSON.stringify(request)
     pendingKey.current = key
 

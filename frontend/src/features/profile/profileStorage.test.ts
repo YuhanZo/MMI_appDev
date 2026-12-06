@@ -1,46 +1,42 @@
 import { beforeEach, describe, expect, it } from 'vitest'
+import { SAMPLE_PROFILE } from '../../test/account'
 import {
+  LEGACY_PROFILE_KEY,
+  clearLegacyProfile,
+  emptyProfile,
+  fromApi,
+  initialsFromName,
+  readLegacyProfile,
+  toApi,
   toUserProfile,
-  MOCK_CAREER_PROFILE,
-  PROFILE_STORAGE_KEY,
-  loadCareerProfile,
-  saveCareerProfile,
 } from './profileStorage'
 
 describe('profileStorage', () => {
   beforeEach(() => localStorage.clear())
 
-  it('uses independent mock data when no stored profile exists', () => {
-    const first = loadCareerProfile()
-    first.skills.push('Rust')
-
-    expect(loadCareerProfile()).toEqual(MOCK_CAREER_PROFILE)
-    expect(loadCareerProfile().skills).not.toContain('Rust')
+  it('starts a new account from a blank profile', () => {
+    expect(emptyProfile('student')).toMatchObject({ name: 'student', initials: 'ST', skills: [], workArrangement: 'Hybrid' })
   })
 
-  it('saves and restores a valid profile', () => {
-    const profile = {
-      ...MOCK_CAREER_PROFILE,
-      targetRole: 'Product Engineer',
-      priorities: ['Career Growth', 'Location'] as const,
-    }
-
-    saveCareerProfile({ ...profile, priorities: [...profile.priorities] })
-
-    expect(loadCareerProfile()).toEqual(profile)
-    expect(localStorage.getItem(PROFILE_STORAGE_KEY)).toContain('Product Engineer')
+  it('takes initials from the first and last name', () => {
+    expect(initialsFromName('Jane van Doe')).toBe('JD')
+    expect(initialsFromName('jane')).toBe('JA')
+    expect(initialsFromName('  ')).toBe('')
   })
 
-  it('falls back to mock data for malformed or invalid stored values', () => {
-    localStorage.setItem(PROFILE_STORAGE_KEY, '{not json')
-    expect(loadCareerProfile()).toEqual(MOCK_CAREER_PROFILE)
+  it('round-trips through the API format', () => {
+    const api = toApi(SAMPLE_PROFILE)
+    expect(api).toMatchObject({ graduation_year: '2027', experience_summary: SAMPLE_PROFILE.experienceSummary })
+    expect(api).not.toHaveProperty('initials')
+    expect(fromApi(api)).toEqual(SAMPLE_PROFILE)
+  })
 
-    localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify({ name: 'Incomplete' }))
-    expect(loadCareerProfile()).toEqual(MOCK_CAREER_PROFILE)
+  it('drops priorities it does not know', () => {
+    expect(fromApi({ ...toApi(SAMPLE_PROFILE), priorities: ['Salary', 'Free snacks'] }).priorities).toEqual(['Salary'])
   })
 
   it('maps a career profile to the shared UserProfile format', () => {
-    expect(toUserProfile({ ...MOCK_CAREER_PROFILE, resumeText: 'Resume text.' })).toEqual({
+    expect(toUserProfile({ ...SAMPLE_PROFILE, resumeText: 'Resume text.' })).toEqual({
       skills: ['Python', 'Java', 'React'],
       education: 'BS Computer Science, The Ohio State University, class of 2027',
       experience: 'Entry Level. Backend and web development project experience.',
@@ -53,9 +49,26 @@ describe('profileStorage', () => {
     })
   })
 
-  it('keeps a profile saved before resumes existed, with no resume', () => {
-    const { resumeText: _text, resumeFileName: _name, ...older } = { ...MOCK_CAREER_PROFILE, targetRole: 'Data Analyst' }
-    localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(older))
-    expect(loadCareerProfile()).toMatchObject({ targetRole: 'Data Analyst', resumeText: '', resumeFileName: '' })
+  describe('a profile kept in the browser before accounts', () => {
+    it('is read, and then cleared', () => {
+      localStorage.setItem(LEGACY_PROFILE_KEY, JSON.stringify({ ...SAMPLE_PROFILE, targetRole: 'Data Analyst' }))
+      expect(readLegacyProfile()).toMatchObject({ targetRole: 'Data Analyst' })
+      clearLegacyProfile()
+      expect(readLegacyProfile()).toBeNull()
+    })
+
+    it('is ignored when missing or unreadable', () => {
+      expect(readLegacyProfile()).toBeNull()
+      localStorage.setItem(LEGACY_PROFILE_KEY, '{not json')
+      expect(readLegacyProfile()).toBeNull()
+      localStorage.setItem(LEGACY_PROFILE_KEY, JSON.stringify({ name: 'Incomplete' }))
+      expect(readLegacyProfile()).toBeNull()
+    })
+
+    it('may predate resumes', () => {
+      const { resumeText: _text, resumeFileName: _name, ...older } = SAMPLE_PROFILE
+      localStorage.setItem(LEGACY_PROFILE_KEY, JSON.stringify(older))
+      expect(readLegacyProfile()).toMatchObject({ resumeText: '', resumeFileName: '' })
+    })
   })
 })

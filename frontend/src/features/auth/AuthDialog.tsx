@@ -6,8 +6,15 @@ const MIN_PASSWORD = 8
 
 type Mode = 'sign-in' | 'sign-up'
 
-/** Sign in, or create an account, in a dialog over the page. Closes once signed in. */
-export default function AuthDialog({ onClose, initialMode = 'sign-in' }: { onClose: () => void; initialMode?: Mode }) {
+/** Sign in, or create an account, in a dialog over the page. `onClose(true)` once
+ * signed in, `onClose(false)` when dismissed. */
+export default function AuthDialog({
+  onClose,
+  initialMode = 'sign-in',
+}: {
+  onClose: (signedIn: boolean) => void
+  initialMode?: Mode
+}) {
   const { signIn, signUp } = useAuth()
   const [mode, setMode] = useState<Mode>(initialMode)
   const [username, setUsername] = useState('')
@@ -19,7 +26,7 @@ export default function AuthDialog({ onClose, initialMode = 'sign-in' }: { onClo
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      if (e.key === 'Escape') onClose()
+      if (e.key === 'Escape') onClose(false)
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
@@ -40,7 +47,7 @@ export default function AuthDialog({ onClose, initialMode = 'sign-in' }: { onClo
     setError(null)
     try {
       await (signingUp ? signUp : signIn)({ username, password })
-      onClose()
+      onClose(true)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Something went wrong. Try again.')
       setBusy(false)
@@ -48,8 +55,8 @@ export default function AuthDialog({ onClose, initialMode = 'sign-in' }: { onClo
   }
 
   return (
-    <div className="auth-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="auth-dialog" role="dialog" aria-modal="true" aria-labelledby={titleId}>
+    <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose(false)}>
+      <div className="modal" role="dialog" aria-modal="true" aria-labelledby={titleId}>
         <h2 id={titleId}>{signingUp ? 'Create an account' : 'Sign in'}</h2>
         <form onSubmit={submit} noValidate>
           <label className="auth-field">
@@ -81,8 +88,8 @@ export default function AuthDialog({ onClose, initialMode = 'sign-in' }: { onClo
               {error}
             </p>
           )}
-          <div className="auth-actions">
-            <button type="button" className="btn-outline" onClick={onClose}>
+          <div className="modal-actions">
+            <button type="button" className="btn-outline" onClick={() => onClose(false)}>
               Cancel
             </button>
             <button type="submit" className="btn-filled" disabled={busy || !username.trim() || !password}>

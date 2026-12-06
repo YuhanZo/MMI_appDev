@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { InterviewHistoryItem } from '../../types'
+import { account } from '../../test/account'
 import ProfileOverview from './ProfileOverview'
 
 beforeEach(() => localStorage.clear())
@@ -32,7 +33,7 @@ describe('ProfileOverview', () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date(2026, 5, 15, 18, 0))
     mockHistory([daysAgo(2, [6, 8]), daysAgo(1, [4]), daysAgo(0), daysAgo(0)])
-    render(<ProfileOverview onEdit={() => {}} />)
+    render(<ProfileOverview onEdit={() => {}} />, { wrapper: account() })
 
     expect(within(screen.getByRole('region', { name: 'About you' })).getByText('Demo User')).toBeInTheDocument()
     expect(await screen.findByRole('heading', { name: '4 practice sessions in 2026' })).toBeInTheDocument()
@@ -46,7 +47,7 @@ describe('ProfileOverview', () => {
     mockHistory([])
     const onEdit = vi.fn()
     const user = userEvent.setup()
-    render(<ProfileOverview onEdit={onEdit} />)
+    render(<ProfileOverview onEdit={onEdit} />, { wrapper: account() })
 
     await user.click(screen.getByRole('button', { name: 'Edit Profile' }))
     expect(onEdit).toHaveBeenCalledTimes(1)
@@ -55,7 +56,7 @@ describe('ProfileOverview', () => {
 
   it('says so when the history cannot be loaded', async () => {
     mockHistory('error')
-    render(<ProfileOverview onEdit={() => {}} />)
+    render(<ProfileOverview onEdit={() => {}} />, { wrapper: account() })
     expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't load your practice history")
   })
 })

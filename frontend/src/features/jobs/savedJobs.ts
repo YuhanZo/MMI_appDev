@@ -1,27 +1,22 @@
 import type { Job } from '../../types'
 
-const KEY = 'mmi-saved-jobs'
+// Where saved jobs were kept before accounts; read once to offer importing them.
+const LEGACY_KEY = 'mmi-saved-jobs'
 
-// Saved jobs are kept whole, so they can be opened again without a new search. They
-// live in this browser only; storage can be blocked, so failures just mean nothing is kept.
-export function loadSavedJobs(): Job[] {
+/** The jobs this browser saved before accounts existed, newest first. */
+export function readLegacySavedJobs(): Job[] {
   try {
-    const saved = JSON.parse(localStorage.getItem(KEY) ?? '[]')
+    const saved = JSON.parse(localStorage.getItem(LEGACY_KEY) ?? '[]')
     return Array.isArray(saved) ? saved.filter((j) => j && typeof j.id === 'string') : []
   } catch {
     return []
   }
 }
 
-export function saveSavedJobs(jobs: Job[]): void {
+export function clearLegacySavedJobs(): void {
   try {
-    localStorage.setItem(KEY, JSON.stringify(jobs))
+    localStorage.removeItem(LEGACY_KEY)
   } catch {
-    // Storage blocked: the list still works for this visit.
+    // storage blocked: nothing to clear
   }
-}
-
-/** Saves the job, or removes it if it's already saved; newest first. */
-export function toggleSaved(jobs: Job[], job: Job): Job[] {
-  return jobs.some((j) => j.id === job.id) ? jobs.filter((j) => j.id !== job.id) : [job, ...jobs]
 }

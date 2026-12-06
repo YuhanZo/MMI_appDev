@@ -2,7 +2,8 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import App from '../App'
-import { MOCK_CAREER_PROFILE } from '../features/profile/profileStorage'
+import { toApi, type CareerProfile } from '../features/profile/profileStorage'
+import { SAMPLE_PROFILE } from './account'
 
 const JOB = {
   id: 'job_001',
@@ -73,6 +74,50 @@ async function searchAndOpen(user: ReturnType<typeof userEvent.setup>) {
 
 function searchBodies(fetchMock: ReturnType<typeof mockApi>) {
   return fetchMock.mock.calls.filter(([url]) => url === '/api/jobs/search').map(([, init]) => JSON.parse(String(init?.body)))
+}
+
+/**
+ * Routes for a signed-in account "student" with `profile` and `saved` jobs. The profile
+ * and the saved list change as the app saves them, like the server would.
+ */
+type SavedLike = { id: string } // a Job as the tests write it
+
+function signedIn({ profile = SAMPLE_PROFILE, saved = [] }: { profile?: CareerProfile | null; saved?: SavedLike[] } = {}) {
+  let storedProfile = profile ? toApi(profile) : null
+  let savedJobs = [...saved]
+  const list = () => savedJobs.map((job) => ({ job, saved_at: '2026-12-05T00:00:00Z' }))
+  return {
+    '/api/auth/me': { id: 1, username: 'student' },
+    '/api/profile': (init?: RequestInit) => {
+      if (init?.method === 'PUT') storedProfile = JSON.parse(String(init.body))
+      return storedProfile
+    },
+    '/api/saved-jobs': (init?: RequestInit) => {
+      if (init?.method === 'POST') {
+        const job = JSON.parse(String(init.body)) as SavedLike
+        if (!savedJobs.some((j) => j.id === job.id)) savedJobs = [job, ...savedJobs]
+        return { job, saved_at: '2026-12-05T00:00:00Z' }
+      }
+      return list()
+    },
+    [`/api/saved-jobs?job_id=${JOB.id}`]: () => {
+      savedJobs = savedJobs.filter((j) => j.id !== JOB.id)
+      return null
+    },
+  }
+}
+
+/** Changes the signed-in profile's skills from the Profile page, then returns to Job Search. */
+async function changeSkills(user: ReturnType<typeof userEvent.setup>, skill: string) {
+  await user.click(screen.getByRole('button', { name: 'Account menu' }))
+  await user.click(screen.getByRole('menuitem', { name: 'My Profile' }))
+  await user.click(await screen.findByRole('button', { name: 'Edit Profile' }))
+  await user.click(screen.getByRole('button', { name: 'Edit Skills & Experience' }))
+  await user.type(screen.getByLabelText('Add a skill'), skill)
+  await user.click(screen.getByRole('button', { name: 'Add Skill' }))
+  await user.click(screen.getByRole('button', { name: 'Save' }))
+  await screen.findByRole('button', { name: 'Edit Skills & Experience' })
+  await openJobSearch(user)
 }
 
 /** Routes each API path to a canned response so tests never need a live backend. */
@@ -201,8 +246,94 @@ describe('App', () => {
     expect(within(menu).getByText('Not signed in')).toBeInTheDocument()
     expect(within(menu).queryByRole('menuitem', { name: 'Log out' })).not.toBeInTheDocument()
 
+    // The profile and saved jobs belong to an account.
+    expect(within(menu).queryByRole('menuitem', { name: 'My Profile' })).not.toBeInTheDocument()
+    expect(within(menu).queryByRole('menuitem', { name: /Saved jobs/ })).not.toBeInTheDocument()
+
     await user.click(within(menu).getByRole('menuitem', { name: 'Sign in' }))
     expect(screen.getByRole('dialog', { name: 'Sign in' })).toBeInTheDocument()
+  })
+
+  it('asks to sign in when Save is pressed signed out, then saves the job', async () => {
+    const account = signedIn({ saved: [] })
+    const routes: Record<string, unknown> = { ...account }
+    delete routes['/api/auth/me'] // signed out at first
+    const fetchMock = mockApi({ ...routes, '/api/auth/login': { id: 1, username: 'student' } })
+    const user = userEvent.setup()
+    render(<App />)
+    await searchAndOpen(user)
+
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    const dialog = screen.getByRole('dialog', { name: 'Sign in' })
+    expect(fetchMock).not.toHaveBeenCalledWith('/api/saved-jobs', expect.objectContaining({ method: 'POST' }))
+    await user.type(within(dialog).getByLabelText('Username'), 'student')
+    await user.type(within(dialog).getByLabelText('Password'), 'password123')
+    await user.click(within(dialog).getByRole('button', { name: 'Sign in' }))
+
+    expect(await screen.findByRole('button', { name: 'Saved' })).toHaveAttribute('aria-pressed', 'true')
+    expect(fetchMock).toHaveBeenCalledWith('/api/saved-jobs', expect.objectContaining({ method: 'POST' }))
+  })
+
+  it('does not save when the sign-in dialog is closed', async () => {
+    const fetchMock = mockApi()
+    const user = userEvent.setup()
+    render(<App />)
+    await searchAndOpen(user)
+
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    await user.click(within(screen.getByRole('dialog', { name: 'Sign in' })).getByRole('button', { name: 'Cancel' }))
+    expect(screen.getByRole('button', { name: 'Save' })).toHaveAttribute('aria-pressed', 'false')
+    expect(fetchMock.mock.calls.some(([url]) => url === '/api/saved-jobs')).toBe(false)
+  })
+
+  it('offers to add the profile and saved jobs this browser kept before accounts', async () => {
+    localStorage.setItem('mmi-career-profile', JSON.stringify({ ...SAMPLE_PROFILE, targetRole: 'Data Analyst' }))
+    localStorage.setItem('mmi-saved-jobs', JSON.stringify([JOB]))
+    const fetchMock = mockApi(signedIn({ profile: null }))
+    const user = userEvent.setup()
+    render(<App />)
+
+    const dialog = await screen.findByRole('dialog', { name: 'Add your earlier data?' })
+    expect(dialog).toHaveTextContent('a profile and 1 saved job')
+    await user.click(within(dialog).getByRole('button', { name: 'Add to my account' }))
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    const put = fetchMock.mock.calls.find(([url, init]) => url === '/api/profile' && init?.method === 'PUT')
+    expect(JSON.parse(String(put?.[1]?.body))).toMatchObject({ target_role: 'Data Analyst' })
+    expect(fetchMock).toHaveBeenCalledWith('/api/saved-jobs', expect.objectContaining({ method: 'POST' }))
+    expect(localStorage.getItem('mmi-career-profile')).toBeNull()
+    expect(localStorage.getItem('mmi-saved-jobs')).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Account menu' }))
+    expect(await screen.findByRole('menuitem', { name: 'Saved jobs (1)' })).toBeInTheDocument()
+  })
+
+  it('removes the browser copy without adding it when declined', async () => {
+    localStorage.setItem('mmi-saved-jobs', JSON.stringify([JOB]))
+    const fetchMock = mockApi(signedIn())
+    const user = userEvent.setup()
+    render(<App />)
+
+    const dialog = await screen.findByRole('dialog', { name: 'Add your earlier data?' })
+    expect(dialog).toHaveTextContent('1 saved job from before') // the account already has a profile
+    await user.click(within(dialog).getByRole('button', { name: "Don't add" }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(localStorage.getItem('mmi-saved-jobs')).toBeNull()
+    expect(fetchMock).not.toHaveBeenCalledWith('/api/saved-jobs', expect.objectContaining({ method: 'POST' }))
+  })
+
+  it('leaves the profile page when signing out from it', async () => {
+    mockApi({ ...signedIn(), '/api/auth/logout': null, '/api/interview/history?since=1970-01-01T00%3A00%3A00.000Z': [] })
+    const user = userEvent.setup()
+    render(<App />)
+
+    await user.click(screen.getByRole('button', { name: 'Account menu' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'My Profile' }))
+    expect(await screen.findByRole('button', { name: 'Edit Profile' })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Account menu' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Log out' }))
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Edit Profile' })).not.toBeInTheDocument())
+    expect(screen.getByRole('button', { name: 'Home' })).toHaveAttribute('aria-current', 'page')
   })
 
   it('creates an account from the menu and shows it there', async () => {
@@ -315,16 +446,13 @@ describe('App', () => {
   })
 
   it('sends the saved profile with the fit analysis request', async () => {
-    localStorage.setItem(
-      'mmi-career-profile',
-      JSON.stringify({
-        ...MOCK_CAREER_PROFILE,
-        skills: ['Go', 'SQL'],
-        experienceSummary: 'Two data internships.',
-        resumeText: 'Built ETL pipelines in Go.',
-      }),
-    )
-    const fetchMock = mockApi()
+    const profile = {
+      ...SAMPLE_PROFILE,
+      skills: ['Go', 'SQL'],
+      experienceSummary: 'Two data internships.',
+      resumeText: 'Built ETL pipelines in Go.',
+    }
+    const fetchMock = mockApi(signedIn({ profile }))
     const user = userEvent.setup()
     render(<App />)
     await searchAndOpen(user)
@@ -552,7 +680,7 @@ describe('App', () => {
   })
 
   it('saves a job and lists it under "Saved jobs" in the account menu, across visits', async () => {
-    mockApi()
+    const fetchMock = mockApi(signedIn())
     const user = userEvent.setup()
     const view = render(<App />)
     await searchAndOpen(user)
@@ -562,8 +690,8 @@ describe('App', () => {
 
     view.unmount()
     render(<App />)
-    await user.click(screen.getByRole('button', { name: 'Account menu' }))
-    await user.click(screen.getByRole('menuitem', { name: 'Saved jobs (1)' }))
+    await user.click(await screen.findByRole('button', { name: 'Account menu' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Saved jobs (1)' }))
     expect(screen.getByRole('heading', { name: 'Saved jobs' })).toBeInTheDocument()
     await openJob(user) // opened from the saved list, no new search
     expect(screen.getByRole('button', { name: 'Back to saved jobs' })).toBeInTheDocument()
@@ -571,7 +699,7 @@ describe('App', () => {
     await user.click(screen.getByRole('button', { name: 'Saved' })) // unsave
     await backToList(user)
     expect(screen.getByText('No saved jobs yet. Open a job and press Save to keep it here.')).toBeInTheDocument()
-    expect(JSON.parse(localStorage.getItem('mmi-saved-jobs')!)).toEqual([])
+    expect(fetchMock).toHaveBeenCalledWith(`/api/saved-jobs?job_id=${JOB.id}`, expect.objectContaining({ method: 'DELETE' }))
 
     await user.click(screen.getByRole('button', { name: 'Back to search' }))
     expect(screen.getByLabelText('Describe a job you want')).toBeInTheDocument()
@@ -579,13 +707,12 @@ describe('App', () => {
   })
 
   it('goes back to the saved list when "Saved jobs" is chosen from an open job', async () => {
-    localStorage.setItem('mmi-saved-jobs', JSON.stringify([JOB]))
-    mockApi()
+    mockApi(signedIn({ saved: [JOB] }))
     const user = userEvent.setup()
     render(<App />)
 
     await user.click(screen.getByRole('button', { name: 'Account menu' }))
-    await user.click(screen.getByRole('menuitem', { name: 'Saved jobs (1)' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Saved jobs (1)' }))
     await openJob(user)
     expect(screen.getByRole('article', { name: 'Software Engineer Intern' })).toBeInTheDocument()
 
@@ -707,13 +834,17 @@ describe('App', () => {
   it("ignores a slow answer for the old profile once the profile changed", async () => {
     localStorage.clear()
     const replies: Array<(v: unknown) => void> = []
-    mockApi({ '/api/jobs/fit-analysis': () => new Promise((resolve) => replies.push(resolve)) })
+    mockApi({
+      ...signedIn(),
+      '/api/jobs/fit-analysis': () => new Promise((resolve) => replies.push(resolve)),
+      '/api/interview/history?since=1970-01-01T00%3A00%3A00.000Z': [],
+    })
     const user = userEvent.setup()
     render(<App />)
     await searchAndOpen(user)
     await waitFor(() => expect(replies).toHaveLength(1)) // analysis for the old profile, still running
 
-    localStorage.setItem('mmi-career-profile', JSON.stringify({ ...MOCK_CAREER_PROFILE, skills: ['Go'] }))
+    await changeSkills(user, 'Go')
     await backToList(user)
     await openJob(user)
     // One analysis at a time: the new-profile analysis waits for the old one.
@@ -817,14 +948,14 @@ describe('App', () => {
 
   it('analyzes again after the profile changes', async () => {
     localStorage.clear()
-    const fetchMock = mockApi()
+    const fetchMock = mockApi({ ...signedIn(), '/api/interview/history?since=1970-01-01T00%3A00%3A00.000Z': [] })
     const fitCalls = () => fetchMock.mock.calls.filter(([url]) => url === '/api/jobs/fit-analysis').length
     const user = userEvent.setup()
     render(<App />)
     await searchAndOpen(user)
     await waitFor(() => expect(fitCalls()).toBe(1))
 
-    localStorage.setItem('mmi-career-profile', JSON.stringify({ ...MOCK_CAREER_PROFILE, skills: ['Go'] }))
+    await changeSkills(user, 'Go')
     await backToList(user)
     await openJob(user)
     await waitFor(() => expect(fitCalls()).toBe(2))
@@ -960,12 +1091,12 @@ describe('App', () => {
   })
 
   it('opens the profile overview from the account menu, and the full profile from there', async () => {
-    mockApi({ '/api/interview/history?since=1970-01-01T00%3A00%3A00.000Z': [] })
+    mockApi({ ...signedIn(), '/api/interview/history?since=1970-01-01T00%3A00%3A00.000Z': [] })
     const user = userEvent.setup()
     render(<App />)
 
     await user.click(screen.getByRole('button', { name: 'Account menu' }))
-    await user.click(screen.getByRole('menuitem', { name: 'My Profile' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'My Profile' }))
     expect(await screen.findByRole('heading', { name: /0 practice sessions in/ })).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Edit Profile' }))

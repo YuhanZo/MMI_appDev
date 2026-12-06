@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import './App.css'
-import AuthDialog from './features/auth/AuthDialog'
+import * as api from './api'
 import AuthProvider from './features/auth/AuthProvider'
 import { initialsOf, useAuth } from './features/auth/authContext'
 import BenchmarkView from './features/benchmark/BenchmarkView'
@@ -8,8 +8,9 @@ import InterviewWorkspace, {
   type InterviewLaunchRequest,
 } from './features/interview/InterviewWorkspace'
 import JobSearchView from './features/jobs/JobSearchView'
-import { loadSavedJobs, saveSavedJobs, toggleSaved } from './features/jobs/savedJobs'
+import LegacyImport from './features/profile/LegacyImport'
 import ProfilePage from './features/profile/ProfilePage'
+import ProfileProvider from './features/profile/ProfileProvider'
 import ScenarioTestView from './features/scenarios/ScenarioTestView'
 import TechnicalInterview from './features/interview/TechnicalInterview'
 import { Icon, type IconName } from './icons'
@@ -77,9 +78,8 @@ function ProfileMenu({
   savedCount: number
   onOpenSaved: () => void
 }) {
-  const { user, signOut } = useAuth()
+  const { user, signOut, requireSignIn } = useAuth()
   const [open, setOpen] = useState(false)
-  const [signingIn, setSigningIn] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -123,32 +123,37 @@ function ProfileMenu({
               role="menuitem"
               onClick={() => {
                 setOpen(false)
-                setSigningIn(true)
+                void requireSignIn()
               }}
             >
               Sign in
             </button>
           )}
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => {
-              setOpen(false)
-              onOpenProfile()
-            }}
-          >
-            My Profile
-          </button>
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => {
-              setOpen(false)
-              onOpenSaved()
-            }}
-          >
-            Saved jobs ({savedCount})
-          </button>
+          {/* The profile and saved jobs belong to an account. */}
+          {user && (
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setOpen(false)
+                onOpenProfile()
+              }}
+            >
+              My Profile
+            </button>
+          )}
+          {user && (
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setOpen(false)
+                onOpenSaved()
+              }}
+            >
+              Saved jobs ({savedCount})
+            </button>
+          )}
           {user && (
             <button
               type="button"
@@ -164,7 +169,6 @@ function ProfileMenu({
           )}
         </div>
       )}
-      {signingIn && <AuthDialog onClose={() => setSigningIn(false)} />}
     </div>
   )
 }
@@ -217,7 +221,9 @@ function useTheme() {
 export default function App() {
   return (
     <AuthProvider>
-      <Workspace />
+      <ProfileProvider>
+        <Workspace />
+      </ProfileProvider>
     </AuthProvider>
   )
 }
@@ -225,15 +231,57 @@ export default function App() {
 function Workspace() {
   const [view, setView] = useState<View>('home')
   const [profileVisit, setProfileVisit] = useState(0) // bumped each time My Profile opens, so it starts at the overview with fresh data
-  // Saved jobs live here so the account menu can count them and open the list.
-  const [savedJobs, setSavedJobs] = useState<Job[]>(loadSavedJobs)
-  const [showSaved, setShowSaved] = useState(false)
+  const { user, requireSignIn } = useAuth()
+  // Saved jobs live here so the account menu can count them and open the list. They
+  // belong to the signed-in account; signed out there are none.
+  const [saved, setSaved] = useState<{ userId: number; jobs: Job[] } | null>(null)
+  const [showSavedList, setShowSaved] = useState(false)
   const [savedRequest, setSavedRequest] = useState(0) // bumped each time the menu opens the list
+  const savedFetch = useRef(0) // only the latest fetch of the list is applied
 
-  function toggleSavedJob(job: Job) {
-    const next = toggleSaved(savedJobs, job)
-    setSavedJobs(next)
-    saveSavedJobs(next)
+  const userId = user?.id ?? null
+  const refreshSaved = useCallback(async () => {
+    if (userId === null) return
+    const fetchNo = ++savedFetch.current
+    try {
+      const list = await api.listSavedJobs()
+      if (fetchNo === savedFetch.current) setSaved({ userId, jobs: list.map((s) => s.job) })
+    } catch {
+      // Signed out meanwhile, or the server is down: keep what is shown.
+    }
+  }, [userId])
+
+  // Load the account's list on sign-in (and again for another account).
+  useEffect(() => {
+    if (userId === null) return
+    const fetchNo = ++savedFetch.current
+    api
+      .listSavedJobs()
+      .then((list) => fetchNo === savedFetch.current && setSaved({ userId, jobs: list.map((s) => s.job) }))
+      .catch(() => {})
+  }, [userId])
+
+  // Only the signed-in account's saved jobs and pages show; signed out there are none.
+  const savedJobs = saved !== null && saved.userId === userId ? saved.jobs : []
+  const showSaved = showSavedList && userId !== null
+  const shownView: View = view === 'profile' && userId === null ? 'home' : view
+
+  async function toggleSavedJob(job: Job) {
+    if (!user) {
+      // Saving needs an account: sign in first, then save it.
+      if (!(await requireSignIn())) return
+      await api.saveJob(job).catch(() => {})
+      await refreshSaved()
+      return
+    }
+    const wasSaved = savedJobs.some((j) => j.id === job.id)
+    const shown = wasSaved ? savedJobs.filter((j) => j.id !== job.id) : [job, ...savedJobs]
+    setSaved({ userId: user.id, jobs: shown }) // show it at once
+    try {
+      await (wasSaved ? api.unsaveJob(job.id) : api.saveJob(job))
+    } finally {
+      await refreshSaved() // the server's list is the truth, also if the change failed
+    }
   }
   const [interviewLaunch, setInterviewLaunch] = useState<
     (InterviewLaunchRequest & { mode: InterviewMode }) | null
@@ -305,8 +353,8 @@ function Workspace() {
           <button
             key={n.view}
             type="button"
-            className={`nav-item${view === n.view ? ' active' : ''}`}
-            aria-current={view === n.view ? 'page' : undefined}
+            className={`nav-item${shownView === n.view ? ' active' : ''}`}
+            aria-current={shownView === n.view ? 'page' : undefined}
             onClick={() => openView(n.view)}
           >
             <Icon name={n.icon} />
@@ -316,11 +364,12 @@ function Workspace() {
       </nav>
 
       { }
+      <LegacyImport onImported={() => void refreshSaved()} />
       <main className="panel">
-        <section hidden={view !== 'home'}>
+        <section hidden={shownView !== 'home'}>
           <HomeView onSelect={openView} />
         </section>
-        <section hidden={view !== 'jobs'}>
+        <section hidden={shownView !== 'jobs'}>
           <JobSearchView
             saved={savedJobs}
             onToggleSave={toggleSavedJob}
@@ -330,7 +379,7 @@ function Workspace() {
             onPracticeInterview={(job) => launchInterview('behavioral', job.company, job.title, job.title)}
           />
         </section>
-        <section hidden={view !== 'behavioral'}>
+        <section hidden={shownView !== 'behavioral'}>
           <InterviewWorkspace
             mode="behavioral"
             launchRequest={interviewLaunch?.mode === 'behavioral' ? interviewLaunch : null}
@@ -343,7 +392,7 @@ function Workspace() {
             onTryOtherMode={(m, company, position) => launchInterview(m, company, position, interviewJob?.title ?? null)}
           />
         </section>
-        <section hidden={view !== 'technical'}>
+        <section hidden={shownView !== 'technical'}>
           <TechnicalInterview
             launchRequest={interviewLaunch?.mode === 'technical' ? interviewLaunch : null}
             resetRequest={interviewReset.technical}
@@ -355,14 +404,14 @@ function Workspace() {
             onTryOtherMode={(m, company, position) => launchInterview(m, company, position, interviewJob?.title ?? null)}
           />
         </section>
-        <section hidden={view !== 'benchmark'}>
+        <section hidden={shownView !== 'benchmark'}>
           <BenchmarkView />
         </section>
-        <section hidden={view !== 'scenarios'}>
+        <section hidden={shownView !== 'scenarios'}>
           <ScenarioTestView active={view === 'scenarios'} />
         </section>
-        <section hidden={view !== 'profile'}>
-          {view === 'profile' && <ProfilePage key={profileVisit} />}
+        <section hidden={shownView !== 'profile'}>
+          {shownView === 'profile' && <ProfilePage key={profileVisit} />}
         </section>
       </main>
     </div>

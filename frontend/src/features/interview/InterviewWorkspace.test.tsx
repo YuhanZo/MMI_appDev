@@ -1,10 +1,20 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react'
+import { act, render as renderPlain, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { MOCK_CAREER_PROFILE, PROFILE_STORAGE_KEY } from '../profile/profileStorage'
+import type { ReactNode } from 'react'
+import { account, SAMPLE_PROFILE } from '../../test/account'
+import type { CareerProfile } from '../profile/profileStorage'
 import InterviewSummary from './InterviewSummary'
 import InterviewWorkspace from './InterviewWorkspace'
 import { startOfWeek } from './weeklyGoal'
+
+/** Signed in, with the profile in `profileNow` (read on each render, so tests can change it). */
+let profileNow: CareerProfile = SAMPLE_PROFILE
+function Account({ children }: { children: ReactNode }) {
+  // Called as a function, not rendered as a new component type, so nothing remounts.
+  return account({ profile: profileNow })({ children })
+}
+const render = (ui: Parameters<typeof renderPlain>[0]) => renderPlain(ui, { wrapper: Account })
 
 const BEHAVIORAL_QUESTIONS = Array.from({ length: 5 }, (_, index) => ({
   id: `behavioral-${index + 1}`,
@@ -130,6 +140,7 @@ async function startInterview(mode: 'behavioral' | 'technical') {
 }
 
 afterEach(() => {
+  profileNow = SAMPLE_PROFILE
   localStorage.clear()
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
@@ -152,11 +163,11 @@ describe('InterviewWorkspace', () => {
   it('shows current profile resume status and sends resume text only when uploaded', async () => {
     const fetchMock = mockInterviewApi()
     const profile = {
-      ...MOCK_CAREER_PROFILE,
+      ...SAMPLE_PROFILE,
       resumeText: 'Built a Python API and reduced latency by 30%.',
       resumeFileName: 'resume.pdf',
     }
-    localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(profile))
+    profileNow = profile
     const user = userEvent.setup()
     const { rerender } = render(<InterviewWorkspace mode="behavioral" onTryOtherMode={vi.fn()} />)
 
@@ -173,7 +184,7 @@ describe('InterviewWorkspace', () => {
       resume_text: 'Built a Python API and reduced latency by 30%.',
     })
 
-    localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify({ ...profile, resumeText: '', resumeFileName: '' }))
+    profileNow = { ...profile, resumeText: '', resumeFileName: '' }
     rerender(<InterviewWorkspace mode="behavioral" onTryOtherMode={vi.fn()} />)
     await user.click(screen.getByRole('button', { name: 'Back to Interview Setup' }))
     expect(screen.getByText('No Resume Uploaded')).toBeInTheDocument()

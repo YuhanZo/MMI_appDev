@@ -7,7 +7,7 @@ import type {
   InterviewQuestion,
   InterviewSummary as InterviewSummaryData,
 } from '../../types'
-import { loadCareerProfile } from '../profile/profileStorage'
+import { useProfile } from '../profile/profileContext'
 import InterviewSession from './InterviewSession'
 import InterviewSetup from './InterviewSetup'
 import InterviewSummary from './InterviewSummary'
@@ -49,7 +49,8 @@ export default function InterviewWorkspace({
   const [starting, setStarting] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const lastLaunchNonce = useRef<number | null>(null)
-  const hasResume = loadCareerProfile().resumeText.trim().length > 0
+  const resumeText = useProfile().profile?.resumeText.trim() ?? ''
+  const hasResume = resumeText.length > 0
   const [stats, setStats] = useState<{ week: number; total: number } | null>(null)
 
   const beginInterview = useCallback(async (company: string, position: string) => {
@@ -57,7 +58,6 @@ export default function InterviewWorkspace({
     setStarting(true)
     setSession((current) => ({ ...current, error: '' }))
     try {
-      const resumeText = loadCareerProfile().resumeText.trim()
       const result = await api.createInterviewSession({
         company: company.trim(),
         position: position.trim(),
@@ -85,7 +85,7 @@ export default function InterviewWorkspace({
     } finally {
       setStarting(false)
     }
-  }, [mode])
+  }, [mode, resumeText])
 
   useEffect(() => {
     if (!launchRequest || launchRequest.nonce === lastLaunchNonce.current) return

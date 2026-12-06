@@ -12,7 +12,9 @@ import {
   streaks,
   yearWeeks,
 } from './practiceActivity'
-import { loadCareerProfile } from './profileStorage'
+import { useAuth } from '../auth/authContext'
+import { useProfile } from './profileContext'
+import { emptyProfile } from './profileStorage'
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
@@ -67,7 +69,8 @@ function ActivityCalendar({ year, days, today }: { year: number; days: Map<strin
  * interviews and how their answers score, with the full career profile one click away.
  */
 export default function ProfileOverview({ onEdit }: { onEdit: () => void }) {
-  const [profile] = useState(loadCareerProfile)
+  const { user } = useAuth()
+  const profile = useProfile().profile ?? emptyProfile(user?.username ?? '')
   const [today] = useState(() => new Date()) // fixed while the page is open
   const [history, setHistory] = useState<InterviewHistoryItem[] | null>(null)
   const [error, setError] = useState(false)

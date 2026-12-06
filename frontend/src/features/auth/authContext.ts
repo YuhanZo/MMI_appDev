@@ -9,6 +9,9 @@ export interface AuthState {
   signIn: (creds: AuthCredentials) => Promise<void>
   signUp: (creds: AuthCredentials) => Promise<void>
   signOut: () => Promise<void>
+  /** Resolves true at once if signed in; otherwise opens the sign-in dialog and resolves
+   * true once signed in, false if it was closed. For actions that need an account. */
+  requireSignIn: () => Promise<boolean>
 }
 
 export const AuthContext = createContext<AuthState | null>(null)

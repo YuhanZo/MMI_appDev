@@ -1,14 +1,15 @@
 import { useState, type KeyboardEvent } from 'react'
 import * as api from '../../api'
 import { Icon } from '../../icons'
+import { useAuth } from '../auth/authContext'
 import EditableCard from './EditableCard'
 import IdentityCard from './IdentityCard'
 import type { SectionId } from './profileCompleteness'
+import { useProfile } from './profileContext'
 import {
   CAREER_PRIORITIES,
   WORK_ARRANGEMENTS,
-  loadCareerProfile,
-  saveCareerProfile,
+  emptyProfile,
   type CareerPriority,
   type CareerProfile,
 } from './profileStorage'
@@ -35,7 +36,12 @@ function Detail({ label, value }: { label: string; value: string }) {
 // edited on its own; only one card is open for editing at a time, so nothing
 // unsaved is lost by opening another.
 export default function ProfileView({ onBack }: { onBack?: () => void } = {}) {
-  const [profile, setProfile] = useState(loadCareerProfile)
+  const { user } = useAuth()
+  const { profile: savedProfile, saveProfile } = useProfile()
+  // A new account starts from a blank profile with its username as the name.
+  const [profile, setProfile] = useState(() => savedProfile ?? emptyProfile(user?.username ?? ''))
+  const [saving, setSaving] = useState(false)
+  const [saveError, setSaveError] = useState('')
   const [draft, setDraft] = useState<CareerProfile>(() => cloneProfile(profile))
   const [editing, setEditing] = useState<SectionId | null>(null)
   const [newSkill, setNewSkill] = useState('')
@@ -60,12 +66,18 @@ export default function ProfileView({ onBack }: { onBack?: () => void } = {}) {
     setEditing(null)
   }
 
-  function saveChanges() {
-    const saved = cloneProfile(draft)
-    saveCareerProfile(saved)
-    setProfile(saved)
-    setEditing(null)
-    setNewSkill('')
+  async function saveChanges() {
+    setSaving(true)
+    setSaveError('')
+    try {
+      setProfile(await saveProfile(cloneProfile(draft)))
+      setEditing(null)
+      setNewSkill('')
+    } catch (e) {
+      setSaveError(`Couldn't save: ${e instanceof Error ? e.message : String(e)}`) // the card stays open
+    } finally {
+      setSaving(false)
+    }
   }
 
   /** Scrolls to a section; from the "still missing" list it also opens that card for editing. */
@@ -78,9 +90,8 @@ export default function ProfileView({ onBack }: { onBack?: () => void } = {}) {
 
   // The resume is saved as soon as it's uploaded or removed, without Save. A card
   // being edited keeps its other unsaved changes and picks up the new resume.
-  function applyResume(resumeText: string, resumeFileName: string) {
-    const saved = { ...cloneProfile(profile), resumeText, resumeFileName }
-    saveCareerProfile(saved)
+  async function applyResume(resumeText: string, resumeFileName: string) {
+    const saved = await saveProfile({ ...cloneProfile(profile), resumeText, resumeFileName })
     setProfile(saved)
     setDraft((current) => ({ ...current, resumeText, resumeFileName }))
   }
@@ -91,7 +102,7 @@ export default function ProfileView({ onBack }: { onBack?: () => void } = {}) {
     setResumeNote('')
     try {
       const result = await api.uploadResume(file)
-      applyResume(result.text, result.filename)
+      await applyResume(result.text, result.filename)
       if (result.truncated) {
         setResumeNote('Your resume is long, so only the first part of its text was kept.')
       }
@@ -102,10 +113,14 @@ export default function ProfileView({ onBack }: { onBack?: () => void } = {}) {
     }
   }
 
-  function removeResume() {
-    applyResume('', '')
+  async function removeResume() {
     setResumeError('')
     setResumeNote('')
+    try {
+      await applyResume('', '')
+    } catch (e) {
+      setResumeError(`Couldn't remove it: ${e instanceof Error ? e.message : String(e)}`)
+    }
   }
 
   function addSkill() {
@@ -135,8 +150,9 @@ export default function ProfileView({ onBack }: { onBack?: () => void } = {}) {
     editing: editing === id,
     canEdit: editing === null,
     onEdit: () => startEditing(id),
-    onSave: saveChanges,
+    onSave: () => void saveChanges(),
     onCancel: cancelEditing,
+    saving,
   })
 
   return (
@@ -150,6 +166,11 @@ export default function ProfileView({ onBack }: { onBack?: () => void } = {}) {
         )}
         <h1>My Profile</h1>
       </div>
+      {saveError && (
+        <p className="error" role="alert">
+          {saveError}
+        </p>
+      )}
 
       <div className="career-profile-layout">
         <IdentityCard profile={profile} onGoTo={goTo} />
@@ -164,7 +185,7 @@ export default function ProfileView({ onBack }: { onBack?: () => void } = {}) {
                 <label>Graduation Year<input value={draft.graduationYear} onChange={(e) => update('graduationYear', e.target.value)} /></label>
                 <label>Experience Level
                   <select value={draft.experienceLevel} onChange={(e) => update('experienceLevel', e.target.value)}>
-                    <option>Student</option><option>Entry Level</option><option>Mid Level</option><option>Senior Level</option>
+                    <option value="">Choose…</option><option>Student</option><option>Entry Level</option><option>Mid Level</option><option>Senior Level</option>
                   </select>
                 </label>
               </div>

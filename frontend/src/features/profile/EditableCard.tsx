@@ -12,6 +12,7 @@ export default function EditableCard({
   onEdit,
   onSave,
   onCancel,
+  saving = false,
   children,
 }: {
   id: SectionId
@@ -22,6 +23,7 @@ export default function EditableCard({
   onEdit: () => void
   onSave: () => void
   onCancel: () => void
+  saving?: boolean // a save is on its way to the server
   children: ReactNode
 }) {
   return (
@@ -48,8 +50,8 @@ export default function EditableCard({
           <button type="button" className="btn-outline" onClick={onCancel}>
             Cancel
           </button>
-          <button type="button" className="btn-filled" onClick={onSave}>
-            Save
+          <button type="button" className="btn-filled" onClick={onSave} disabled={saving}>
+            {saving ? 'Saving…' : 'Save'}
           </button>
         </div>
       )}

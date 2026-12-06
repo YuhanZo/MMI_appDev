@@ -1,28 +1,4 @@
-/* Sign-in / sign-up dialog */
-.auth-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: var(--aivana-z-modal);
-  display: grid;
-  place-items: center;
-  padding: var(--aivana-space-4);
-  background: rgb(0 0 0 / 40%);
-}
-
-.auth-dialog {
-  width: min(400px, 100%);
-  padding: var(--aivana-space-6);
-  border: 1px solid var(--aivana-color-border-hairline);
-  border-radius: var(--aivana-radius-lg);
-  background: var(--aivana-color-surface-card);
-  color: var(--aivana-color-text-primary);
-}
-
-.auth-dialog h2 {
-  margin: 0 0 var(--aivana-space-4);
-  font-size: 20px;
-}
-
+/* Sign-in / sign-up dialog (the frame is .modal in App.css) */
 .auth-field {
   display: flex;
   flex-direction: column;
@@ -45,17 +21,6 @@
   margin: var(--aivana-space-1) 0 0;
   color: var(--aivana-color-text-secondary);
   font-size: 13px;
-}
-
-.auth-dialog .error {
-  margin: var(--aivana-space-4) 0 0;
-}
-
-.auth-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--aivana-space-2);
-  margin-top: var(--aivana-space-6);
 }
 
 .auth-switch {

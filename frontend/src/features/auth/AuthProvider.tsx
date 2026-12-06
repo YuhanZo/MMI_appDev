@@ -1,12 +1,16 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import * as api from '../../api'
 import type { AuthUser } from '../../types'
+import AuthDialog from './AuthDialog'
 import { AuthContext, type AuthState } from './authContext'
 
-/** Keeps track of the signed-in account for everything below it. */
+/** Keeps track of the signed-in account for everything below it, and shows the
+ * sign-in dialog when something asks for an account. */
 export default function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null)
   const [checking, setChecking] = useState(true)
+  const [dialogOpen, setDialogOpen] = useState(false)
+  const waiting = useRef<((signedIn: boolean) => void)[]>([]) // requireSignIn calls still open
 
   useEffect(() => {
     let live = true
@@ -20,6 +24,19 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
+  const requireSignIn = useCallback(() => {
+    if (user) return Promise.resolve(true)
+    setDialogOpen(true)
+    return new Promise<boolean>((resolve) => waiting.current.push(resolve))
+  }, [user])
+
+  function closeDialog(signedIn: boolean) {
+    setDialogOpen(false)
+    const resolvers = waiting.current
+    waiting.current = []
+    resolvers.forEach((resolve) => resolve(signedIn))
+  }
+
   const value = useMemo<AuthState>(
     () => ({
       user,
@@ -31,9 +48,15 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
         await api.logout()
         setUser(null)
       },
+      requireSignIn,
     }),
-    [user, checking],
+    [user, checking, requireSignIn],
   )
 
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
+  return (
+    <AuthContext.Provider value={value}>
+      {children}
+      {dialogOpen && <AuthDialog onClose={closeDialog} />}
+    </AuthContext.Provider>
+  )
 }

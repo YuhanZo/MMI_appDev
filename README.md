@@ -217,14 +217,16 @@ the audio to Google for recognition; nothing goes through our backend.
         ├── App.tsx            shell: top bar, account menu, sidebar, Home, and which
         │                      view is showing
         ├── features/jobs      description box + filter chips, result cards, job page with
-        │                      fit analysis, saved jobs (kept in the browser)
+        │                      fit analysis, saved jobs (the account's)
         ├── features/interview setup with resume status, five-question session,
         │                      feedback, completion and summary components; the
         │                      Technical Interview's General questions / Coding practice tabs
         ├── features/coding    coding practice (a tab of the Technical Interview): problem
         │                      picker, code editor (CodeMirror 6, loaded only when the tab
         │                      first opens) and the interviewer chat
-        ├── features/profile   profile overview (practice calendar, streaks, scores) and the editable profile with resume upload, saved in the browser
+        ├── features/auth      sign-in dialog, AuthProvider / useAuth (who is signed in, requireSignIn)
+        ├── features/profile   profile overview (practice calendar, streaks, scores) and the editable profile with resume upload,
+        │                      saved to the account (ProfileProvider / useProfile); LegacyImport moves pre-account browser data over
         ├── features/benchmark Aivana vs a general model: anonymous A/B answers, votes
         │                      (scoreboard saved in the browser)
         ├── features/scenarios Scenario Test dashboard: 8 questions, Aivana's answers,
@@ -530,8 +532,8 @@ the fast baseline model rather than Aivana so they're ready on opening: right af
 search the results are summarized one at a time, and a job opened before its turn is
 summarized at once. Until a summary arrives, or if it can't be made, the description is
 shown as written. Anything the posting doesn't say is left
-out. Saved jobs are kept in the browser; the account menu's "Saved jobs (n)" opens
-the list. Share uses the
+out. Saved jobs belong to the account; the account menu's "Saved jobs (n)" opens
+the list. Signed out, Save asks to sign in first and then saves the job. Share uses the
 browser's share sheet, or copies the posting link where there is none. An interview started
 with Practice interview links back to the job; opening an interview from the sidebar
 or Home instead starts from an empty setup if the current one came from a job, while
@@ -575,6 +577,13 @@ Sign up with a username and password; no email yet. The code lives in
   unused `profiles` table). At startup, if `users` has the old shape and both are empty,
   they are dropped and recreated; if they hold rows, startup stops with a message
   instead of deleting anything.
+- **The profile and saved jobs** belong to the account (`/api/profile`,
+  `/api/saved-jobs`). Signed out, the account menu offers only Sign in. Profiles and
+  saved jobs kept in the browser before accounts are offered once after signing in
+  ("Add your earlier data?"), then removed from the browser either way.
+- **In the frontend**, `useAuth()` gives the signed-in user and `requireSignIn()`, which
+  opens the sign-in dialog and resolves once signed in (false if closed); `useProfile()`
+  gives the account's profile.
 - Not built yet: email sign-up and verification, password reset, rate limiting of
   sign-in attempts, and tying practice history to an account.
 
@@ -582,11 +591,9 @@ Sign up with a username and password; no email yet. The code lives in
 
 - Fit analysis, interview-session questions, session answer feedback, and session summaries use Aivana.
 - Mock job search only filters by role; the other filters apply with JSearch.
-- Accounts exist (see [Accounts](#accounts)), but nothing is tied to them yet:
-  `search_logs.user_id` is always null, and signing in is optional. The profile and
-  uploaded resume text are saved in the browser (localStorage), not on the server. Fit analysis sends both when requested; starting
-  a resume-aware interview stores a separate immutable resume snapshot for that
-  session. Practice history is also per server, not per person: everyone using the
+- `search_logs.user_id` is always null. Fit analysis sends the account's profile and
+  resume text with each request; starting a resume-aware interview stores a separate
+  immutable resume snapshot for that session. Practice history is also per server, not per person: everyone using the
   same backend shares the profile overview's calendar, streaks and average, and the
   coding practice tree's scores (a problem solved by one person shows as solved for
   all). Separating them needs a user or guest id on interview and coding sessions.

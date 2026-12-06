@@ -218,6 +218,43 @@
   color: var(--aivana-color-text-disabled);
 }
 
+/* Dialogs over the page (sign-in, importing old data) */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--aivana-z-modal);
+  display: grid;
+  place-items: center;
+  padding: var(--aivana-space-4);
+  background: rgb(0 0 0 / 40%);
+}
+
+.modal {
+  width: min(400px, 100%);
+  padding: var(--aivana-space-6);
+  border: 1px solid var(--aivana-color-border-hairline);
+  border-radius: var(--aivana-radius-lg);
+  background: var(--aivana-color-surface-card);
+  color: var(--aivana-color-text-primary);
+}
+
+.modal h2 {
+  margin: 0 0 var(--aivana-space-4);
+  font-size: 20px;
+}
+
+.modal .error {
+  margin: var(--aivana-space-4) 0 0;
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--aivana-space-2);
+  margin-top: var(--aivana-space-6);
+}
+
+
 /*Home */
 /* The home page greeting: large and light, typed out by TypingTitle. */
 .panel h1.home-title {
