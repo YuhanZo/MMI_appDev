@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { CodingProblemInfo } from '../../types'
+import { account } from '../../test/account'
 import CodingTree from './CodingTree'
 
 const p = (id: string, topic_id: string, topic: string, best: number | null): CodingProblemInfo => ({
@@ -30,7 +31,7 @@ afterEach(() => vi.unstubAllGlobals())
 describe('CodingTree', () => {
   it('lights up solved topics and points to the next one', async () => {
     mockProblems()
-    render(<CodingTree starting={false} error="" onStart={vi.fn()} />)
+    render(<CodingTree starting={false} error="" onStart={vi.fn()} />, { wrapper: account() })
 
     const arrays = await screen.findByRole('button', { name: 'Arrays & Hashing, 1 of 1 solved' })
     expect(arrays).toHaveClass('done')
@@ -44,7 +45,7 @@ describe('CodingTree', () => {
     mockProblems()
     const onStart = vi.fn()
     const user = userEvent.setup()
-    render(<CodingTree starting={false} error="" onStart={onStart} />)
+    render(<CodingTree starting={false} error="" onStart={onStart} />, { wrapper: account() })
 
     const panel = await screen.findByRole('complementary', { name: 'Two Pointers problems' })
     expect(within(panel).getByText('Best 5/10', { exact: false })).toBeInTheDocument()
@@ -57,7 +58,7 @@ describe('CodingTree', () => {
     mockProblems()
     const onStart = vi.fn()
     const user = userEvent.setup()
-    render(<CodingTree starting={false} error="" onStart={onStart} />)
+    render(<CodingTree starting={false} error="" onStart={onStart} />, { wrapper: account() })
 
     await user.click(await screen.findByRole('button', { name: /^Stack,/ }))
     const panel = screen.getByRole('complementary', { name: 'Stack problems' })
@@ -78,7 +79,7 @@ describe('CodingTree', () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(problems), { status: 200 })))
     const onStart = vi.fn()
     const user = userEvent.setup()
-    render(<CodingTree starting={false} error="" onStart={onStart} />)
+    render(<CodingTree starting={false} error="" onStart={onStart} />, { wrapper: account() })
 
     await user.click(await screen.findByRole('button', { name: /^Stack,/ }))
     await user.click(screen.getByRole('button', { name: 'Start interview' }))
@@ -91,7 +92,7 @@ describe('CodingTree', () => {
 
   it('says next to the progress that scores are shared', async () => {
     mockProblems()
-    render(<CodingTree starting={false} error="" onStart={vi.fn()} />)
+    render(<CodingTree starting={false} error="" onStart={vi.fn()} />, { wrapper: account() })
     const panel = await screen.findByRole('complementary', { name: /problems$/ })
     expect(within(panel).getByText('(shared)')).toHaveAttribute('title', expect.stringContaining('shared by everyone'))
   })

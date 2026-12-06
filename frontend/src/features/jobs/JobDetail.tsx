@@ -27,6 +27,7 @@ export default function JobDetail({
   saved,
   onToggleSave,
   onPracticeInterview,
+  onOpenProfile,
 }: {
   job: Job
   js: JobSearchState
@@ -35,6 +36,7 @@ export default function JobDetail({
   saved: boolean
   onToggleSave: () => void
   onPracticeInterview: (job: Job) => void
+  onOpenProfile: () => void
 }) {
   const [expanded, setExpanded] = useState(false)
   // A short summary of the posting, usually prefetched right after the search; until it
@@ -178,7 +180,7 @@ export default function JobDetail({
           )}
         </div>
 
-        <FitPanel js={js} />
+        <FitPanel js={js} onOpenProfile={onOpenProfile} />
       </div>
     </article>
   )

@@ -7,6 +7,7 @@ import type {
   InterviewQuestion,
   InterviewSummary as InterviewSummaryData,
 } from '../../types'
+import { useAuth } from '../auth/authContext'
 import { useProfile } from '../profile/profileContext'
 import InterviewSession from './InterviewSession'
 import InterviewSetup from './InterviewSetup'
@@ -49,11 +50,17 @@ export default function InterviewWorkspace({
   const [starting, setStarting] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const lastLaunchNonce = useRef<number | null>(null)
+  const { user, requireSignIn } = useAuth()
+  const userId = user?.id ?? null
   const resumeText = useProfile().profile?.resumeText.trim() ?? ''
   const hasResume = resumeText.length > 0
-  const [stats, setStats] = useState<{ week: number; total: number } | null>(null)
+  // The signed-in account's completed interviews; none shown signed out.
+  const [loadedStats, setStats] = useState<{ userId: number; week: number; total: number } | null>(null)
+  const stats = loadedStats && loadedStats.userId === userId ? loadedStats : null
 
   const beginInterview = useCallback(async (company: string, position: string) => {
+    // Practice is saved to an account (and each question is an Aivana call).
+    if (!(await requireSignIn())) return
     setSummary(null)
     setStarting(true)
     setSession((current) => ({ ...current, error: '' }))
@@ -85,7 +92,7 @@ export default function InterviewWorkspace({
     } finally {
       setStarting(false)
     }
-  }, [mode, resumeText])
+  }, [mode, resumeText, requireSignIn])
 
   useEffect(() => {
     if (!launchRequest || launchRequest.nonce === lastLaunchNonce.current) return
@@ -105,15 +112,16 @@ export default function InterviewWorkspace({
   // Completed interviews (this week and ever): loaded on opening, and again when one finishes.
   const finished = session.stage === 'complete'
   useEffect(() => {
+    if (userId === null) return
     let current = true
     api
       .getInterviewStats(mode, startOfWeek())
-      .then((s) => current && setStats({ week: s.completed, total: s.total }))
+      .then((s) => current && setStats({ userId, week: s.completed, total: s.total }))
       .catch(() => current && setStats(null))
     return () => {
       current = false
     }
-  }, [mode, finished])
+  }, [mode, finished, userId])
 
   const question = questions[session.currentQuestion]
   const currentAnswer = question ? session.answers[question.id]?.value ?? '' : ''

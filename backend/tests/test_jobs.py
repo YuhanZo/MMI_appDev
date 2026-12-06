@@ -1,6 +1,15 @@
 """Covers the Job Search + Fit Analysis workflow."""
 
+import pytest
+
 from app.models import SearchLog
+
+
+@pytest.fixture(autouse=True)
+def _signed_in(signed_in):
+    """These endpoints need an account; sign-in itself is tested in test_auth.py and
+    test_practice_accounts.py."""
+
 
 JOB_FIELDS = {
     "id", "title", "company", "location", "description", "url", "company_logo",

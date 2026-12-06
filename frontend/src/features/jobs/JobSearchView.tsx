@@ -46,8 +46,10 @@ export default function JobSearchView({
   showSaved,
   savedRequest,
   onShowSaved,
+  onOpenProfile,
 }: {
   onPracticeInterview: (job: Job) => void
+  onOpenProfile: () => void
   saved: Job[]
   onToggleSave: (job: Job) => void
   showSaved: boolean // the saved list (opened from the account menu) instead of search
@@ -80,6 +82,7 @@ export default function JobSearchView({
         saved={saved.some((j) => j.id === js.selected!.id)}
         onToggleSave={() => onToggleSave(js.selected!)}
         onPracticeInterview={onPracticeInterview}
+        onOpenProfile={onOpenProfile}
       />
     )
   }

@@ -3,6 +3,7 @@ import * as api from '../../api'
 import { Icon } from '../../icons'
 import type { CodingLanguage, CodingProblemInfo } from '../../types'
 import { EDGES, NODES, ROWS, suggestedTopic, topicProgress, type TopicProgress } from './practiceTree'
+import { useAuth } from '../auth/authContext'
 
 const ROW_HEIGHT = 84 // px between levels of the tree
 const NODE_HALF_HEIGHT = 22
@@ -94,6 +95,8 @@ export default function CodingTree({
   const [picked, setPicked] = useState<string | null>(null) // topic the user clicked
   const [chosenProblem, setChosenProblem] = useState<string | null>(null)
 
+  // Scores are the signed-in account's, so the list loads again after signing in.
+  const userId = useAuth().user?.id ?? null
   useEffect(() => {
     let current = true
     api
@@ -103,7 +106,7 @@ export default function CodingTree({
     return () => {
       current = false
     }
-  }, [])
+  }, [userId])
 
   const topics = useMemo(() => topicProgress(problems ?? []), [problems])
   const suggested = useMemo(() => suggestedTopic(topics), [topics])

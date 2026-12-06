@@ -1,9 +1,13 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { render as renderPlain, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { CodingSession } from '../../types'
 import CodingInterview from './CodingInterview'
-import { codeKey, MAX_CODE_CHARS, SESSION_KEY } from './codingStorage'
+import { account, TEST_USER } from '../../test/account'
+import { codeKey, MAX_CODE_CHARS, sessionKey } from './codingStorage'
+
+const SESSION_KEY = sessionKey(TEST_USER.id) // where the signed-in account's open interview is kept
+const render = (ui: Parameters<typeof renderPlain>[0]) => renderPlain(ui, { wrapper: account() })
 
 // CodeMirror needs a real browser layout; a textarea stands in for it here.
 vi.mock('./CodeEditor', () => ({
@@ -74,6 +78,29 @@ async function startInterview(user: ReturnType<typeof userEvent.setup>) {
 }
 
 describe('CodingInterview', () => {
+  it('asks to sign in before starting, and starts nothing if that is dismissed', async () => {
+    const calls = mockApi()
+    const requireSignIn = vi.fn(async () => false)
+    const user = userEvent.setup()
+    renderPlain(<CodingInterview />, { wrapper: account({ user: null, requireSignIn }) })
+
+    await user.click(await screen.findByRole('button', { name: /^1-D Dynamic Programming,/ }))
+    await user.click(screen.getByRole('radio', { name: /Fewest Coins for an Amount/ }))
+    await user.click(screen.getByRole('button', { name: 'Start interview' }))
+
+    expect(requireSignIn).toHaveBeenCalled()
+    expect(calls.some((c) => c.url === '/api/coding/sessions')).toBe(false)
+    expect(Object.keys(localStorage)).toEqual([]) // nothing remembered signed out
+  })
+
+  it("does not resume another account's open interview", async () => {
+    localStorage.setItem(sessionKey(99), 's1')
+    const calls = mockApi()
+    render(<CodingInterview />)
+    expect(await screen.findByRole('button', { name: /^1-D Dynamic Programming,/ })).toBeInTheDocument()
+    expect(calls.some((c) => c.url === '/api/coding/sessions/s1')).toBe(false)
+  })
+
   it('starts on the chosen problem and language with the interviewer greeting', async () => {
     const calls = mockApi()
     const user = userEvent.setup()

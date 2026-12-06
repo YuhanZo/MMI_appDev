@@ -1,9 +1,10 @@
 import { Icon } from '../../icons'
 import type { JobSearchState } from './useJobSearch'
 
-/** The open job's fit analysis: waiting, error with Retry, or the result. */
-export default function FitPanel({ js }: { js: JobSearchState }) {
-  const { fit, analyzing, waiting, fitError } = js
+/** The open job's fit analysis: waiting, error with Retry, or the result. Signed out,
+ * or without a profile, it says what's needed first. */
+export default function FitPanel({ js, onOpenProfile }: { js: JobSearchState; onOpenProfile: () => void }) {
+  const { fit, analyzing, waiting, fitError, fitNeeds } = js
 
   return (
     <aside className="fit-panel" aria-label="Fit analysis" aria-busy={analyzing || waiting}>
@@ -11,6 +12,23 @@ export default function FitPanel({ js }: { js: JobSearchState }) {
         <Icon name="sparkle" size={18} />
         Your fit
       </p>
+
+      {fitNeeds === 'sign-in' && (
+        <>
+          <p className="empty">Sign in to see how well you fit this job.</p>
+          <button type="button" className="btn-filled" onClick={js.signInForFit}>
+            Sign in
+          </button>
+        </>
+      )}
+      {fitNeeds === 'profile' && (
+        <>
+          <p className="empty">Add your skills and experience to your profile to see how well you fit this job.</p>
+          <button type="button" className="btn-outline" onClick={onOpenProfile}>
+            Open My Profile
+          </button>
+        </>
+      )}
 
       {analyzing && <p className="empty">Analyzing your fit…</p>}
       {waiting && (

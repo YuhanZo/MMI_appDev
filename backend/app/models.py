@@ -54,6 +54,9 @@ class InterviewSessionRecord(Base):
     __tablename__ = "interview_sessions"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    # The account that practiced (app.auth.models.User). Null only for interviews from
+    # before accounts, which nobody sees.
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True, index=True)
     company: Mapped[str] = mapped_column(String(255))
     position: Mapped[str] = mapped_column(String(255))
     mode: Mapped[str] = mapped_column(String(20))
@@ -115,6 +118,7 @@ class CodingSessionRecord(Base):
     __tablename__ = "coding_sessions"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True, index=True)  # as above
     problem_id: Mapped[str] = mapped_column(String(64))
     language: Mapped[str] = mapped_column(String(20))
     status: Mapped[str] = mapped_column(String(20), default="active")  # active | completed

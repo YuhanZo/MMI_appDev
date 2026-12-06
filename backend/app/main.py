@@ -12,6 +12,7 @@ from app.auth import router as auth_router
 from app.auth.legacy import drop_unused_legacy_tables
 from app.config import settings
 from app.db import Base, engine
+from app.migrations import add_missing_columns
 from app.routers import benchmark, coding, interview, jobs, profile, saved_jobs, scenarios
 
 
@@ -20,6 +21,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     # Fine for the prototype; switch to Alembic migrations once the schema settles.
     drop_unused_legacy_tables(app.state.engine)
     Base.metadata.create_all(bind=app.state.engine)
+    add_missing_columns(app.state.engine)
     yield
 
 

@@ -180,6 +180,7 @@ the audio to Google for recognition; nothing goes through our backend.
 │   │   ├── job_api.py         JSearch client: query params, post-filters, 24 h disk cache
 │   │   ├── config.py          env-driven settings (reads .env)
 │   │   ├── db.py              engine + get_db session dependency
+│   │   ├── migrations.py      columns added to existing tables at startup (until Alembic)
 │   │   ├── models.py          SQLAlchemy tables: profiles, saved jobs, interview and coding sessions
 │   │   ├── schemas.py         Pydantic models  <-- mirrors the shared format
 │   │   ├── mock_data.py       placeholder jobs, questions, analysis, feedback
@@ -205,6 +206,7 @@ the audio to Google for recognition; nothing goes through our backend.
 │       ├── test_health.py
 │       ├── test_isolation.py
 │       ├── test_jobs.py
+│       ├── test_practice_accounts.py
 │       ├── test_coding.py
 │       └── test_interview.py
 │
@@ -262,23 +264,23 @@ drift apart.
 | POST | `/api/auth/logout` | `204`: ends this browser's session (also when signed out) |
 | GET | `/api/auth/me` | the signed-in `AuthUser`; `401 not_signed_in` otherwise |
 | POST | `/api/jobs/search` | `Job[]` from JSearch when `JOB_API_MODE=jsearch`, canned otherwise; filters: location, job functions (1-5, one JSearch request each), experience levels, job types, work models; logs the search to the DB; `502 {detail: {message, code}}` if JSearch fails |
-| POST | `/api/jobs/fit-analysis` | `FitAnalysisResult` from Aivana in live mode (8-20 s), canned in mock mode; `502 {detail: {message, code, request_id}}` if Aivana fails |
+| POST | `/api/jobs/fit-analysis` | signed in; `FitAnalysisResult` from Aivana in live mode (8-20 s), canned in mock mode; `502 {detail: {message, code, request_id}}` if Aivana fails |
 | POST | `/api/jobs/summary` | `{job}` → `JobSummary`: the posting boiled down for the job page (overview, duties, must-haves, nice-to-haves, work authorization and pay as stated, at most 300 words) by the baseline model (`BASELINE_MODEL`), cached in memory for 24 h per posting; canned with `BASELINE_MODE=mock`; `502 {detail: {message, code: summary_failed}}` if it can't be made |
-| POST | `/api/interview/sessions` | creates a persisted session and returns exactly five distinct Aivana-generated questions for the supplied company, position, and mode; optional `resume_text` enables resume-aware generation and stores an immutable session snapshot; requires `AIVANA_MODE=live` |
-| POST | `/api/interview/sessions/{session_id}/answers` | evaluates the current answer with Aivana, persists its 0–10 score and structured feedback, then advances the persisted question index; resume context is included only for resume-related questions |
-| POST | `/api/interview/sessions/{session_id}/summary` | generates and caches one concise Aivana summary after all five answers; scores and question results come from SQLite, with optional resume-based feedback for resume-aware sessions |
-| GET | `/api/interview/stats?mode=behavioral\|technical&since=<ISO time>` | `InterviewStats {mode, completed, total}`: interviews of that mode with all five questions answered since `since`, and ever (the setup page sends the start of the user's week, Monday 00:00 local time) |
-| GET | `/api/interview/history?since=<ISO time>` | `InterviewHistoryItem[]` `{started_at, mode, answered, completed, scores}`: every practice interview started since `since` (behavioral, technical and coding), oldest first (the profile overview's activity chart, streaks and scores) |
+| POST | `/api/interview/sessions` | signed in; creates a persisted session and returns exactly five distinct Aivana-generated questions for the supplied company, position, and mode; optional `resume_text` enables resume-aware generation and stores an immutable session snapshot; requires `AIVANA_MODE=live` |
+| POST | `/api/interview/sessions/{session_id}/answers` | signed in; evaluates the current answer with Aivana, persists its 0–10 score and structured feedback, then advances the persisted question index; resume context is included only for resume-related questions |
+| POST | `/api/interview/sessions/{session_id}/summary` | signed in; generates and caches one concise Aivana summary after all five answers; scores and question results come from SQLite, with optional resume-based feedback for resume-aware sessions |
+| GET | `/api/interview/stats?mode=behavioral\|technical&since=<ISO time>` | signed in; `InterviewStats {mode, completed, total}`: interviews of that mode with all five questions answered since `since`, and ever (the setup page sends the start of the user's week, Monday 00:00 local time) |
+| GET | `/api/interview/history?since=<ISO time>` | signed in; `InterviewHistoryItem[]` `{started_at, mode, answered, completed, scores}`: every practice interview started since `since` (behavioral, technical and coding), oldest first (the profile overview's activity chart, streaks and scores) |
 | GET / PUT | `/api/profile` | the signed-in account's `CareerProfile` (`null` until first saved) / replace it; `401` signed out |
 | GET | `/api/saved-jobs` | the account's `SavedJob[]` `{job, saved_at}`, newest first |
 | POST | `/api/saved-jobs` | `Job` → `201 SavedJob` (`200` if already saved; `409 too_many_saved` past 500) |
 | DELETE | `/api/saved-jobs?job_id=` | `204`: unsaves it (also if it wasn't saved) |
 | POST | `/api/profile/resume` | signed in; multipart `file` (PDF, Word .docx or .txt, up to 5 MB) → `ResumeUploadResult {filename, text, truncated}`: the resume's plain text, at most 15,000 characters; the upload endpoint does not retain the file or text (starting a resume-aware interview separately stores a session snapshot); `413` over 5 MB, `422 {detail: {message, code: bad_resume}}` for an unreadable or unsupported file |
-| GET | `/api/coding/problems` | `CodingProblemInfo[]` `{id, title, difficulty, topic_id, topic, statement, best_score, solved}`: the coding problems with the best overall score of ended interviews on each; `solved` from 7 up (the interviewer's notes stay on the server) |
-| POST | `/api/coding/sessions` | `{problem_id?, language}` → `201 CodingSession` with the interviewer's fixed opening line (no AI call); no `problem_id` picks one at random; `422` for an unknown problem |
-| GET | `/api/coding/sessions/{id}` | `CodingSession {session_id, problem, language, status, code, messages, feedback}`, to resume after a reload; `404` if unknown |
-| POST | `/api/coding/sessions/{id}/messages` | `{content, code, language}` → the interviewer's reply (`CodingMessage`) from Aivana (canned in mock mode); saves both messages and the code only if the reply came back; `429 {detail: {retry_after_s}}` when Aivana rate limits, `502` for other Aivana failures; `409` with `code: busy` while the previous message is still with the AI, or `code: ended` once the interview has ended |
-| POST | `/api/coding/sessions/{id}/finish` | `{code, language}` → `CodingFeedback` (1-10 for understanding, approach, correctness, complexity, communication, and overall; summary, strengths, improvements) from Aivana; ends the interview; calling it again returns the stored score; `409 busy` while a message is still with the AI |
+| GET | `/api/coding/problems` | `CodingProblemInfo[]` (scores are the signed-in account's; none signed out) `{id, title, difficulty, topic_id, topic, statement, best_score, solved}`: the coding problems with the best overall score of ended interviews on each; `solved` from 7 up (the interviewer's notes stay on the server) |
+| POST | `/api/coding/sessions` | signed in; `{problem_id?, language}` → `201 CodingSession` with the interviewer's fixed opening line (no AI call); no `problem_id` picks one at random; `422` for an unknown problem |
+| GET | `/api/coding/sessions/{id}` | signed in; `CodingSession {session_id, problem, language, status, code, messages, feedback}`, to resume after a reload; `404` if unknown |
+| POST | `/api/coding/sessions/{id}/messages` | signed in; `{content, code, language}` → the interviewer's reply (`CodingMessage`) from Aivana (canned in mock mode); saves both messages and the code only if the reply came back; `429 {detail: {retry_after_s}}` when Aivana rate limits, `502` for other Aivana failures; `409` with `code: busy` while the previous message is still with the AI, or `code: ended` once the interview has ended |
+| POST | `/api/coding/sessions/{id}/finish` | signed in; `{code, language}` → `CodingFeedback` (1-10 for understanding, approach, correctness, complexity, communication, and overall; summary, strengths, improvements) from Aivana; ends the interview; calling it again returns the stored score; `409 busy` while a message is still with the AI |
 | GET | `/api/interview/questions?mode=behavioral\|technical` | five prepared questions for the selected mode |
 | POST | `/api/interview/feedback` | `InterviewFeedback` (mocked) |
 | POST | `/api/interview/detailed-feedback` | prepared mode-specific detailed feedback |
@@ -447,7 +449,8 @@ The code is never run, as in a real interview.
   the chat beside it. While a reply is on its way the chat shows "Interviewer is
   typing…" and the seconds waited, and Send is disabled. If a reply fails, the message
   stays in the box to resend. **Speak** reuses the interview pages' speech recognition.
-  The open interview and its unsent code are kept in the browser, so a reload resumes it;
+  Starting needs an account. The open interview (per account) and its unsent code are
+  kept in the browser, so a reload resumes it;
   it is forgotten only when the server says it is gone (404) or over, and a temporary
   failure offers Retry. A character count under the editor turns red past the server's
   8,000-character limit, and Send stays disabled until the code is shorter; messages are
@@ -584,8 +587,17 @@ Sign up with a username and password; no email yet. The code lives in
 - **In the frontend**, `useAuth()` gives the signed-in user and `requireSignIn()`, which
   opens the sign-in dialog and resolves once signed in (false if closed); `useProfile()`
   gives the account's profile.
-- Not built yet: email sign-up and verification, password reset, rate limiting of
-  sign-in attempts, and tying practice history to an account.
+- **Practice belongs to the account.** Interviews, coding interviews and fit analyses
+  need one (each is an Aivana call): signed out, starting one opens the sign-in dialog,
+  and the API answers `401 not_signed_in`. Each account sees only its own sessions
+  (anyone else's are `404`), statistics, history and coding scores. Browsing jobs and
+  the coding problems works signed out. Signing out, or in as someone else, resets the
+  pages, so nothing of the previous account stays on screen.
+- **Added columns**: `create_all` doesn't change existing tables, so
+  `backend/app/migrations.py` adds the `user_id` columns to `interview_sessions` and
+  `coding_sessions` at startup when they're missing (until the project moves to Alembic).
+- Not built yet: email sign-up and verification, password reset, and rate limiting of
+  sign-in attempts.
 
 ## Known gaps
 
@@ -593,10 +605,10 @@ Sign up with a username and password; no email yet. The code lives in
 - Mock job search only filters by role; the other filters apply with JSearch.
 - `search_logs.user_id` is always null. Fit analysis sends the account's profile and
   resume text with each request; starting a resume-aware interview stores a separate
-  immutable resume snapshot for that session. Practice history is also per server, not per person: everyone using the
-  same backend shares the profile overview's calendar, streaks and average, and the
-  coding practice tree's scores (a problem solved by one person shows as solved for
-  all). Separating them needs a user or guest id on interview and coding sessions.
+  immutable resume snapshot for that session.
+- Interviews and coding interviews from before accounts have no `user_id`, so nobody
+  sees them; give them an owner by hand (`UPDATE interview_sessions SET user_id = ...`)
+  to keep them.
 - `FitAnalysisResult` has no `match_score`, though the proposal's success
   criteria and UI mockup both call for one.
 - Tables are created via `create_all`; move to Alembic once the schema settles.

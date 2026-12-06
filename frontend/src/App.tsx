@@ -292,6 +292,20 @@ function Workspace() {
   const [interviewReset, setInterviewReset] = useState({ behavioral: 0, technical: 0 })
   const { theme, toggle } = useTheme()
 
+  function openProfile() {
+    setProfileVisit((n) => n + 1)
+    setView('profile')
+  }
+
+  // Signing out, or in as someone else, starts every page afresh, so nothing of the
+  // previous account's (an open interview, analyses of its profile) stays on screen.
+  // Signing in from signed out keeps the pages, so an action that asked for it goes on.
+  const [account, setAccount] = useState({ userId, generation: 0 })
+  if (account.userId !== userId) {
+    setAccount({ userId, generation: account.userId === null ? account.generation : account.generation + 1 })
+  }
+  const pageKey = account.generation
+
   // Opens an interview straight at question one for a company and position, from a
   // finished interview ("try the other mode") or from a job's page.
   function launchInterview(mode: InterviewMode, company: string, position: string, jobTitle: string | null = null) {
@@ -334,10 +348,7 @@ function Workspace() {
             </button>
 
             <ProfileMenu
-              onOpenProfile={() => {
-                setProfileVisit((n) => n + 1)
-                setView('profile')
-              }}
+              onOpenProfile={openProfile}
               savedCount={savedJobs.length}
               onOpenSaved={() => {
                 setShowSaved(true)
@@ -371,16 +382,19 @@ function Workspace() {
         </section>
         <section hidden={shownView !== 'jobs'}>
           <JobSearchView
+            key={pageKey}
             saved={savedJobs}
             onToggleSave={toggleSavedJob}
             showSaved={showSaved}
             savedRequest={savedRequest}
             onShowSaved={setShowSaved}
             onPracticeInterview={(job) => launchInterview('behavioral', job.company, job.title, job.title)}
+            onOpenProfile={openProfile}
           />
         </section>
         <section hidden={shownView !== 'behavioral'}>
           <InterviewWorkspace
+            key={pageKey}
             mode="behavioral"
             launchRequest={interviewLaunch?.mode === 'behavioral' ? interviewLaunch : null}
             resetRequest={interviewReset.behavioral}
@@ -394,6 +408,7 @@ function Workspace() {
         </section>
         <section hidden={shownView !== 'technical'}>
           <TechnicalInterview
+            key={pageKey}
             launchRequest={interviewLaunch?.mode === 'technical' ? interviewLaunch : null}
             resetRequest={interviewReset.technical}
             back={
@@ -411,7 +426,7 @@ function Workspace() {
           <ScenarioTestView active={view === 'scenarios'} />
         </section>
         <section hidden={shownView !== 'profile'}>
-          {shownView === 'profile' && <ProfilePage key={profileVisit} />}
+          {shownView === 'profile' && <ProfilePage key={`${pageKey}-${profileVisit}`} />}
         </section>
       </main>
     </div>

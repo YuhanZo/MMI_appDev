@@ -716,6 +716,11 @@ the existing one if it was already saved; `409 too_many_saved` past 500).
 `DELETE /api/saved-jobs?job_id=...` removes one (`204`, also if it wasn't saved). The id
 goes in the query, since JSearch ids can contain `/`.
 
+Practice belongs to an account too: fit analysis (sections 4-5), interview sessions,
+their stats and history (9-11c) and coding interviews (14) answer `401 not_signed_in`
+when signed out, and `404` for another account's session. `GET /api/coding/problems`
+works signed out, with `best_score: null` throughout.
+
 ---
 
 ## Development Rule

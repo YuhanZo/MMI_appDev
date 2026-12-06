@@ -8,6 +8,13 @@ import pytest
 from app import aivana
 from app.config import settings
 
+
+@pytest.fixture(autouse=True)
+def _signed_in(signed_in):
+    """These endpoints need an account; sign-in itself is tested in test_auth.py and
+    test_practice_accounts.py."""
+
+
 FIT_FIELDS = {"summary", "strengths", "gaps", "recommendations"}
 GOOD = {
     "summary": "Good fit for the backend work.",

@@ -120,11 +120,16 @@ async function changeSkills(user: ReturnType<typeof userEvent.setup>, skill: str
   await openJobSearch(user)
 }
 
+/** Overrides for tests that start signed out. */
+const SIGNED_OUT = {
+  '/api/auth/me': new HttpReply(401, 'Unauthorized', { detail: { message: 'Sign in first.', code: 'not_signed_in' } }),
+}
+
 /** Routes each API path to a canned response so tests never need a live backend. */
 function mockApi(overrides: Record<string, unknown> = {}) {
   const routes: Record<string, unknown> = {
-    // Signed out unless a test says otherwise.
-    '/api/auth/me': new HttpReply(401, 'Unauthorized', { detail: { message: 'Sign in first.', code: 'not_signed_in' } }),
+    // Signed in, with a profile and no saved jobs, unless a test says otherwise (SIGNED_OUT).
+    ...signedIn(),
     '/api/jobs/search': [JOB],
     // Job page summaries fail by default, so pages show the description as written.
     '/api/jobs/summary': new HttpReply(502, 'Bad Gateway', { detail: { message: 'no summary', code: 'summary_failed' } }),
@@ -237,7 +242,7 @@ describe('App', () => {
   })
 
   it('offers Sign in from the account menu when signed out', async () => {
-    mockApi()
+    mockApi(SIGNED_OUT)
     const user = userEvent.setup()
     render(<App />)
 
@@ -255,10 +260,7 @@ describe('App', () => {
   })
 
   it('asks to sign in when Save is pressed signed out, then saves the job', async () => {
-    const account = signedIn({ saved: [] })
-    const routes: Record<string, unknown> = { ...account }
-    delete routes['/api/auth/me'] // signed out at first
-    const fetchMock = mockApi({ ...routes, '/api/auth/login': { id: 1, username: 'student' } })
+    const fetchMock = mockApi({ ...SIGNED_OUT, '/api/auth/login': { id: 1, username: 'student' } })
     const user = userEvent.setup()
     render(<App />)
     await searchAndOpen(user)
@@ -275,7 +277,7 @@ describe('App', () => {
   })
 
   it('does not save when the sign-in dialog is closed', async () => {
-    const fetchMock = mockApi()
+    const fetchMock = mockApi(SIGNED_OUT)
     const user = userEvent.setup()
     render(<App />)
     await searchAndOpen(user)
@@ -337,7 +339,7 @@ describe('App', () => {
   })
 
   it('creates an account from the menu and shows it there', async () => {
-    const fetchMock = mockApi({ '/api/auth/register': { id: 1, username: 'alice' } })
+    const fetchMock = mockApi({ ...SIGNED_OUT, '/api/auth/register': { id: 1, username: 'alice' } })
     const user = userEvent.setup()
     render(<App />)
 
@@ -1027,6 +1029,72 @@ describe('App', () => {
     expect(screen.getByRole('button', { name: 'Job Type: Any' })).toHaveFocus()
     dialog = await openFilter(user, 'Job Type')
     expect(within(dialog).getByLabelText('Internship')).not.toBeChecked()
+  })
+
+  it('asks to sign in for a fit analysis, and analyzes once signed in', async () => {
+    const fetchMock = mockApi({ ...SIGNED_OUT, '/api/auth/login': { id: 1, username: 'student' } })
+    const fitCalls = () => fetchMock.mock.calls.filter(([url]) => url === '/api/jobs/fit-analysis').length
+    const user = userEvent.setup()
+    render(<App />)
+    await searchAndOpen(user)
+
+    const panel = screen.getByRole('complementary', { name: 'Fit analysis' })
+    expect(await within(panel).findByText('Sign in to see how well you fit this job.')).toBeInTheDocument()
+    expect(fitCalls()).toBe(0)
+
+    await user.click(within(panel).getByRole('button', { name: 'Sign in' }))
+    const dialog = screen.getByRole('dialog', { name: 'Sign in' })
+    await user.type(within(dialog).getByLabelText('Username'), 'student')
+    await user.type(within(dialog).getByLabelText('Password'), 'password123')
+    await user.click(within(dialog).getByRole('button', { name: 'Sign in' }))
+
+    expect(await within(panel).findByText('Overall fit summary.')).toBeInTheDocument()
+    expect(fitCalls()).toBe(1)
+  })
+
+  it('asks for a profile before a fit analysis', async () => {
+    const fetchMock = mockApi({ ...signedIn({ profile: null }), '/api/interview/history?since=1970-01-01T00%3A00%3A00.000Z': [] })
+    const user = userEvent.setup()
+    render(<App />)
+    await searchAndOpen(user)
+
+    const panel = screen.getByRole('complementary', { name: 'Fit analysis' })
+    expect(await within(panel).findByText(/Add your skills and experience to your profile/)).toBeInTheDocument()
+    expect(fetchMock.mock.calls.some(([url]) => url === '/api/jobs/fit-analysis')).toBe(false)
+    await user.click(within(panel).getByRole('button', { name: 'Open My Profile' }))
+    expect(await screen.findByRole('button', { name: 'Edit Profile' })).toBeInTheDocument()
+  })
+
+  it('asks to sign in before an interview starts, and starts none if that is dismissed', async () => {
+    const fetchMock = mockApi(SIGNED_OUT)
+    const user = userEvent.setup()
+    render(<App />)
+
+    await user.click(screen.getByRole('button', { name: 'Behavioral Interview' }))
+    const setup = screen.getByRole('region', { name: 'Behavioral Interview Setup' })
+    await user.type(within(setup).getByLabelText('Company'), 'Example Company')
+    await user.type(within(setup).getByLabelText('Position / Job Title'), 'Software Engineer Intern')
+    await user.click(within(setup).getByRole('button', { name: 'Find this role' }))
+    await user.click(await within(setup).findByRole('button', { name: 'Start interview for this role' }))
+
+    const dialog = screen.getByRole('dialog', { name: 'Sign in' })
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+    expect(fetchMock.mock.calls.some(([url]) => url === '/api/interview/sessions')).toBe(false)
+    expect(within(setup).getByLabelText('Company')).toHaveValue('Example Company') // what was typed stays
+  })
+
+  it('starts the next account afresh after signing out mid-interview', async () => {
+    mockApi({ '/api/auth/logout': null })
+    const user = userEvent.setup()
+    render(<App />)
+    await searchAndOpen(user)
+    await user.click(await screen.findByRole('button', { name: /Practice interview/ }))
+    expect(await screen.findByText(/Tell me about a challenging software project/)).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Account menu' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Log out' }))
+    await waitFor(() => expect(screen.queryByText(/Tell me about a challenging software project/)).not.toBeInTheDocument())
+    expect(screen.getByRole('region', { name: 'Behavioral Interview Setup' })).toBeInTheDocument()
   })
 
   it('runs a question -> answer -> feedback round trip', async () => {

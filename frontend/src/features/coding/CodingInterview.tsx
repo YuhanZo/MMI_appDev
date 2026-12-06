@@ -8,7 +8,8 @@ import CodingChat from './CodingChat'
 import CodingFeedbackView from './CodingFeedbackView'
 import CodingTree from './CodingTree'
 import { LANGUAGES } from './codingLanguages'
-import { codeKey, MAX_CODE_CHARS, SESSION_KEY, store, stored } from './codingStorage'
+import { useAuth } from '../auth/authContext'
+import { codeKey, MAX_CODE_CHARS, sessionKey, store, stored } from './codingStorage'
 import './coding.css'
 import { useElapsed } from './useElapsed'
 
@@ -24,8 +25,16 @@ function sendError(e: unknown): string {
 
 /** The coding interview: pick a problem, then the problem and editor beside the chat. */
 export default function CodingInterview() {
+  // The open interview is remembered for the signed-in account (none signed out).
+  const { user, requireSignIn } = useAuth()
+  const userId = user?.id ?? null
+  const keyRef = useRef<string | null>(null)
+  keyRef.current = userId === null ? null : sessionKey(userId)
+  const storedSession = () => (keyRef.current ? stored(keyRef.current) : null)
+  const storeSession = (id: string | null) => keyRef.current && store(keyRef.current, id)
+
   const [session, setSession] = useState<CodingSession | null>(null)
-  const [restoring, setRestoring] = useState(() => stored(SESSION_KEY) !== null)
+  const [restoring, setRestoring] = useState(() => storedSession() !== null)
   const [restoreError, setRestoreError] = useState('')
   const [starting, setStarting] = useState(false)
   const [setupError, setSetupError] = useState('')
@@ -46,7 +55,7 @@ export default function CodingInterview() {
     setCode(codeRef.current)
     setLanguage(s.language)
     setSession(s)
-    store(SESSION_KEY, s.session_id)
+    storeSession(s.session_id)
   }
 
   // Resume the interview that was open before a reload. It is forgotten only when the
@@ -56,24 +65,24 @@ export default function CodingInterview() {
       .getCodingSession(id)
       .then((s) => {
         if (s.status === 'active' || s.feedback) open(s)
-        else store(SESSION_KEY, null)
+        else storeSession(null)
       })
       .catch((e) => {
-        if (e instanceof api.ApiError && e.code === 'not_found') store(SESSION_KEY, null)
+        if (e instanceof api.ApiError && e.code === 'not_found') storeSession(null)
         else setRestoreError(`Couldn't load your interview: ${String(e)}`)
       })
       .finally(() => setRestoring(false))
   }
 
   useEffect(() => {
-    const id = stored(SESSION_KEY)
+    const id = storedSession()
     if (id) restore(id)
-    // Once, on opening the page.
+    // On opening the page, and once signed in if that came later.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [userId])
 
   function retryRestore() {
-    const id = stored(SESSION_KEY)
+    const id = storedSession()
     if (!id) return
     setRestoreError('')
     setRestoring(true)
@@ -81,11 +90,13 @@ export default function CodingInterview() {
   }
 
   function abandonRestore() {
-    store(SESSION_KEY, null)
+    storeSession(null)
     setRestoreError('')
   }
 
   async function start(problemId: string | null, lang: CodingLanguage) {
+    // Practice is saved to an account (and the interviewer is an Aivana call).
+    if (!(await requireSignIn())) return
     setStarting(true)
     setSetupError('')
     try {
@@ -146,7 +157,7 @@ export default function CodingInterview() {
 
   function leave() {
     if (session) store(codeKey(session.session_id), null)
-    store(SESSION_KEY, null)
+    storeSession(null)
     setSession(null)
     setChatError('')
     setEndError('')

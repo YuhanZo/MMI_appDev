@@ -1,7 +1,8 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import * as api from '../../api'
+import { useAuth } from '../auth/authContext'
 import { useProfile } from '../profile/profileContext'
-import { emptyProfile, toUserProfile } from '../profile/profileStorage'
+import { toUserProfile } from '../profile/profileStorage'
 import type { FitAnalysisResult, Job, JobSearchRequest, JobSummary } from '../../types'
 
 // Aivana allows 20 requests a minute and only a few at once (seen as "per-minute
@@ -26,9 +27,12 @@ const DEFAULT_FILTERS: JobSearchRequest = {
 export function useJobSearch() {
   const [filters, setFilters] = useState<JobSearchRequest>(DEFAULT_FILTERS)
   // The latest profile, read when an analysis starts (so edits apply to the next one).
-  const { profile } = useProfile()
+  // Fit analysis needs an account with a profile: each one is an Aivana call.
+  const { user, requireSignIn } = useAuth()
+  const { profile, loading: profileLoading } = useProfile()
   const profileRef = useRef(profile)
   profileRef.current = profile
+  const fitNeeds: 'sign-in' | 'profile' | null = !user ? 'sign-in' : !profile && !profileLoading ? 'profile' : null
 
   // Filter changes only update the filters; the Search button runs the search.
   function applyFilter<K extends keyof JobSearchRequest>(key: K, value: JobSearchRequest[K]) {
@@ -50,6 +54,8 @@ export function useJobSearch() {
   const [searchError, setSearchError] = useState('')
 
   const [selected, setSelected] = useState<Job | null>(null)
+  const selectedRef = useRef<Job | null>(null)
+  selectedRef.current = selected
   const [fit, setFit] = useState<FitAnalysisResult | null>(null)
   const [analyzing, setAnalyzing] = useState(false)
   const [waiting, setWaiting] = useState(false)
@@ -86,7 +92,16 @@ export function useJobSearch() {
     setSelected(job)
     setFitError('')
 
-    const request = { job, user_profile: toUserProfile(profileRef.current ?? emptyProfile()) }
+    if (!profileRef.current) {
+      // Signed out or no profile yet: the panel says what's needed (fitNeeds), and the
+      // analysis starts once it's there (see the effect below).
+      pendingKey.current = null
+      setFit(null)
+      setAnalyzing(false)
+      setWaiting(false)
+      return
+    }
+    const request = { job, user_profile: toUserProfile(profileRef.current) }
     const key = JSON.stringify(request)
     pendingKey.current = key
 
@@ -183,6 +198,18 @@ export function useJobSearch() {
     return summaries[summaryKey(job)] ?? 'loading'
   }
 
+  // Signing in (or the profile arriving) on an open job page starts its analysis.
+  const ready = profile !== null
+  useEffect(() => {
+    if (ready && selectedRef.current) void analyze(selectedRef.current)
+    // Only when the profile becomes available; analyze itself changes with every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, user?.id])
+
+  function signInForFit() {
+    void requireSignIn()
+  }
+
   // Failures aren't cached, so retrying just analyzes the selected job again.
   function retry() {
     if (selected) void analyze(selected)
@@ -229,6 +256,8 @@ export function useJobSearch() {
     analyzing,
     waiting,
     fitError,
+    fitNeeds,
+    signInForFit,
     search,
     analyze,
     open,

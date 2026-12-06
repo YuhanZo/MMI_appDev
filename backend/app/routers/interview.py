@@ -6,6 +6,8 @@ from sqlalchemy.orm import Session
 
 from app import interview_data, mock_data
 from app.aivana import AivanaError
+from app.auth.deps import current_user
+from app.auth.models import User
 from app.db import get_db
 from app.interview_feedback_ai import generate_feedback
 from app.interview_ai import generate_questions, generate_resume_aware_questions
@@ -41,6 +43,14 @@ def _public_question_type(mode: InterviewMode, category: str) -> str:
 QUESTIONS_PER_SESSION = 5
 
 
+def _own_session(db: Session, session_id: str, user: User) -> InterviewSessionRecord:
+    """The signed-in user's interview; 404 for anyone else's, as if it didn't exist."""
+    record = db.get(InterviewSessionRecord, session_id)
+    if record is None or record.user_id != user.id:
+        raise HTTPException(status_code=404, detail="Interview session not found")
+    return record
+
+
 def _raise_aivana_http_error(error: AivanaError) -> None:
     status_code = 503 if error.code == "not_configured" else 502
     raise HTTPException(
@@ -50,7 +60,9 @@ def _raise_aivana_http_error(error: AivanaError) -> None:
 
 
 @router.post("/sessions", response_model=InterviewSessionCreated, status_code=201)
-def create_session(req: InterviewSessionCreate, db: Session = Depends(get_db)) -> InterviewSessionCreated:
+def create_session(
+    req: InterviewSessionCreate, user: User = Depends(current_user), db: Session = Depends(get_db)
+) -> InterviewSessionCreated:
     resume_text = (req.resume_text or "").strip()
     try:
         if resume_text:
@@ -63,6 +75,7 @@ def create_session(req: InterviewSessionCreate, db: Session = Depends(get_db)) -
         _raise_aivana_http_error(error)
 
     record = InterviewSessionRecord(
+        user_id=user.id,
         company=req.company,
         position=req.position,
         mode=req.mode,
@@ -105,11 +118,10 @@ def create_session(req: InterviewSessionCreate, db: Session = Depends(get_db)) -
 def submit_session_answer(
     session_id: str,
     req: InterviewTurnAnswer,
+    user: User = Depends(current_user),
     db: Session = Depends(get_db),
 ) -> InterviewTurnEvaluated:
-    record = db.get(InterviewSessionRecord, session_id)
-    if record is None:
-        raise HTTPException(status_code=404, detail="Interview session not found")
+    record = _own_session(db, session_id, user)
     if req.question_index != record.current_question_index:
         raise HTTPException(status_code=409, detail="Answer does not match the current question")
     if req.answer_type == "code" and record.mode != "technical":
@@ -187,6 +199,7 @@ def submit_session_answer(
 def interview_stats(
     mode: InterviewMode,
     since: datetime,
+    user: User = Depends(current_user),
     db: Session = Depends(get_db),
 ) -> InterviewStats:
     """Interviews of this mode completed (all five questions answered): since `since` --
@@ -194,6 +207,7 @@ def interview_stats(
     since_utc = since.astimezone(timezone.utc) if since.tzinfo else since.replace(tzinfo=timezone.utc)
     finished = list(db.scalars(
         select(InterviewSessionRecord.updated_at).where(
+            InterviewSessionRecord.user_id == user.id,
             InterviewSessionRecord.mode == mode,
             InterviewSessionRecord.current_question_index >= QUESTIONS_PER_SESSION,
         )
@@ -209,12 +223,18 @@ def _utc(at: datetime) -> datetime:
 
 
 @router.get("/history", response_model=list[InterviewHistoryItem])
-def interview_history(since: datetime, db: Session = Depends(get_db)) -> list[InterviewHistoryItem]:
+def interview_history(
+    since: datetime, user: User = Depends(current_user), db: Session = Depends(get_db)
+) -> list[InterviewHistoryItem]:
     """Every practice interview started since `since` -- behavioral, technical and coding --
     oldest first: when it started, how far it got and its scores. The profile turns these
     into days in the user's own time zone, so the server doesn't group by day."""
     since_utc = since.astimezone(timezone.utc) if since.tzinfo else _utc(since)
-    records = db.scalars(select(InterviewSessionRecord).order_by(InterviewSessionRecord.created_at))
+    records = db.scalars(
+        select(InterviewSessionRecord)
+        .where(InterviewSessionRecord.user_id == user.id)
+        .order_by(InterviewSessionRecord.created_at)
+    )
     items = []
     for record in records:
         if _utc(record.created_at) < since_utc:
@@ -229,7 +249,7 @@ def interview_history(since: datetime, db: Session = Depends(get_db)) -> list[In
                 scores=[turn.score for turn in answered if turn.score is not None],
             )
         )
-    for coding in db.scalars(select(CodingSessionRecord)):
+    for coding in db.scalars(select(CodingSessionRecord).where(CodingSessionRecord.user_id == user.id)):
         if _utc(coding.created_at) < since_utc:
             continue
         overall = (coding.feedback or {}).get("overall")
@@ -252,11 +272,10 @@ def interview_history(since: datetime, db: Session = Depends(get_db)) -> list[In
 )
 def create_session_summary(
     session_id: str,
+    user: User = Depends(current_user),
     db: Session = Depends(get_db),
 ) -> SessionInterviewSummary:
-    record = db.get(InterviewSessionRecord, session_id)
-    if record is None:
-        raise HTTPException(status_code=404, detail="Interview session not found")
+    record = _own_session(db, session_id, user)
     if record.summary is not None:
         return SessionInterviewSummary.model_validate(record.summary)
 

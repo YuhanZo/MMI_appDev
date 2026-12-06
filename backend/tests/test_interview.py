@@ -11,6 +11,13 @@ from app.models import InterviewSessionRecord
 from app.routers import interview as interview_router
 from app.schemas import GeneratedInterviewSummary, InterviewFeedbackDetail, ResumeGeneratedInterviewSummary
 
+
+@pytest.fixture(autouse=True)
+def _signed_in(signed_in):
+    """These endpoints need an account; sign-in itself is tested in test_auth.py and
+    test_practice_accounts.py."""
+
+
 QUESTION_FIELDS = {"id", "question", "type"}
 FEEDBACK_FIELDS = {"summary", "strengths", "improvements"}
 VALID_TYPES = {"behavioral", "technical", "general"}

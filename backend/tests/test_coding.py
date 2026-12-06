@@ -7,6 +7,13 @@ from app import aivana, coding_ai
 from app.coding_problems import BY_ID, PROBLEMS
 from app.config import settings
 
+
+@pytest.fixture(autouse=True)
+def _signed_in(signed_in):
+    """These endpoints need an account; sign-in itself is tested in test_auth.py and
+    test_practice_accounts.py."""
+
+
 FEEDBACK = {
     "understanding": 8,
     "approach": 7,
