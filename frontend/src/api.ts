@@ -2,6 +2,13 @@ import type {
   AuthCredentials,
   AuthUser,
   CareerProfileData,
+  Comment,
+  CommunityIdentity,
+  Post,
+  PostPage,
+  PostSection,
+  PostWrite,
+  VoteResult,
   SavedJob,
   CreateInterviewSessionRequest,
   CreatedInterviewSession,
@@ -93,6 +100,30 @@ export const listSavedJobs = () => request<SavedJob[]>('/api/saved-jobs')
 export const saveJob = (job: Job) => post<SavedJob>('/api/saved-jobs', job)
 export const unsaveJob = (jobId: string) =>
   request<void>(`/api/saved-jobs?job_id=${encodeURIComponent(jobId)}`, { method: 'DELETE' })
+
+// The community. Reading is open; writing needs an account.
+export interface PostFilters {
+  section: PostSection
+  q: string
+  sort: 'latest' | 'new' | 'top'
+}
+export function listPosts(filters: PostFilters, offset = 0, limit = 20) {
+  const params = new URLSearchParams({ section: filters.section, sort: filters.sort, offset: String(offset), limit: String(limit) })
+  if (filters.q.trim()) params.set('q', filters.q.trim())
+  return request<PostPage>(`/api/community/posts?${params}`)
+}
+export const myCommunityIdentity = () => request<CommunityIdentity>('/api/community/me')
+export const getPost = (id: number) => request<Post>(`/api/community/posts/${id}`)
+export const createPost = (write: PostWrite) => post<Post>('/api/community/posts', write)
+export const updatePost = (id: number, body: string) =>
+  request<Post>(`/api/community/posts/${id}`, { method: 'PUT', body: JSON.stringify({ body }) })
+export const deletePost = (id: number) => request<void>(`/api/community/posts/${id}`, { method: 'DELETE' })
+export const votePost = (id: number) => post<VoteResult>(`/api/community/posts/${id}/vote`, {})
+export const unvotePost = (id: number) => request<VoteResult>(`/api/community/posts/${id}/vote`, { method: 'DELETE' })
+export const listComments = (postId: number) => request<Comment[]>(`/api/community/posts/${postId}/comments`)
+export const addComment = (postId: number, body: string) =>
+  post<Comment>(`/api/community/posts/${postId}/comments`, { body })
+export const deleteComment = (id: number) => request<void>(`/api/community/comments/${id}`, { method: 'DELETE' })
 
 export const searchJobs = (req: JobSearchRequest) => post<Job[]>('/api/jobs/search', req)
 

@@ -377,14 +377,14 @@ describe('App', () => {
     expect(await within(screen.getByRole('menu')).findByText('Not signed in')).toBeInTheDocument()
   })
 
-  it('opens the Benchmark from the sidebar, below the interviews', async () => {
+  it('opens the Benchmark from the sidebar, below the interviews and the community', async () => {
     mockApi()
     const user = userEvent.setup()
     render(<App />)
 
     const nav = screen.getByRole('navigation', { name: 'Sections' })
     const items = within(nav).getAllByRole('button').map((b) => b.textContent)
-    expect(items.slice(-3)).toEqual(['Technical Interview', 'Benchmark', 'Scenario Test'])
+    expect(items.slice(-4)).toEqual(['Technical Interview', 'Community', 'Benchmark', 'Scenario Test'])
     expect(items).not.toContain('Coding Interview') // it's a tab of Technical Interview
     await user.click(within(nav).getByRole('button', { name: 'Benchmark' }))
     expect(screen.getByRole('heading', { name: 'Benchmark' })).toBeVisible()

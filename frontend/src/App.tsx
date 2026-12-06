@@ -4,6 +4,7 @@ import * as api from './api'
 import AuthProvider from './features/auth/AuthProvider'
 import { initialsOf, useAuth } from './features/auth/authContext'
 import BenchmarkView from './features/benchmark/BenchmarkView'
+import CommunityView from './features/community/CommunityView'
 import InterviewWorkspace, {
   type InterviewLaunchRequest,
 } from './features/interview/InterviewWorkspace'
@@ -18,13 +19,14 @@ import TypingTitle from './TypingTitle'
 
 import type { InterviewMode, Job } from './types'
 
-type View = 'home' | 'jobs' | 'behavioral' | 'technical' | 'benchmark' | 'scenarios' | 'profile'
+type View = 'home' | 'jobs' | 'behavioral' | 'technical' | 'community' | 'benchmark' | 'scenarios' | 'profile'
 
 const NAV: { view: View; label: string; icon: IconName }[] = [
   { view: 'home', label: 'Home', icon: 'sparkle' },
   { view: 'jobs', label: 'Job Search', icon: 'work' },
   { view: 'behavioral', label: 'Behavioral Interview', icon: 'mic' },
   { view: 'technical', label: 'Technical Interview', icon: 'search' },
+  { view: 'community', label: 'Community', icon: 'comment' },
   { view: 'benchmark', label: 'Benchmark', icon: 'chart' },
   { view: 'scenarios', label: 'Scenario Test', icon: 'flask' },
 ]
@@ -418,6 +420,9 @@ function Workspace() {
             }
             onTryOtherMode={(m, company, position) => launchInterview(m, company, position, interviewJob?.title ?? null)}
           />
+        </section>
+        <section hidden={shownView !== 'community'}>
+          <CommunityView key={pageKey} />
         </section>
         <section hidden={shownView !== 'benchmark'}>
           <BenchmarkView />

@@ -234,6 +234,8 @@ the audio to Google for recognition; nothing goes through our backend.
         │                      picker, code editor (CodeMirror 6, loaded only when the tab
         │                      first opens) and the interviewer chat
         ├── features/auth      sign-in dialog, AuthProvider / useAuth (who is signed in, requireSignIn)
+        ├── features/community the Community page: section tabs and a topic table, a topic with its
+        │                      replies, and a one-box editor that posts in the open section
         ├── features/profile   profile overview (practice calendar, streaks, scores) and the editable profile with resume upload,
         │                      saved to the account (ProfileProvider / useProfile); LegacyImport moves pre-account browser data over
         ├── features/benchmark Aivana vs a general model: anonymous A/B answers, votes
@@ -635,6 +637,12 @@ with three sections. The code lives in `backend/app/community/`.
   posts first), New or Top (most helpful), searches the text, and pages 20 at a time.
 - **Comments and votes**: signed-in members comment and mark posts helpful (once each,
   not their own). Counts are kept on the post so lists sort by votes without counting.
+- **The page** (`frontend/src/features/community`, in the sidebar) looks like a forum:
+  section tabs, Latest / New / Top, search, and a topic table with each topic's author
+  label, participants' letter avatars, replies, views and last activity. New topic opens
+  one text box that says where it posts and as whom, with a "Post anonymously" box. A topic shows the post with
+  Helpful, a summary bar, then the replies and a reply box; its author can edit or
+  delete it. Signed out, New topic, Helpful and Reply open the sign-in dialog.
 - **Views** count each time a topic is opened (no per-person tracking). **Pinned** posts
   come first in Latest, in every section (nothing in the app pins one yet).
 

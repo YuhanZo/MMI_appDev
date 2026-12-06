@@ -48,6 +48,9 @@ const STROKES = {
   flame: 'M12 21c3.9 0 6.5-2.6 6.5-6.3 0-3.6-2.4-5.6-3.9-8.2-.4 2-1.4 3.2-2.6 3.7.2-2.8-.9-5.6-3.5-7.2.3 3.5-4 5.8-4 11.7C4.5 18.4 8 21 12 21z',
   trophy: 'M8 4h8v5a4 4 0 0 1-8 0V4zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20h7M10 17h4',
   pulse: 'M3 12h4l2.5-6 5 12 2.5-6h4',
+  heart: 'M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z',
+  pin: 'M9 3h6l-1 6 3 3v2H7v-2l3-3-1-6zM12 14v7',
+  chevron: 'M6 9l6 6 6-6',
 } as const
 
 export type IconName = keyof typeof PATHS | keyof typeof STROKES

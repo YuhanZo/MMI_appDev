@@ -1,0 +1,423 @@
+/* Community, forum style: a section's topics, a topic, and the editor */
+
+/* Section colors (the square beside a section's name) */
+.cat-interview { background: #2f80ed; }
+.cat-question { background: #27ae60; }
+.cat-experience { background: #f2994a; }
+
+.community-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+
+.community-category {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.community-avatar {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  border-radius: 50%;
+  color: #fff;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.community-avatars {
+  display: inline-flex;
+  gap: 4px;
+}
+
+/* Section tabs: the open one is where New topic posts */
+.community-sections {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--aivana-space-2);
+  margin-bottom: var(--aivana-space-3);
+  border-bottom: 1px solid var(--aivana-color-border-hairline);
+}
+
+.community-sections button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--aivana-space-2);
+  min-height: var(--aivana-touch-preferred);
+  padding: 0 var(--aivana-space-3);
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--aivana-color-text-secondary);
+  font-weight: 600;
+}
+
+.community-sections button[aria-current='page'] {
+  border-bottom-color: var(--aivana-color-text-primary);
+  color: var(--aivana-color-text-primary);
+}
+
+/* Toolbar: Latest / New / Top, search, New topic */
+.community-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--aivana-space-3);
+  margin-bottom: var(--aivana-space-3);
+}
+
+.community-sorts {
+  display: flex;
+  gap: var(--aivana-space-1);
+}
+
+.community-sorts button {
+  min-height: var(--aivana-touch-min);
+  padding: 0 var(--aivana-space-3);
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--aivana-color-text-secondary);
+  font-weight: 600;
+}
+
+.community-sorts button[aria-pressed='true'] {
+  border-bottom-color: var(--aivana-color-action-link);
+  color: var(--aivana-color-action-link);
+}
+
+/* One search field with the icon inside; Enter searches */
+.community-search {
+  display: flex;
+  align-items: center;
+  gap: var(--aivana-space-2);
+  width: min(320px, 100%);
+  min-height: var(--aivana-touch-min);
+  padding: 0 var(--aivana-space-3);
+  border: 1px solid var(--aivana-color-border-control);
+  border-radius: var(--aivana-radius-pill);
+  background: var(--aivana-color-surface-card);
+  color: var(--aivana-color-text-secondary);
+}
+
+.community-search:focus-within {
+  border-color: var(--aivana-color-action-link);
+}
+
+.community-search input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--aivana-color-text-primary);
+  font: inherit;
+}
+
+.community-new {
+  margin-left: auto;
+}
+
+/* Text inputs */
+.post-field textarea,
+.post-body {
+  min-height: var(--aivana-touch-min);
+  padding: 0 var(--aivana-space-3);
+  border: 1px solid var(--aivana-color-border-control);
+  border-radius: var(--aivana-radius-sm);
+  background: var(--aivana-color-surface-card);
+  color: var(--aivana-color-text-primary);
+  font: inherit;
+}
+
+/* The topic table */
+.community-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.community-table th {
+  padding: var(--aivana-space-2) var(--aivana-space-3);
+  border-bottom: 1px solid var(--aivana-color-border-hairline);
+  color: var(--aivana-color-text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+}
+
+.community-table td {
+  padding: var(--aivana-space-3);
+  border-bottom: 1px solid var(--aivana-color-border-hairline);
+  vertical-align: middle;
+}
+
+.community-table .col-num {
+  width: 72px;
+  color: var(--aivana-color-text-secondary);
+  font-size: 14px;
+  text-align: center;
+}
+
+.community-table .col-views.hot {
+  color: #e2843a;
+}
+
+.community-table .col-users {
+  width: 160px;
+}
+
+.community-topic {
+  display: inline;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--aivana-color-text-primary);
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1.35;
+  text-align: left;
+}
+
+.community-topic:hover {
+  color: var(--aivana-color-action-link);
+}
+
+.community-pin {
+  display: inline-flex;
+  margin-right: 6px;
+  color: var(--aivana-color-text-secondary);
+  vertical-align: -2px;
+}
+
+.community-topic-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--aivana-space-2);
+  margin: 4px 0 0;
+  color: var(--aivana-color-text-secondary);
+  font-size: 13px;
+}
+
+.community-excerpt {
+  display: block;
+  margin-top: 4px;
+  color: var(--aivana-color-text-secondary);
+  font-size: 14px;
+}
+
+.community-more {
+  margin-top: var(--aivana-space-4);
+}
+
+@media (max-width: 720px) {
+  .community-table .col-users,
+  .community-table .col-views {
+    display: none;
+  }
+}
+
+/* A topic */
+.community-back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--aivana-space-1);
+  min-height: var(--aivana-touch-min);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--aivana-color-text-secondary);
+  font-weight: 600;
+}
+
+.community-back:hover {
+  color: var(--aivana-color-text-primary);
+}
+
+.community-topic-page {
+  display: flex;
+  flex-direction: column;
+  max-width: 820px;
+}
+
+.community-topic-page h1 {
+  margin: var(--aivana-space-2) 0 0;
+}
+
+.community-topic-page > .community-topic-meta {
+  margin-bottom: var(--aivana-space-4);
+}
+
+.community-entry {
+  display: flex;
+  gap: var(--aivana-space-3);
+  padding: var(--aivana-space-4) 0;
+  border-top: 1px solid var(--aivana-color-border-hairline);
+}
+
+.community-entry-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--aivana-space-3);
+  min-width: 0;
+}
+
+.community-entry-head {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--aivana-space-3);
+}
+
+.community-entry-head time {
+  color: var(--aivana-color-text-secondary);
+  font-size: 14px;
+}
+
+.community-body {
+  margin: 0;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+
+.community-edited {
+  margin: 0;
+  color: var(--aivana-color-text-secondary);
+  font-size: 13px;
+}
+
+.community-entry-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--aivana-space-2);
+}
+
+.community-like,
+.community-text-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--aivana-touch-min);
+  padding: 0 var(--aivana-space-2);
+  border: 0;
+  border-radius: var(--aivana-radius-sm);
+  background: none;
+  color: var(--aivana-color-text-secondary);
+}
+
+.community-like:hover:not(:disabled),
+.community-text-btn:hover {
+  background: var(--aivana-color-surface-row);
+}
+
+.community-like.on {
+  color: #e0436b;
+}
+
+.community-like.on svg path {
+  fill: currentColor;
+}
+
+.community-like:disabled {
+  cursor: default;
+}
+
+.community-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--aivana-space-2);
+}
+
+.community-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--aivana-space-6);
+  margin-bottom: var(--aivana-space-2);
+  padding: var(--aivana-space-3) 0 var(--aivana-space-3) 56px;
+  border-top: 1px solid var(--aivana-color-border-hairline);
+  color: var(--aivana-color-text-secondary);
+  font-size: 14px;
+}
+
+.community-summary strong {
+  display: block;
+  color: var(--aivana-color-action-link);
+  font-size: 18px;
+}
+
+.community-reply {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--aivana-space-2);
+  padding-top: var(--aivana-space-4);
+  border-top: 1px solid var(--aivana-color-border-hairline);
+}
+
+.post-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--aivana-space-1);
+  width: 100%;
+  font-weight: 600;
+}
+
+.post-field textarea {
+  padding: var(--aivana-space-2) var(--aivana-space-3);
+  resize: vertical;
+}
+
+.community-reply-signin {
+  align-self: flex-start;
+  margin-top: var(--aivana-space-4);
+}
+
+/* The editor: where it posts, as whom, and one text box */
+.post-editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--aivana-space-3);
+  max-width: 820px;
+}
+
+.post-where {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--aivana-space-2);
+  margin: 0;
+  color: var(--aivana-color-text-secondary);
+}
+
+.post-where .community-category,
+.post-where strong {
+  color: var(--aivana-color-text-primary);
+  font-weight: 600;
+}
+
+.post-body {
+  width: 100%;
+  min-height: 220px;
+  padding: var(--aivana-space-3);
+  line-height: 1.6;
+  resize: vertical;
+}
+
+.post-actions {
+  align-items: center;
+}
+
+.post-anonymous {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--aivana-space-2);
+  margin-right: auto;
+  color: var(--aivana-color-text-secondary);
+}
