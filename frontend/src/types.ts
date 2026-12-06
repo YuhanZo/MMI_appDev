@@ -309,3 +309,29 @@ export interface AuthUser {
   id: number
   username: string
 }
+
+// --- Profile and saved jobs (see ref/prototype-data-format-v0.1.md, section 16) ---
+
+export type WorkArrangementValue = 'Remote' | 'Hybrid' | 'On-site'
+
+export interface CareerProfileData {
+  name: string
+  major: string
+  university: string
+  graduation_year: string
+  experience_level: string
+  skills: string[]
+  experience_summary: string
+  target_role: string
+  preferred_location: string
+  salary_range: string
+  work_arrangement: WorkArrangementValue
+  priorities: string[]
+  resume_text: string
+  resume_file_name: string
+}
+
+export interface SavedJob {
+  job: Job
+  saved_at: string
+}

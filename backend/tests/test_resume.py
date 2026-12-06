@@ -48,19 +48,22 @@ def make_pdf(text: str) -> bytes:
     return out
 
 
-def test_a_text_resume_is_returned_tidied(client):
+def test_a_text_resume_is_returned_tidied(signed_in):
+    client = signed_in
     res = upload(client, "resume.txt", b"Jane   Doe\n\n\n\nPython,\tSQL  \n")
     assert res.status_code == 200
     assert res.json() == {"filename": "resume.txt", "text": "Jane Doe\n\nPython, SQL", "truncated": False}
 
 
-def test_a_word_resume_includes_its_tables(client):
+def test_a_word_resume_includes_its_tables(signed_in):
+    client = signed_in
     res = upload(client, "Resume.DOCX", make_docx("Jane Doe", ["Skills", "Python"]))
     assert res.status_code == 200
     assert res.json()["text"] == "Jane Doe\nSkills | Python"
 
 
-def test_a_pdf_resume_is_read(client):
+def test_a_pdf_resume_is_read(signed_in):
+    client = signed_in
     res = upload(client, "resume.pdf", make_pdf("Jane Doe Python developer"))
     assert res.status_code == 200
     assert "Jane Doe Python developer" in res.json()["text"]
@@ -75,20 +78,23 @@ def test_a_pdf_resume_is_read(client):
         ("resume.docx", b"not really a docx", "This Word file couldn't be read."),
     ],
 )
-def test_unreadable_files_get_a_message_for_the_user(client, filename, data, message):
+def test_unreadable_files_get_a_message_for_the_user(signed_in, filename, data, message):
+    client = signed_in
     res = upload(client, filename, data)
     assert res.status_code == 422
     assert res.json()["detail"]["code"] == "bad_resume"
     assert res.json()["detail"]["message"].startswith(message)
 
 
-def test_files_over_5_mb_are_refused(client):
+def test_files_over_5_mb_are_refused(signed_in):
+    client = signed_in
     res = upload(client, "resume.txt", b"x" * (resume.MAX_UPLOAD_BYTES + 1))
     assert res.status_code == 413
     assert res.json()["detail"]["code"] == "file_too_large"
 
 
-def test_long_resumes_are_cut_and_flagged(client):
+def test_long_resumes_are_cut_and_flagged(signed_in):
+    client = signed_in
     res = upload(client, "resume.txt", b"a" * (MAX_RESUME_CHARS + 10))
     body = res.json()
     assert (len(body["text"]), body["truncated"]) == (MAX_RESUME_CHARS, True)
@@ -96,6 +102,12 @@ def test_long_resumes_are_cut_and_flagged(client):
 
 def fit_request(sample_job, sample_profile, resume_text: str) -> FitAnalysisRequest:
     return FitAnalysisRequest(job=sample_job, user_profile={**sample_profile, "resume_text": resume_text})
+
+
+def test_uploading_needs_sign_in(client):
+    res = upload(client, "resume.txt", b"Jane Doe")
+    assert res.status_code == 401
+    assert res.json()["detail"]["code"] == "not_signed_in"
 
 
 def test_the_prompt_quotes_the_resume_as_data(sample_job, sample_profile):

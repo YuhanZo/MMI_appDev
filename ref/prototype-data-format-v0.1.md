@@ -674,6 +674,50 @@ and return `AuthUser`, as does `GET /api/auth/me`:
 
 ---
 
+## 16. Profile and saved jobs
+
+Both belong to the signed-in account; signed out, every call is `401 not_signed_in`.
+
+`GET /api/profile` returns the account's `CareerProfile`, or `null` until it is first
+saved; `PUT /api/profile` replaces it and returns what was saved:
+
+```json
+{
+  "name": "Jane Doe",
+  "major": "BS Computer Science",
+  "university": "The Ohio State University",
+  "graduation_year": "2027",
+  "experience_level": "Entry Level",
+  "skills": ["Python", "SQL"],
+  "experience_summary": "Built a course scheduler.",
+  "target_role": "Software Engineer",
+  "preferred_location": "Columbus, OH",
+  "salary_range": "$70,000 - $90,000",
+  "work_arrangement": "Remote",
+  "priorities": ["Salary", "Career Growth"],
+  "resume_text": "Jane Doe\nPython developer...",
+  "resume_file_name": "resume.pdf"
+}
+```
+
+- Every field is optional (`""`, `[]`, or `Hybrid` for `work_arrangement`).
+- `work_arrangement`: `Remote` | `Hybrid` | `On-site`. `priorities`: at most 3 of `Salary`,
+  `Career Growth`, `Work-Life Balance`, `Location`, `Job Stability`, `Company Culture`.
+- `resume_text`: at most 15,000 characters (from `POST /api/profile/resume`).
+
+`GET /api/saved-jobs` returns `SavedJob[]`, newest first:
+
+```json
+[{ "job": { "...Job object..." }, "saved_at": "2026-12-05T18:30:00Z" }]
+```
+
+`POST /api/saved-jobs` takes a [Job](#2-job) and returns its `SavedJob` (`201`; `200` with
+the existing one if it was already saved; `409 too_many_saved` past 500).
+`DELETE /api/saved-jobs?job_id=...` removes one (`204`, also if it wasn't saved). The id
+goes in the query, since JSearch ids can contain `/`.
+
+---
+
 ## Development Rule
 
 Frontend mock data and backend responses should follow these formats.

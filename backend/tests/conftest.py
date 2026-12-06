@@ -86,6 +86,22 @@ def client(db_engine):
 
 
 @pytest.fixture
+def signed_in(client):
+    """`client`, signed in as a new account "student"."""
+    res = client.post("/api/auth/register", json={"username": "student", "password": "password123"})
+    assert res.status_code == 201
+    return client
+
+
+def sign_in_as(client, username: str):
+    """Switches `client` to another account, creating it if needed."""
+    creds = {"username": username, "password": "password123"}
+    client.cookies.clear()
+    if client.post("/api/auth/login", json=creds).status_code != 200:
+        assert client.post("/api/auth/register", json=creds).status_code == 201
+
+
+@pytest.fixture
 def session(db_engine):
     TestingSession = sessionmaker(bind=db_engine, autoflush=False, expire_on_commit=False)
     db = TestingSession()

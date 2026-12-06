@@ -12,7 +12,7 @@ from app.auth import router as auth_router
 from app.auth.legacy import drop_unused_legacy_tables
 from app.config import settings
 from app.db import Base, engine
-from app.routers import benchmark, coding, interview, jobs, profile, scenarios
+from app.routers import benchmark, coding, interview, jobs, profile, saved_jobs, scenarios
 
 
 @asynccontextmanager
@@ -39,6 +39,7 @@ app.include_router(auth_router.router)
 app.include_router(jobs.router)
 app.include_router(interview.router)
 app.include_router(profile.router)
+app.include_router(saved_jobs.router)
 app.include_router(benchmark.router)
 app.include_router(scenarios.router)
 app.include_router(coding.router)

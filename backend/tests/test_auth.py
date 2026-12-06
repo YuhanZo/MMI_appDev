@@ -217,7 +217,7 @@ def test_an_empty_old_users_table_is_replaced(tmp_path):
         _start_app(engine)
         inspector = inspect(engine)
         assert "username" in {c["name"] for c in inspector.get_columns("users")}
-        assert "profiles" not in inspector.get_table_names()
+        assert "skills" not in {c["name"] for c in inspector.get_columns("profiles")}  # the new one
         assert "auth_sessions" in inspector.get_table_names()
         with engine.connect() as conn:  # other tables keep their rows
             assert conn.execute(text("SELECT COUNT(*) FROM search_logs")).scalar() == 1

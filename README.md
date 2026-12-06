@@ -180,13 +180,14 @@ the audio to Google for recognition; nothing goes through our backend.
 │   │   ├── job_api.py         JSearch client: query params, post-filters, 24 h disk cache
 │   │   ├── config.py          env-driven settings (reads .env)
 │   │   ├── db.py              engine + get_db session dependency
-│   │   ├── models.py          SQLAlchemy tables, including interview sessions/turns
+│   │   ├── models.py          SQLAlchemy tables: profiles, saved jobs, interview and coding sessions
 │   │   ├── schemas.py         Pydantic models  <-- mirrors the shared format
 │   │   ├── mock_data.py       placeholder jobs, questions, analysis, feedback
 │   │   └── routers/
 │   │       ├── jobs.py        /api/jobs/search, /api/jobs/fit-analysis
 │   │       ├── interview.py   interview session, questions, and feedback APIs
-│   │       ├── profile.py     /api/profile/resume
+│   │       ├── profile.py     /api/profile (the account's profile), /api/profile/resume
+│   │       ├── saved_jobs.py  /api/saved-jobs
 │   │       ├── benchmark.py   /api/benchmark/chat
 │   │       ├── scenarios.py   /api/scenarios, /api/scenarios/{id}/answer, /api/scenarios/judge
 │       └── coding.py      /api/coding/problems, /api/coding/sessions...
@@ -199,6 +200,7 @@ the audio to Google for recognition; nothing goes through our backend.
 │       ├── test_scenarios.py
 │       ├── test_fit_analysis_live.py
 │       ├── test_job_search_jsearch.py
+│       ├── test_account_data.py
 │       ├── test_auth.py
 │       ├── test_health.py
 │       ├── test_isolation.py
@@ -265,7 +267,11 @@ drift apart.
 | POST | `/api/interview/sessions/{session_id}/summary` | generates and caches one concise Aivana summary after all five answers; scores and question results come from SQLite, with optional resume-based feedback for resume-aware sessions |
 | GET | `/api/interview/stats?mode=behavioral\|technical&since=<ISO time>` | `InterviewStats {mode, completed, total}`: interviews of that mode with all five questions answered since `since`, and ever (the setup page sends the start of the user's week, Monday 00:00 local time) |
 | GET | `/api/interview/history?since=<ISO time>` | `InterviewHistoryItem[]` `{started_at, mode, answered, completed, scores}`: every practice interview started since `since` (behavioral, technical and coding), oldest first (the profile overview's activity chart, streaks and scores) |
-| POST | `/api/profile/resume` | multipart `file` (PDF, Word .docx or .txt, up to 5 MB) → `ResumeUploadResult {filename, text, truncated}`: the resume's plain text, at most 15,000 characters; the upload endpoint does not retain the file or text (starting a resume-aware interview separately stores a session snapshot); `413` over 5 MB, `422 {detail: {message, code: bad_resume}}` for an unreadable or unsupported file |
+| GET / PUT | `/api/profile` | the signed-in account's `CareerProfile` (`null` until first saved) / replace it; `401` signed out |
+| GET | `/api/saved-jobs` | the account's `SavedJob[]` `{job, saved_at}`, newest first |
+| POST | `/api/saved-jobs` | `Job` → `201 SavedJob` (`200` if already saved; `409 too_many_saved` past 500) |
+| DELETE | `/api/saved-jobs?job_id=` | `204`: unsaves it (also if it wasn't saved) |
+| POST | `/api/profile/resume` | signed in; multipart `file` (PDF, Word .docx or .txt, up to 5 MB) → `ResumeUploadResult {filename, text, truncated}`: the resume's plain text, at most 15,000 characters; the upload endpoint does not retain the file or text (starting a resume-aware interview separately stores a session snapshot); `413` over 5 MB, `422 {detail: {message, code: bad_resume}}` for an unreadable or unsupported file |
 | GET | `/api/coding/problems` | `CodingProblemInfo[]` `{id, title, difficulty, topic_id, topic, statement, best_score, solved}`: the coding problems with the best overall score of ended interviews on each; `solved` from 7 up (the interviewer's notes stay on the server) |
 | POST | `/api/coding/sessions` | `{problem_id?, language}` → `201 CodingSession` with the interviewer's fixed opening line (no AI call); no `problem_id` picks one at random; `422` for an unknown problem |
 | GET | `/api/coding/sessions/{id}` | `CodingSession {session_id, problem, language, status, code, messages, feedback}`, to resume after a reload; `404` if unknown |

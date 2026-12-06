@@ -73,6 +73,37 @@ class UserProfile(BaseModel):
     resume_text: str = Field(default="", max_length=MAX_RESUME_CHARS)
 
 
+WorkArrangement = Literal["Remote", "Hybrid", "On-site"]
+CareerPriority = Literal["Salary", "Career Growth", "Work-Life Balance", "Location", "Job Stability", "Company Culture"]
+MAX_PROFILE_TEXT = 2_000  # characters in any one profile field except the resume
+
+
+class CareerProfile(BaseModel):
+    """The Profile page, as saved for a signed-in account (GET/PUT /api/profile)."""
+
+    name: str = Field(default="", max_length=200)
+    major: str = Field(default="", max_length=200)
+    university: str = Field(default="", max_length=200)
+    graduation_year: str = Field(default="", max_length=20)
+    experience_level: str = Field(default="", max_length=100)
+    skills: list[Annotated[str, StringConstraints(max_length=100)]] = Field(default=[], max_length=100)
+    experience_summary: str = Field(default="", max_length=MAX_PROFILE_TEXT)
+    target_role: str = Field(default="", max_length=200)
+    preferred_location: str = Field(default="", max_length=200)
+    salary_range: str = Field(default="", max_length=100)
+    work_arrangement: WorkArrangement = "Hybrid"
+    priorities: list[CareerPriority] = Field(default=[], max_length=3)
+    resume_text: str = Field(default="", max_length=MAX_RESUME_CHARS)
+    resume_file_name: str = Field(default="", max_length=255)
+
+
+class SavedJob(BaseModel):
+    """A job the account saved, kept whole so it opens without a new search."""
+
+    job: Job
+    saved_at: datetime
+
+
 class ResumeUploadResult(BaseModel):
     filename: str
     text: str  # plain text, at most MAX_RESUME_CHARS
