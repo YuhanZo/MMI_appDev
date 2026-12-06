@@ -160,6 +160,10 @@ the audio to Google for recognition; nothing goes through our backend.
 │   ├── pytest.ini
 │   ├── app/
 │   │   ├── main.py            app setup, CORS, table creation, /api/health
+│   │   ├── community/         posts in three sections (see Community)
+│   │   │   ├── models.py      community_posts, community_comments, community_votes
+│   │   │   ├── identity.py    how authors are shown: a label from their Profile, never the username
+│   │   │   └── router.py      /api/community/...
 │   │   ├── auth/              accounts, kept apart from the features (see Accounts)
 │   │   │   ├── models.py      users, auth_sessions tables
 │   │   │   ├── passwords.py   scrypt hashing (standard library)
@@ -208,6 +212,9 @@ the audio to Google for recognition; nothing goes through our backend.
 │       ├── test_jobs.py
 │       ├── test_practice_accounts.py
 │       ├── test_coding.py
+│       ├── test_community_forum.py
+│       ├── test_community_posts.py
+│       ├── test_community_talk.py
 │       └── test_interview.py
 │
 └── frontend/
@@ -271,6 +278,15 @@ drift apart.
 | POST | `/api/interview/sessions/{session_id}/summary` | signed in; generates and caches one concise Aivana summary after all five answers; scores and question results come from SQLite, with optional resume-based feedback for resume-aware sessions |
 | GET | `/api/interview/stats?mode=behavioral\|technical&since=<ISO time>` | signed in; `InterviewStats {mode, completed, total}`: interviews of that mode with all five questions answered since `since`, and ever (the setup page sends the start of the user's week, Monday 00:00 local time) |
 | GET | `/api/interview/history?since=<ISO time>` | signed in; `InterviewHistoryItem[]` `{started_at, mode, answered, completed, scores}`: every practice interview started since `since` (behavioral, technical and coding), oldest first (the profile overview's activity chart, streaks and scores) |
+| GET | `/api/community/posts?section=&q=&sort=latest\|new\|top&offset=&limit=` | `PostPage {items, total}` of `PostSummary` (author label, views, participants, last activity): latest activity with pinned first (default), newest, or most voted; open to everyone |
+| GET | `/api/community/me` | signed in; `{label}`: how you'd appear on a post written now (from your Profile) |
+| POST | `/api/community/posts` | signed in; `{section, body, anonymous?}` → `201 Post`; the first line is the title, the author is shown by their Profile (or as Anonymous) |
+| GET | `/api/community/posts/{id}` | `Post`: the full text; counts a view; `404 not_found` if unknown or removed |
+| PUT / DELETE | `/api/community/posts/{id}` | the author only (`403 not_yours`): `{body}` replaces the text / `204` deletes it (with its replies and votes) |
+| POST / DELETE | `/api/community/posts/{id}/vote` | signed in; mark helpful / take it back → `VoteResult {votes, voted}`; not your own post (`409 own_post`) |
+| GET | `/api/community/posts/{id}/comments` | `Comment[]` `{id, author, body, mine, created_at}`, oldest first; open to everyone |
+| POST | `/api/community/posts/{id}/comments` | signed in; `{body}` (1-2,000 characters) → `201 Comment` |
+| DELETE | `/api/community/comments/{id}` | the comment's author only → `204` |
 | GET / PUT | `/api/profile` | the signed-in account's `CareerProfile` (`null` until first saved) / replace it; `401` signed out |
 | GET | `/api/saved-jobs` | the account's `SavedJob[]` `{job, saved_at}`, newest first |
 | POST | `/api/saved-jobs` | `Job` → `201 SavedJob` (`200` if already saved; `409 too_many_saved` past 500) |
@@ -598,6 +614,29 @@ Sign up with a username and password; no email yet. The code lives in
   `coding_sessions` at startup when they're missing (until the project moves to Alembic).
 - Not built yet: email sign-up and verification, password reset, and rate limiting of
   sign-in attempts.
+
+## Community
+
+A place to share interview reports, ask questions and share experience, like a forum
+with three sections. The code lives in `backend/app/community/`.
+
+- **Posting is just text**, in the section that's open (Interview reports, Questions or
+  Experience): no form to fill in. The first line is the title.
+- **Authors are shown by their Profile, never their username** (`community/identity.py`),
+  like Blind: target role and university, or major, or "Anonymous" when the Profile has
+  neither. The label is fixed when posting, so later Profile edits don't change old posts.
+  Ticking "Post anonymously" posts as "Anonymous" whatever the Profile says.
+- **No exact questions.** The editor's prompt and the pinned About post ask for the
+  process and what was covered in general terms, never an exact question or anything
+  under an NDA.
+- **Who can do what**: anyone can read; posting needs an account; only the author edits
+  or deletes a post. Removed posts are hidden from everyone.
+- **The list** shows one section at a time, sorts by Latest (latest activity, pinned
+  posts first), New or Top (most helpful), searches the text, and pages 20 at a time.
+- **Comments and votes**: signed-in members comment and mark posts helpful (once each,
+  not their own). Counts are kept on the post so lists sort by votes without counting.
+- **Views** count each time a topic is opened (no per-person tracking). **Pinned** posts
+  come first in Latest, in every section (nothing in the app pins one yet).
 
 ## Known gaps
 

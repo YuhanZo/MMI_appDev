@@ -723,6 +723,56 @@ works signed out, with `best_score: null` throughout.
 
 ---
 
+## 17. Community
+
+Anyone can read; writing needs an account (`401 not_signed_in` signed out), and only
+the author may edit or delete a post (`403 not_yours`). A removed or unknown post is
+`404 not_found`.
+
+**Posting is just text.** `POST /api/community/posts` takes a `PostWrite`:
+
+```json
+{ "section": "interview", "body": "Example Corp SWE intern: OA and two rounds\nOnline assessment first, then...", "anonymous": false }
+```
+
+- `section`: `interview` (interview reports) | `question` | `experience`: the section the
+  writer had open. `body` 3-10,000 characters; its first line is the post's `title`
+  (up to 120 characters).
+- **Authors are shown by their Profile, never their username**, the way Blind shows a
+  company instead of a name: `author` is the Profile's target role and university
+  (`"Software Engineer · The Ohio State University"`), or the major, or `"Anonymous"`.
+  It is fixed when the post (or reply) is written, so later Profile edits don't change
+  it. `anonymous: true` (optional, default `false`) posts as `"Anonymous"` instead. `GET /api/community/me` returns `{label}`: how you'd appear on a post written now.
+- `PUT /api/community/posts/{id}` takes `{"body": "..."}`: the text changes, the section stays.
+
+`GET /api/community/posts?section=&q=&sort=latest|new|top&offset=0&limit=20` returns a
+`PostPage` `{items: PostSummary[], total}`: `latest` (the default) puts pinned posts
+first (from any section, unless searching), then the most recently posted or replied to; `new` is newest posted first; `top`
+is most votes first. `q` searches the text and the author label. `limit` is 1-50.
+
+A `PostSummary` has `id, section, title, excerpt` (the rest of the text, up to 200
+characters), `author`, `votes, comments` (replies), `views, voted` (by the signed-in
+user), `pinned`, `participants` (the author, then up to four recent repliers, each
+person once, as their labels), `created_at` and `last_activity_at` (posted or last
+replied to). `GET /api/community/posts/{id}` counts a view and returns a `Post`: a
+`PostSummary` plus `body`, `mine` and `updated_at`.
+
+**Votes.** `POST /api/community/posts/{id}/vote` marks a post helpful (again changes
+nothing; not on your own post, `409 own_post`); `DELETE` takes it back. Both return
+`VoteResult` `{votes, voted}`: the post's count and whether you voted.
+
+**Comments.** `GET /api/community/posts/{id}/comments` returns `Comment[]`, oldest first:
+
+```json
+[{ "id": 7, "author": "Anonymous", "body": "Thanks!", "mine": false, "created_at": "2026-12-06T15:00:00Z" }]
+```
+
+`POST /api/community/posts/{id}/comments` takes `{"body": "..."}` (1-2,000 characters)
+and returns `201 Comment`. `DELETE /api/community/comments/{id}` deletes your own
+(`204`; someone else's is `403 not_yours`).
+
+---
+
 ## Development Rule
 
 Frontend mock data and backend responses should follow these formats.

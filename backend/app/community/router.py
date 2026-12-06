@@ -1,0 +1,308 @@
+"""/api/community: posts in three sections. Anyone can read; writing needs an account,
+and only the author can edit or delete a post. Authors are shown by their Profile
+(identity.py), never by username."""
+
+from datetime import datetime, timezone
+from typing import Literal
+
+from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy import delete, func, or_, select, update
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app.auth.deps import current_user, optional_user
+from app.auth.models import User
+from app.community.identity import ANONYMOUS, author_label
+from app.community.models import CommunityComment, CommunityPost, CommunityVote
+from app.db import get_db
+from app.schemas import (
+    Comment,
+    CommentWrite,
+    CommunityIdentity,
+    Post,
+    PostEdit,
+    PostPage,
+    PostSection,
+    PostSummary,
+    PostWrite,
+    VoteResult,
+)
+
+router = APIRouter(prefix="/api/community", tags=["community"])
+
+TITLE_CHARS = 120
+EXCERPT_CHARS = 200
+MAX_PARTICIPANTS = 5
+
+
+def _bad(status: int, message: str, code: str) -> HTTPException:
+    return HTTPException(status_code=status, detail={"message": message, "code": code})
+
+
+def _utc(at: datetime) -> datetime:
+    return at if at.tzinfo else at.replace(tzinfo=timezone.utc)  # SQLite gives naive UTC back
+
+
+def _shorten(text: str, limit: int) -> str:
+    text = " ".join(text.split())
+    return text if len(text) <= limit else text[: limit - 1].rstrip() + "…"
+
+
+def _title_and_rest(body: str) -> tuple[str, str]:
+    """The first line is the title; the rest is the excerpt in lists."""
+    first, _, rest = body.strip().partition("\n")
+    return _shorten(first, TITLE_CHARS), rest
+
+
+@router.get("/me", response_model=CommunityIdentity)
+def my_identity(user: User = Depends(current_user), db: Session = Depends(get_db)) -> CommunityIdentity:
+    """How the signed-in user will appear on a post written now."""
+    return CommunityIdentity(label=author_label(db, user))
+
+
+def _participants(db: Session, posts: list[CommunityPost]) -> dict[int, list[str]]:
+    """For each post: its author, then the most recent repliers (each person once), up to five."""
+    seen = {post.id: {post.user_id} for post in posts}
+    names = {post.id: [post.author_label] for post in posts}
+    if not names:
+        return names
+    replies = db.execute(
+        select(CommunityComment.post_id, CommunityComment.user_id, CommunityComment.author_label)
+        .where(CommunityComment.post_id.in_(names), CommunityComment.hidden.is_(False))
+        .order_by(CommunityComment.created_at.desc(), CommunityComment.id.desc())
+    )
+    for post_id, user_id, label in replies:
+        if user_id not in seen[post_id] and len(names[post_id]) < MAX_PARTICIPANTS:
+            seen[post_id].add(user_id)
+            names[post_id].append(label)
+    return names
+
+
+def _voted(db: Session, user: User | None, post_ids: list[int]) -> set[int]:
+    """The posts among `post_ids` the signed-in user voted helpful."""
+    if user is None or not post_ids:
+        return set()
+    return set(db.scalars(
+        select(CommunityVote.post_id).where(CommunityVote.user_id == user.id, CommunityVote.post_id.in_(post_ids))
+    ))
+
+
+def _summary(post: CommunityPost, voted: bool, participants: list[str]) -> PostSummary:
+    return PostSummary(
+        id=post.id,
+        section=post.section,
+        title=post.title,
+        excerpt=_shorten(_title_and_rest(post.body)[1], EXCERPT_CHARS),
+        author=post.author_label,
+        votes=post.vote_count,
+        comments=post.comment_count,
+        views=post.view_count,
+        voted=voted,
+        pinned=post.pinned,
+        participants=participants,
+        created_at=_utc(post.created_at),
+        last_activity_at=_utc(post.last_activity_at),
+    )
+
+
+def _post(db: Session, post: CommunityPost, user: User | None) -> Post:
+    summary = _summary(post, post.id in _voted(db, user, [post.id]), _participants(db, [post])[post.id])
+    return Post(
+        **summary.model_dump(),
+        body=post.body,
+        mine=user is not None and user.id == post.user_id,
+        updated_at=_utc(post.updated_at),
+    )
+
+
+def _visible_post(db: Session, post_id: int) -> CommunityPost:
+    post = db.get(CommunityPost, post_id)
+    if post is None or post.hidden:
+        raise _bad(404, "That post doesn't exist or was removed.", "not_found")
+    return post
+
+
+def _own_post(db: Session, post_id: int, user: User) -> CommunityPost:
+    post = _visible_post(db, post_id)
+    if post.user_id != user.id:
+        raise _bad(403, "Only the author can change this post.", "not_yours")
+    return post
+
+
+def _like(text: str) -> str:
+    """A LIKE pattern matching `text` anywhere, with LIKE's own wildcards taken literally."""
+    escaped = text.lower().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    return f"%{escaped}%"
+
+
+@router.get("/posts", response_model=PostPage)
+def list_posts(
+    section: PostSection | None = None,
+    q: str = Query(default="", max_length=200),
+    sort: Literal["latest", "new", "top"] = "latest",
+    offset: int = Query(default=0, ge=0),
+    limit: int = Query(default=20, ge=1, le=50),
+    user: User | None = Depends(optional_user),
+    db: Session = Depends(get_db),
+) -> PostPage:
+    """Posts by latest activity (pinned ones first), newest (sort=new) or most helpful
+    (sort=top), in one section or all, matching the search text if given. In Latest a
+    pinned post (like the community's rules) shows in every section."""
+    query = select(CommunityPost).where(CommunityPost.hidden.is_(False))
+    if section:
+        in_section = CommunityPost.section == section
+        query = query.where(or_(in_section, CommunityPost.pinned) if sort == "latest" and not q.strip() else in_section)
+    if q.strip():
+        pattern = _like(q.strip())
+        query = query.where(or_(
+            func.lower(CommunityPost.body).like(pattern, escape="\\"),
+            func.lower(CommunityPost.author_label).like(pattern, escape="\\"),
+        ))
+    total = db.scalar(select(func.count()).select_from(query.subquery())) or 0
+
+    newest = (CommunityPost.created_at.desc(), CommunityPost.id.desc())
+    order = {
+        "latest": (CommunityPost.pinned.desc(), CommunityPost.last_activity_at.desc(), *newest),
+        "new": newest,
+        "top": (CommunityPost.vote_count.desc(), *newest),
+    }[sort]
+    posts = list(db.scalars(query.order_by(*order).offset(offset).limit(limit)))
+    voted = _voted(db, user, [p.id for p in posts])
+    participants = _participants(db, posts)
+    return PostPage(items=[_summary(p, p.id in voted, participants[p.id]) for p in posts], total=total)
+
+
+@router.post("/posts", response_model=Post, status_code=201)
+def create_post(req: PostWrite, user: User = Depends(current_user), db: Session = Depends(get_db)) -> Post:
+    title, _ = _title_and_rest(req.body)
+    label = ANONYMOUS if req.anonymous else author_label(db, user)
+    post = CommunityPost(user_id=user.id, section=req.section, title=title, body=req.body, author_label=label)
+    db.add(post)
+    db.commit()
+    db.refresh(post)
+    return _post(db, post, user)
+
+
+@router.get("/posts/{post_id}", response_model=Post)
+def get_post(post_id: int, user: User | None = Depends(optional_user), db: Session = Depends(get_db)) -> Post:
+    """Opening a post counts as a view (every time: there are no per-person views)."""
+    post = _visible_post(db, post_id)
+    db.execute(update(CommunityPost).where(CommunityPost.id == post_id).values(view_count=CommunityPost.view_count + 1))
+    db.commit()
+    db.refresh(post)
+    return _post(db, post, user)
+
+
+@router.put("/posts/{post_id}", response_model=Post)
+def edit_post(post_id: int, req: PostEdit, user: User = Depends(current_user), db: Session = Depends(get_db)) -> Post:
+    """Replaces the text (its section, votes and replies stay)."""
+    post = _own_post(db, post_id, user)
+    post.title, _ = _title_and_rest(req.body)
+    post.body = req.body
+    post.updated_at = datetime.now(timezone.utc)
+    db.commit()
+    db.refresh(post)
+    return _post(db, post, user)
+
+
+@router.delete("/posts/{post_id}", status_code=204)
+def delete_post(post_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)) -> None:
+    db.delete(_own_post(db, post_id, user))
+    db.commit()
+
+
+# --- Votes ---
+
+
+def _vote_result(db: Session, post_id: int, user: User) -> VoteResult:
+    votes = db.scalar(select(CommunityPost.vote_count).where(CommunityPost.id == post_id)) or 0
+    return VoteResult(votes=votes, voted=post_id in _voted(db, user, [post_id]))
+
+
+@router.post("/posts/{post_id}/vote", response_model=VoteResult)
+def vote(post_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)) -> VoteResult:
+    """Marks the post helpful; again changes nothing. Not on your own post."""
+    post = _visible_post(db, post_id)
+    if post.user_id == user.id:
+        raise _bad(409, "You can't vote for your own post.", "own_post")
+    db.add(CommunityVote(post_id=post_id, user_id=user.id))
+    try:
+        db.flush()
+    except IntegrityError:  # already voted
+        db.rollback()
+        return _vote_result(db, post_id, user)
+    db.execute(update(CommunityPost).where(CommunityPost.id == post_id).values(vote_count=CommunityPost.vote_count + 1))
+    db.commit()
+    return _vote_result(db, post_id, user)
+
+
+@router.delete("/posts/{post_id}/vote", response_model=VoteResult)
+def unvote(post_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)) -> VoteResult:
+    """Takes the vote back; fine if there was none."""
+    _visible_post(db, post_id)
+    removed = db.execute(
+        delete(CommunityVote).where(CommunityVote.post_id == post_id, CommunityVote.user_id == user.id)
+    ).rowcount
+    if removed:
+        db.execute(update(CommunityPost).where(CommunityPost.id == post_id).values(vote_count=CommunityPost.vote_count - 1))
+    db.commit()
+    return _vote_result(db, post_id, user)
+
+
+# --- Replies (comments) ---
+
+
+def _comment(comment: CommunityComment, user: User | None) -> Comment:
+    return Comment(
+        id=comment.id,
+        author=comment.author_label,
+        body=comment.body,
+        mine=user is not None and user.id == comment.user_id,
+        created_at=_utc(comment.created_at),
+    )
+
+
+@router.get("/posts/{post_id}/comments", response_model=list[Comment])
+def list_comments(
+    post_id: int, user: User | None = Depends(optional_user), db: Session = Depends(get_db)
+) -> list[Comment]:
+    """The post's replies, oldest first."""
+    _visible_post(db, post_id)
+    rows = db.scalars(
+        select(CommunityComment)
+        .where(CommunityComment.post_id == post_id, CommunityComment.hidden.is_(False))
+        .order_by(CommunityComment.created_at, CommunityComment.id)
+    )
+    return [_comment(c, user) for c in rows]
+
+
+@router.post("/posts/{post_id}/comments", response_model=Comment, status_code=201)
+def add_comment(
+    post_id: int, req: CommentWrite, user: User = Depends(current_user), db: Session = Depends(get_db)
+) -> Comment:
+    _visible_post(db, post_id)
+    comment = CommunityComment(post_id=post_id, user_id=user.id, body=req.body, author_label=author_label(db, user))
+    db.add(comment)
+    db.execute(
+        update(CommunityPost)
+        .where(CommunityPost.id == post_id)
+        .values(comment_count=CommunityPost.comment_count + 1, last_activity_at=datetime.now(timezone.utc))
+    )
+    db.commit()
+    db.refresh(comment)
+    return _comment(comment, user)
+
+
+@router.delete("/comments/{comment_id}", status_code=204)
+def delete_comment(comment_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)) -> None:
+    """The author deletes their own reply."""
+    comment = db.get(CommunityComment, comment_id)
+    if comment is None or comment.hidden:
+        raise _bad(404, "That comment doesn't exist or was removed.", "not_found")
+    if comment.user_id != user.id:
+        raise _bad(403, "Only the author can delete this comment.", "not_yours")
+    db.execute(
+        update(CommunityPost).where(CommunityPost.id == comment.post_id).values(comment_count=CommunityPost.comment_count - 1)
+    )
+    db.delete(comment)
+    db.commit()

@@ -490,3 +490,83 @@ class AuthCredentials(BaseModel):
 class AuthUser(BaseModel):
     id: int
     username: str
+
+
+# --- Community (see ref/prototype-data-format-v0.1.md, section 17) ---
+
+PostSection = Literal["interview", "question", "experience"]
+MAX_POST_BODY = 10_000
+
+
+class PostWrite(BaseModel):
+    """A new post: just the text, in the section it was written in. Its first line is
+    its title; the author is shown by their Profile, not their name, or as "Anonymous"
+    if they choose."""
+
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    section: PostSection
+    body: str = Field(min_length=3, max_length=MAX_POST_BODY)
+    anonymous: bool = False
+
+
+class PostEdit(BaseModel):
+    """An edit changes the text only; a post stays in its section."""
+
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    body: str = Field(min_length=3, max_length=MAX_POST_BODY)
+
+
+class PostSummary(BaseModel):
+    """A post in a list: everything but the full body."""
+
+    id: int
+    section: PostSection
+    title: str  # the body's first line
+    excerpt: str  # the rest of the body, shortened
+    author: str  # e.g. "Software Engineer · The Ohio State University", or "Anonymous"
+    votes: int
+    comments: int  # replies
+    views: int
+    voted: bool  # by the signed-in user (false signed out)
+    pinned: bool
+    participants: list[str]  # the author, then up to four recent repliers
+    created_at: datetime
+    last_activity_at: datetime  # posted or last replied to
+
+
+class Post(PostSummary):
+    body: str
+    mine: bool  # written by the signed-in user
+    updated_at: datetime
+
+
+class PostPage(BaseModel):
+    items: list[PostSummary]
+    total: int  # posts matching the filters, for paging
+
+
+class CommentWrite(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    body: str = Field(min_length=1, max_length=2_000)
+
+
+class Comment(BaseModel):
+    id: int
+    author: str  # as on posts
+    body: str
+    mine: bool
+    created_at: datetime
+
+
+class VoteResult(BaseModel):
+    votes: int  # the post's count now
+    voted: bool  # by the signed-in user
+
+
+class CommunityIdentity(BaseModel):
+    """How the signed-in user will appear on what they post now."""
+
+    label: str

@@ -335,3 +335,59 @@ export interface SavedJob {
   job: Job
   saved_at: string
 }
+
+// --- Community (see ref/prototype-data-format-v0.1.md, section 17) ---
+
+export type PostSection = 'interview' | 'question' | 'experience'
+
+/** A new post: just the text (its first line is the title), in the section it was written in. */
+export interface PostWrite {
+  section: PostSection
+  body: string
+  anonymous: boolean // shown as "Anonymous" instead of the Profile label
+}
+
+export interface PostSummary {
+  id: number
+  section: PostSection
+  title: string // the body's first line
+  excerpt: string
+  author: string // from the author's Profile, e.g. "Software Engineer · Ohio State", or "Anonymous"
+  votes: number
+  comments: number // replies
+  views: number
+  voted: boolean
+  pinned: boolean
+  participants: string[] // the author, then up to four recent repliers
+  created_at: string
+  last_activity_at: string
+}
+
+export interface Post extends PostSummary {
+  body: string
+  mine: boolean
+  updated_at: string
+}
+
+export interface PostPage {
+  items: PostSummary[]
+  total: number
+}
+
+/** How the signed-in user appears on what they post. */
+export interface CommunityIdentity {
+  label: string
+}
+
+export interface Comment {
+  id: number
+  author: string
+  body: string
+  mine: boolean
+  created_at: string
+}
+
+export interface VoteResult {
+  votes: number
+  voted: boolean
+}

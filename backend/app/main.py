@@ -10,6 +10,8 @@ from app import models  # noqa: F401  -- registers tables on Base
 from app.auth import models as auth_models  # noqa: F401  -- registers users, auth_sessions
 from app.auth import router as auth_router
 from app.auth.legacy import drop_unused_legacy_tables
+from app.community import models as community_models  # noqa: F401  -- registers the community tables
+from app.community import router as community_router
 from app.config import settings
 from app.db import Base, engine
 from app.migrations import add_missing_columns
@@ -45,6 +47,7 @@ app.include_router(saved_jobs.router)
 app.include_router(benchmark.router)
 app.include_router(scenarios.router)
 app.include_router(coding.router)
+app.include_router(community_router.router)
 
 
 @app.get("/api/health")
