@@ -1,4 +1,6 @@
 import type {
+  AuthCredentials,
+  AuthUser,
   CreateInterviewSessionRequest,
   CreatedInterviewSession,
   BenchmarkResult,
@@ -38,6 +40,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   if (!res.ok) {
     throw await apiError(res)
   }
+  if (res.status === 204) return undefined as T // no body
   return res.json() as Promise<T>
 }
 
@@ -73,6 +76,12 @@ async function apiError(res: Response): Promise<ApiError> {
 const post = <T>(path: string, body: unknown) =>
   request<T>(path, { method: 'POST', body: JSON.stringify(body) })
 
+
+// Accounts. The session lives in an HttpOnly cookie the browser sends on its own.
+export const register = (creds: AuthCredentials) => post<AuthUser>('/api/auth/register', creds)
+export const login = (creds: AuthCredentials) => post<AuthUser>('/api/auth/login', creds)
+export const logout = () => request<void>('/api/auth/logout', { method: 'POST' })
+export const currentUser = () => request<AuthUser>('/api/auth/me')
 
 export const searchJobs = (req: JobSearchRequest) => post<Job[]>('/api/jobs/search', req)
 

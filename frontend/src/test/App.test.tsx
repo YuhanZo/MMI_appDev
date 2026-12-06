@@ -78,6 +78,8 @@ function searchBodies(fetchMock: ReturnType<typeof mockApi>) {
 /** Routes each API path to a canned response so tests never need a live backend. */
 function mockApi(overrides: Record<string, unknown> = {}) {
   const routes: Record<string, unknown> = {
+    // Signed out unless a test says otherwise.
+    '/api/auth/me': new HttpReply(401, 'Unauthorized', { detail: { message: 'Sign in first.', code: 'not_signed_in' } }),
     '/api/jobs/search': [JOB],
     // Job page summaries fail by default, so pages show the description as written.
     '/api/jobs/summary': new HttpReply(502, 'Bad Gateway', { detail: { message: 'no summary', code: 'summary_failed' } }),
@@ -187,6 +189,59 @@ describe('App', () => {
     expect(toggle).toHaveAttribute('aria-pressed', 'true')
     expect(document.documentElement.dataset.theme).toBe('dark')
     expect(localStorage.getItem('theme')).toBe('dark')
+  })
+
+  it('offers Sign in from the account menu when signed out', async () => {
+    mockApi()
+    const user = userEvent.setup()
+    render(<App />)
+
+    await user.click(screen.getByRole('button', { name: 'Account menu' }))
+    const menu = screen.getByRole('menu')
+    expect(within(menu).getByText('Not signed in')).toBeInTheDocument()
+    expect(within(menu).queryByRole('menuitem', { name: 'Log out' })).not.toBeInTheDocument()
+
+    await user.click(within(menu).getByRole('menuitem', { name: 'Sign in' }))
+    expect(screen.getByRole('dialog', { name: 'Sign in' })).toBeInTheDocument()
+  })
+
+  it('creates an account from the menu and shows it there', async () => {
+    const fetchMock = mockApi({ '/api/auth/register': { id: 1, username: 'alice' } })
+    const user = userEvent.setup()
+    render(<App />)
+
+    await user.click(screen.getByRole('button', { name: 'Account menu' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Sign in' }))
+    await user.click(screen.getByRole('button', { name: 'Create an account' }))
+    const dialog = screen.getByRole('dialog', { name: 'Create an account' })
+    await user.type(within(dialog).getByLabelText('Username'), 'Alice')
+    await user.type(within(dialog).getByLabelText('Password'), 'correct horse')
+    await user.click(within(dialog).getByRole('button', { name: 'Create account' }))
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    const register = fetchMock.mock.calls.find(([url]) => url === '/api/auth/register')
+    expect(JSON.parse(String(register?.[1]?.body))).toEqual({ username: 'Alice', password: 'correct horse' })
+
+    await user.click(screen.getByRole('button', { name: 'Account menu' }))
+    expect(within(screen.getByRole('menu')).getByText('alice')).toBeInTheDocument()
+    expect(within(screen.getByRole('button', { name: 'Account menu' })).getByText('AL')).toBeInTheDocument()
+  })
+
+  it('shows a signed-in account and logs it out', async () => {
+    const fetchMock = mockApi({ '/api/auth/me': { id: 1, username: 'bob_lee' }, '/api/auth/logout': null })
+    const user = userEvent.setup()
+    render(<App />)
+
+    const button = screen.getByRole('button', { name: 'Account menu' })
+    expect(await within(button).findByText('BL')).toBeInTheDocument()
+    await user.click(button)
+    expect(within(screen.getByRole('menu')).getByText('bob_lee')).toBeInTheDocument()
+    expect(screen.queryByRole('menuitem', { name: 'Sign in' })).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('menuitem', { name: 'Log out' }))
+    expect(fetchMock).toHaveBeenCalledWith('/api/auth/logout', expect.objectContaining({ method: 'POST' }))
+    await user.click(screen.getByRole('button', { name: 'Account menu' }))
+    expect(await within(screen.getByRole('menu')).findByText('Not signed in')).toBeInTheDocument()
   })
 
   it('opens the Benchmark from the sidebar, below the interviews', async () => {
