@@ -16,11 +16,26 @@ class User(Base):
     __tablename__ = "users"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    email: Mapped[str] = mapped_column(String(255), unique=True, index=True)
+    email: Mapped[str] = mapped_column(String(255), unique=True, index=True)  # stored lowercase
+    name: Mapped[str] = mapped_column(String(100))
+    password_hash: Mapped[str] = mapped_column(String(255))  # Argon2id, never the password
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
     profile: Mapped["Profile | None"] = relationship(back_populates="user", uselist=False)
     searches: Mapped[list["SearchLog"]] = relationship(back_populates="user")
+
+
+class UserSession(Base):
+    """One signed-in browser. The cookie holds a random token; only its hash is kept here."""
+
+    __tablename__ = "user_sessions"
+
+    token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)  # SHA-256 hex
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+    user: Mapped[User] = relationship()
 
 
 class Profile(Base):
@@ -58,6 +73,7 @@ class InterviewSessionRecord(Base):
     __tablename__ = "interview_sessions"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
     company: Mapped[str] = mapped_column(String(255))
     position: Mapped[str] = mapped_column(String(255))
     mode: Mapped[str] = mapped_column(String(20))
@@ -119,6 +135,7 @@ class CodingSessionRecord(Base):
     __tablename__ = "coding_sessions"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
     problem_id: Mapped[str] = mapped_column(String(64))
     language: Mapped[str] = mapped_column(String(20))
     status: Mapped[str] = mapped_column(String(20), default="active")  # active | completed

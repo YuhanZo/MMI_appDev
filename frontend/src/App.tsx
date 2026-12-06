@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import './App.css'
+import { initialsOf, type Account } from './features/auth/authApi'
+import { useAuth } from './features/auth/AuthContext'
+import LoginPage from './features/auth/LoginPage'
 import BenchmarkView from './features/benchmark/BenchmarkView'
 import InterviewWorkspace, {
   type InterviewLaunchRequest,
@@ -13,9 +16,6 @@ import { Icon, type IconName } from './icons'
 import TypingTitle from './TypingTitle'
 
 import type { InterviewMode, Job } from './types'
-
-// Display-only user info for the account menu (no sign-in yet)
-const DEMO_USER = { name: 'Demo User', initials: 'DU' }
 
 type View = 'home' | 'jobs' | 'behavioral' | 'technical' | 'benchmark' | 'scenarios' | 'profile'
 
@@ -69,14 +69,19 @@ function HomeView({ onSelect }: { onSelect: (view: View) => void }) {
 }
 
 function ProfileMenu({
+  user,
   onOpenProfile,
   savedCount,
   onOpenSaved,
+  onLogout,
 }: {
+  user: Account
   onOpenProfile: () => void
   savedCount: number
   onOpenSaved: () => void
+  onLogout: () => void
 }) {
+  const initials = initialsOf(user.name)
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
 
@@ -106,14 +111,17 @@ function ProfileMenu({
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
       >
-        <span className="avatar">{DEMO_USER.initials}</span>
+        <span className="avatar">{initials}</span>
       </button>
 
       {open && (
         <div className="profile-menu" role="menu">
           <div className="profile-menu-header">
-            <span className="avatar">{DEMO_USER.initials}</span>
-            <span className="profile-menu-name">{DEMO_USER.name}</span>
+            <span className="avatar">{initials}</span>
+            <span className="profile-menu-who">
+              <span className="profile-menu-name">{user.name}</span>
+              <span className="profile-menu-email">{user.email}</span>
+            </span>
           </div>
           <button
             type="button"
@@ -135,7 +143,14 @@ function ProfileMenu({
           >
             Saved jobs ({savedCount})
           </button>
-          <button type="button" role="menuitem" disabled title="Sign-in is not built yet">
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setOpen(false)
+              onLogout()
+            }}
+          >
             Log out
           </button>
         </div>
@@ -189,7 +204,29 @@ function useTheme() {
   return { theme, toggle }
 }
 
+/** Signed in: the app. Otherwise the sign-in screen, and nothing else is reachable. */
 export default function App() {
+  const { state, logout, retry } = useAuth()
+
+  if (state.status === 'loading') {
+    return <div className="auth-status" aria-busy="true">Loading…</div>
+  }
+  if (state.status === 'unreachable') {
+    return (
+      <div className="auth-status" role="alert">
+        <p>Couldn't reach the server. Is the backend running?</p>
+        <button type="button" className="btn-filled" onClick={retry}>
+          Try again
+        </button>
+      </div>
+    )
+  }
+  if (state.status === 'signedOut') return <LoginPage />
+  // Keyed by account, so signing in as someone else starts from a clean slate.
+  return <SignedInApp key={state.user.id} user={state.user} onLogout={logout} />
+}
+
+function SignedInApp({ user, onLogout }: { user: Account; onLogout: () => void }) {
   const [view, setView] = useState<View>('home')
   const [profileVisit, setProfileVisit] = useState(0) // bumped each time My Profile opens, so it starts at the overview with fresh data
   // Saved jobs live here so the account menu can count them and open the list.
@@ -253,6 +290,8 @@ export default function App() {
             </button>
 
             <ProfileMenu
+              user={user}
+              onLogout={onLogout}
               onOpenProfile={() => {
                 setProfileVisit((n) => n + 1)
                 setView('profile')

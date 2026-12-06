@@ -10,9 +10,10 @@ from sqlalchemy.orm import Session
 
 from app import coding_ai
 from app.aivana import AivanaError
+from app.auth import current_user
 from app.coding_problems import BY_ID, PROBLEMS, CodingProblem
 from app.db import get_db
-from app.models import CodingMessageRecord, CodingSessionRecord
+from app.models import CodingMessageRecord, CodingSessionRecord, User
 from app.schemas import (
     CodingFeedback,
     CodingFinish,
@@ -56,9 +57,10 @@ def _session(record: CodingSessionRecord) -> CodingSession:
     )
 
 
-def _record(db: Session, session_id: str) -> CodingSessionRecord:
+def _record(db: Session, session_id: str, user: User) -> CodingSessionRecord:
+    """The user's coding interview, or 404 -- also for someone else's."""
     record = db.get(CodingSessionRecord, session_id)
-    if record is None or record.problem_id not in BY_ID:
+    if record is None or record.user_id != user.id or record.problem_id not in BY_ID:
         raise HTTPException(status_code=404, detail={"message": "Coding interview not found", "code": "not_found"})
     return record
 
@@ -67,7 +69,7 @@ def _turns(record: CodingSessionRecord) -> list[coding_ai.Turn]:
     return [coding_ai.Turn(m.role, m.content) for m in record.messages]
 
 
-def _claim(db: Session, session_id: str) -> None:
+def _claim(db: Session, session_id: str, user: User) -> None:
     """Marks the session busy if it is active and not already busy, in one atomic UPDATE,
     so of two simultaneous requests only one goes on to call the AI. 409 for the other."""
     now = datetime.now(timezone.utc)
@@ -75,6 +77,7 @@ def _claim(db: Session, session_id: str) -> None:
         update(CodingSessionRecord)
         .where(
             CodingSessionRecord.id == session_id,
+            CodingSessionRecord.user_id == user.id,
             CodingSessionRecord.status == "active",
             or_(CodingSessionRecord.busy_until.is_(None), CodingSessionRecord.busy_until < now),
         )
@@ -84,7 +87,7 @@ def _claim(db: Session, session_id: str) -> None:
     ).rowcount
     db.commit()
     if not claimed:
-        record = _record(db, session_id)  # 404 if it doesn't exist
+        record = _record(db, session_id, user)  # 404 if it doesn't exist or isn't theirs
         db.refresh(record)
         if record.status != "active":
             raise HTTPException(status_code=409, detail={"message": "This interview has ended", "code": "ended"})
@@ -109,12 +112,13 @@ def _aivana_failed(error: AivanaError) -> HTTPException:
 
 
 @router.get("/problems", response_model=list[CodingProblemInfo])
-def list_problems(db: Session = Depends(get_db)) -> list[CodingProblemInfo]:
-    """Every problem, with the best overall score of the interviews that ended on it."""
+def list_problems(db: Session = Depends(get_db), user: User = Depends(current_user)) -> list[CodingProblemInfo]:
+    """Every problem, with the user's best overall score of the interviews that ended on it."""
     best: dict[str, int] = {}
     for problem_id, feedback in db.execute(
         select(CodingSessionRecord.problem_id, CodingSessionRecord.feedback).where(
-            CodingSessionRecord.feedback.is_not(None)
+            CodingSessionRecord.user_id == user.id,
+            CodingSessionRecord.feedback.is_not(None),
         )
     ):
         overall = (feedback or {}).get("overall")
@@ -124,7 +128,11 @@ def list_problems(db: Session = Depends(get_db)) -> list[CodingProblemInfo]:
 
 
 @router.post("/sessions", response_model=CodingSession, status_code=201)
-def create_session(req: CodingSessionCreate, db: Session = Depends(get_db)) -> CodingSession:
+def create_session(
+    req: CodingSessionCreate,
+    db: Session = Depends(get_db),
+    user: User = Depends(current_user),
+) -> CodingSession:
     """Starts an interview on the chosen problem (or a random one) with the interviewer's
     opening line. No AI call: the opening is fixed."""
     if req.problem_id is None:
@@ -133,7 +141,7 @@ def create_session(req: CodingSessionCreate, db: Session = Depends(get_db)) -> C
         problem = BY_ID[req.problem_id]
     else:
         raise HTTPException(status_code=422, detail={"message": "Unknown problem", "code": "unknown_problem"})
-    record = CodingSessionRecord(problem_id=problem.id, language=req.language)
+    record = CodingSessionRecord(user_id=user.id, problem_id=problem.id, language=req.language)
     record.messages.append(CodingMessageRecord(role="interviewer", content=coding_ai.opening_message(problem)))
     db.add(record)
     db.commit()
@@ -142,17 +150,22 @@ def create_session(req: CodingSessionCreate, db: Session = Depends(get_db)) -> C
 
 
 @router.get("/sessions/{session_id}", response_model=CodingSession)
-def get_session(session_id: str, db: Session = Depends(get_db)) -> CodingSession:
-    return _session(_record(db, session_id))
+def get_session(session_id: str, db: Session = Depends(get_db), user: User = Depends(current_user)) -> CodingSession:
+    return _session(_record(db, session_id, user))
 
 
 @router.post("/sessions/{session_id}/messages", response_model=CodingMessage)
-def send_message(session_id: str, turn: CodingTurn, db: Session = Depends(get_db)) -> CodingMessage:
+def send_message(
+    session_id: str,
+    turn: CodingTurn,
+    db: Session = Depends(get_db),
+    user: User = Depends(current_user),
+) -> CodingMessage:
     """The candidate's message and current code in; the interviewer's reply out. Nothing
     is saved if the interviewer can't answer, so the same message can simply be resent.
     One message at a time per interview: 409 while the previous one is being answered."""
-    _claim(db, session_id)
-    record = _record(db, session_id)
+    _claim(db, session_id, user)
+    record = _record(db, session_id, user)
     db.refresh(record)
     history = _turns(record) + [coding_ai.Turn("candidate", turn.content)]
     try:
@@ -175,14 +188,19 @@ def send_message(session_id: str, turn: CodingTurn, db: Session = Depends(get_db
 
 
 @router.post("/sessions/{session_id}/finish", response_model=CodingFeedback)
-def finish(session_id: str, req: CodingFinish, db: Session = Depends(get_db)) -> CodingFeedback:
+def finish(
+    session_id: str,
+    req: CodingFinish,
+    db: Session = Depends(get_db),
+    user: User = Depends(current_user),
+) -> CodingFeedback:
     """Ends the interview and scores it. Ending again returns the same assessment; while a
     message or another finish is still with the AI, 409."""
-    record = _record(db, session_id)
+    record = _record(db, session_id, user)
     if record.feedback:
         return CodingFeedback.model_validate(record.feedback)
     try:
-        _claim(db, session_id)
+        _claim(db, session_id, user)
     except HTTPException as e:
         db.refresh(record)
         if record.feedback:  # scored by a request that finished meanwhile

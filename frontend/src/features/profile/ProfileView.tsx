@@ -61,14 +61,13 @@ export default function ProfileView({ onBack }: { onBack?: () => void } = {}) {
   }
 
   function saveChanges() {
-    const saved = cloneProfile(draft)
-    saveCareerProfile(saved)
+    const saved = saveCareerProfile(draft) // also brings the initials in line with the name
     setProfile(saved)
     setEditing(null)
     setNewSkill('')
   }
 
-  /** Scrolls to a section; from the "still missing" list it also opens that card for editing. */
+  // Scrolls to a section; from the "still missing" list it also opens that card for editing.
   function goTo(section: SectionId, edit: boolean) {
     if (edit && editing === null) startEditing(section)
     const card = document.getElementById(`profile-${section}`)
@@ -79,8 +78,7 @@ export default function ProfileView({ onBack }: { onBack?: () => void } = {}) {
   // The resume is saved as soon as it's uploaded or removed, without Save. A card
   // being edited keeps its other unsaved changes and picks up the new resume.
   function applyResume(resumeText: string, resumeFileName: string) {
-    const saved = { ...cloneProfile(profile), resumeText, resumeFileName }
-    saveCareerProfile(saved)
+    const saved = saveCareerProfile({ ...cloneProfile(profile), resumeText, resumeFileName })
     setProfile(saved)
     setDraft((current) => ({ ...current, resumeText, resumeFileName }))
   }
@@ -164,7 +162,7 @@ export default function ProfileView({ onBack }: { onBack?: () => void } = {}) {
                 <label>Graduation Year<input value={draft.graduationYear} onChange={(e) => update('graduationYear', e.target.value)} /></label>
                 <label>Experience Level
                   <select value={draft.experienceLevel} onChange={(e) => update('experienceLevel', e.target.value)}>
-                    <option>Student</option><option>Entry Level</option><option>Mid Level</option><option>Senior Level</option>
+                    <option value="">Select…</option><option>Student</option><option>Entry Level</option><option>Mid Level</option><option>Senior Level</option>
                   </select>
                 </label>
               </div>

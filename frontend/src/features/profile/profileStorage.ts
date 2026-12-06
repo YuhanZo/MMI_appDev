@@ -1,6 +1,8 @@
 import type { UserProfile } from '../../types'
+import { initialsOf } from '../auth/authApi'
 
-export const PROFILE_STORAGE_KEY = 'mmi-career-profile'
+const STORAGE_PREFIX = 'mmi-career-profile'
+export const LEGACY_PROFILE_STORAGE_KEY = STORAGE_PREFIX
 
 export const WORK_ARRANGEMENTS = ['Remote', 'Hybrid', 'On-site'] as const
 export const CAREER_PRIORITIES = [
@@ -27,12 +29,13 @@ export interface CareerProfile {
   targetRole: string
   preferredLocation: string
   salaryRange: string
-  workArrangement: WorkArrangement
+  workArrangement: WorkArrangement | '' // '' until the user picks one
   priorities: CareerPriority[]
   resumeText: string // '' when no resume is uploaded
   resumeFileName: string
 }
 
+/** Sample data for tests and demos. Real accounts start from emptyCareerProfile(). */
 export const MOCK_CAREER_PROFILE: CareerProfile = {
   name: 'Demo User',
   initials: 'DU',
@@ -49,6 +52,50 @@ export const MOCK_CAREER_PROFILE: CareerProfile = {
   priorities: ['Career Growth', 'Work-Life Balance', 'Salary'],
   resumeText: '',
   resumeFileName: '',
+}
+
+/** What a new account starts with: its name from sign-up and nothing else. */
+export function emptyCareerProfile(name = ''): CareerProfile {
+  return {
+    name,
+    initials: initialsOf(name),
+    major: '',
+    university: '',
+    graduationYear: '',
+    experienceLevel: '',
+    skills: [],
+    experienceSummary: '',
+    targetRole: '',
+    preferredLocation: '',
+    salaryRange: '',
+    workArrangement: '',
+    priorities: [],
+    resumeText: '',
+    resumeFileName: '',
+  }
+}
+
+// The signed-in account, set by AuthProvider. Kept here rather than passed in, so the
+// pages that read the profile (overview, full profile, fit analysis) stay unchanged.
+let owner: { id: number; name: string } | null = null
+
+export function setProfileOwner(account: { id: number; name: string } | null): void {
+  owner = account ? { id: account.id, name: account.name } : null
+  try {
+    // The old shared profile belonged to no account (it was the demo's); drop it.
+    localStorage.removeItem(LEGACY_PROFILE_STORAGE_KEY)
+  } catch {
+    // storage blocked; nothing to clean up
+  }
+}
+
+/** Where the signed-in account's profile is stored. */
+export function profileStorageKey(): string {
+  return `${STORAGE_PREFIX}:${owner ? owner.id : 'signed-out'}`
+}
+
+function startingProfile(): CareerProfile {
+  return emptyCareerProfile(owner?.name ?? '')
 }
 
 // Fields added after profiles were first saved. A stored profile without them gets
@@ -85,17 +132,17 @@ function isCareerProfile(value: unknown): value is CareerProfile {
     stringFields.every((field) => typeof profile[field] === 'string') &&
     isStringArray(profile.skills) &&
     typeof profile.workArrangement === 'string' &&
-    WORK_ARRANGEMENTS.includes(profile.workArrangement as WorkArrangement) &&
+    (profile.workArrangement === '' || WORK_ARRANGEMENTS.includes(profile.workArrangement as WorkArrangement)) &&
     isStringArray(profile.priorities) &&
     profile.priorities.length <= 3 &&
     profile.priorities.every((priority) => CAREER_PRIORITIES.includes(priority as CareerPriority))
   )
 }
 
-/** True once the user has saved their own profile; until then the mock profile is used. */
+/** True once the signed-in user has saved their profile; until then it is empty but for their name. */
 export function hasSavedProfile(): boolean {
   try {
-    return localStorage.getItem(PROFILE_STORAGE_KEY) !== null
+    return localStorage.getItem(profileStorageKey()) !== null
   } catch {
     return false
   }
@@ -103,18 +150,21 @@ export function hasSavedProfile(): boolean {
 
 export function loadCareerProfile(): CareerProfile {
   try {
-    const stored = localStorage.getItem(PROFILE_STORAGE_KEY)
-    if (!stored) return cloneProfile(MOCK_CAREER_PROFILE)
+    const stored = localStorage.getItem(profileStorageKey())
+    if (!stored) return startingProfile()
     const parsed: unknown = JSON.parse(stored)
     const withDefaults = parsed && typeof parsed === 'object' ? { ...ADDED_FIELD_DEFAULTS, ...parsed } : parsed
-    return isCareerProfile(withDefaults) ? cloneProfile(withDefaults) : cloneProfile(MOCK_CAREER_PROFILE)
+    return isCareerProfile(withDefaults) ? cloneProfile(withDefaults) : startingProfile()
   } catch {
-    return cloneProfile(MOCK_CAREER_PROFILE)
+    return startingProfile()
   }
 }
 
-export function saveCareerProfile(profile: CareerProfile): void {
-  localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(profile))
+/** Saves the signed-in user's profile and returns it as saved, with initials matching the name. */
+export function saveCareerProfile(profile: CareerProfile): CareerProfile {
+  const saved = cloneProfile({ ...profile, initials: initialsOf(profile.name) })
+  localStorage.setItem(profileStorageKey(), JSON.stringify(saved))
+  return saved
 }
 
 /** The profile in the API's UserProfile format, for fit analysis. */
