@@ -163,7 +163,8 @@ the audio to Google for recognition; nothing goes through our backend.
 │   │   ├── community/         posts in three sections (see Community)
 │   │   │   ├── models.py      community_posts, community_comments, community_votes
 │   │   │   ├── identity.py    how authors are shown: a label from their Profile, never the username
-│   │   │   └── router.py      /api/community/...
+│   │   │   ├── router.py      /api/community/...
+│   │   │   └── samples.py     sample posts for a demo: python -m app.community.samples [--remove]
 │   │   ├── auth/              accounts, kept apart from the features (see Accounts)
 │   │   │   ├── models.py      users, auth_sessions tables
 │   │   │   ├── passwords.py   scrypt hashing (standard library)
@@ -214,6 +215,7 @@ the audio to Google for recognition; nothing goes through our backend.
 │       ├── test_coding.py
 │       ├── test_community_forum.py
 │       ├── test_community_posts.py
+│       ├── test_community_samples.py
 │       ├── test_community_talk.py
 │       └── test_interview.py
 │
@@ -645,6 +647,14 @@ with three sections. The code lives in `backend/app/community/`.
   delete it. Signed out, New topic, Helpful and Reply open the sign-in dialog.
 - **Views** count each time a topic is opened (no per-person tracking). **Pinned** posts
   come first in Latest, in every section (nothing in the app pins one yet).
+- **Sample posts**, so a demo or a fresh database isn't empty: a pinned "About the
+  Community" post with the rules (the process not the questions, no NDA content, no
+  names), and ten posts (six interview reports, two questions, two experience posts)
+  with replies, votes and views, written for this project in the style of public
+  interview reports, none copied from one. Their authors are `sample-...` accounts that
+  can't be signed into, shown with Profile-style labels. From `backend/`:
+  `.venv/bin/python -m app.community.samples` adds them (once); `--remove` takes the
+  sample accounts and everything they posted away again.
 
 ## Known gaps
 
