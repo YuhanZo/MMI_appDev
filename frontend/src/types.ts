@@ -297,3 +297,15 @@ export interface CodingSession {
   messages: CodingMessage[]
   feedback: CodingFeedback | null
 }
+
+// --- Accounts (see ref/prototype-data-format-v0.1.md, section 15) ---
+
+export interface AuthCredentials {
+  username: string
+  password: string
+}
+
+export interface AuthUser {
+  id: number
+  username: string
+}

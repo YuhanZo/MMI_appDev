@@ -17,6 +17,10 @@ class Settings(BaseSettings):
 
     cors_origins: str = "http://localhost:5173"
 
+    # Send the sign-in cookie over HTTPS only. Leave off for local http://localhost;
+    # turn on wherever the app is served over HTTPS.
+    session_cookie_secure: bool = False
+
     # mock: canned responses from mock_data.py, no key needed (default).
     # live: real Aivana MMI calls, which need a key and base URL.
     aivana_mode: Literal["mock", "live"] = "mock"

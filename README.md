@@ -160,6 +160,13 @@ the audio to Google for recognition; nothing goes through our backend.
 │   ├── pytest.ini
 │   ├── app/
 │   │   ├── main.py            app setup, CORS, table creation, /api/health
+│   │   ├── auth/              accounts, kept apart from the features (see Accounts)
+│   │   │   ├── models.py      users, auth_sessions tables
+│   │   │   ├── passwords.py   scrypt hashing (standard library)
+│   │   │   ├── sessions.py    random session tokens, stored only as hashes
+│   │   │   ├── deps.py        current_user / optional_user: all a feature needs
+│   │   │   ├── legacy.py      replaces the first prototype's unused users table
+│   │   │   └── router.py      /api/auth/register, login, logout, me
 │   │   ├── aivana.py          Aivana MMI client: timeout, retries, typed errors
 │   │   ├── fit_analysis.py    prompt + format check for AI fit analysis
 │   │   ├── job_summary.py     short structured summary of a posting (baseline model, cached)
@@ -192,6 +199,7 @@ the audio to Google for recognition; nothing goes through our backend.
 │       ├── test_scenarios.py
 │       ├── test_fit_analysis_live.py
 │       ├── test_job_search_jsearch.py
+│       ├── test_auth.py
 │       ├── test_health.py
 │       ├── test_isolation.py
 │       ├── test_jobs.py
@@ -245,6 +253,10 @@ drift apart.
 | Method | Path | Returns |
 | --- | --- | --- |
 | GET | `/api/health` | runs `SELECT 1`; `200 {status: ok, database: <dialect>}`, or `503` if the database is unreachable |
+| POST | `/api/auth/register` | `AuthCredentials {username, password}` → `201 AuthUser {id, username}`, signed in (sets the `session` cookie); `422` `invalid_username` / `invalid_password`, `409 username_taken` |
+| POST | `/api/auth/login` | `AuthCredentials` → `AuthUser`, signed in; `401 invalid_credentials` for a wrong username or password alike |
+| POST | `/api/auth/logout` | `204`: ends this browser's session (also when signed out) |
+| GET | `/api/auth/me` | the signed-in `AuthUser`; `401 not_signed_in` otherwise |
 | POST | `/api/jobs/search` | `Job[]` from JSearch when `JOB_API_MODE=jsearch`, canned otherwise; filters: location, job functions (1-5, one JSearch request each), experience levels, job types, work models; logs the search to the DB; `502 {detail: {message, code}}` if JSearch fails |
 | POST | `/api/jobs/fit-analysis` | `FitAnalysisResult` from Aivana in live mode (8-20 s), canned in mock mode; `502 {detail: {message, code, request_id}}` if Aivana fails |
 | POST | `/api/jobs/summary` | `{job}` → `JobSummary`: the posting boiled down for the job page (overview, duties, must-haves, nice-to-haves, work authorization and pay as stated, at most 300 words) by the baseline model (`BASELINE_MODEL`), cached in memory for 24 h per posting; canned with `BASELINE_MODE=mock`; `502 {detail: {message, code: summary_failed}}` if it can't be made |
@@ -539,13 +551,34 @@ call JSearch: `conftest.py` forces mock mode and fails on any real request.
 
 `/api/health` reports which dialect is live, so you can confirm the switch took.
 
+## Accounts
+
+Sign up with a username and password; no email yet. The code lives in
+`backend/app/auth/`, apart from the features:
+
+- **Passwords** are hashed with scrypt from the standard library, with a random salt
+  per password; the cost settings are stored with each hash so they can be raised later.
+- **Sessions** are server-side. Signing in creates a random token, sent to the browser
+  as an HttpOnly, SameSite=Lax `session` cookie for 30 days; the database keeps only its
+  SHA-256, so signing out (or deleting the row) ends it for good. Set
+  `SESSION_COOKIE_SECURE=true` wherever the app is served over HTTPS.
+- **Using it in a feature**: add `user: User = Depends(current_user)` (401 when signed
+  out) or `Depends(optional_user)` (None when signed out) to an endpoint, importing
+  from `app.auth.deps`. Nothing else in the package is meant to be imported elsewhere.
+- **Old databases**: the first prototype had an unused email-only `users` table (and an
+  unused `profiles` table). At startup, if `users` has the old shape and both are empty,
+  they are dropped and recreated; if they hold rows, startup stops with a message
+  instead of deleting anything.
+- Not built yet: email sign-up and verification, password reset, rate limiting of
+  sign-in attempts, and tying practice history to an account.
+
 ## Known gaps
 
 - Fit analysis, interview-session questions, session answer feedback, and session summaries use Aivana.
 - Mock job search only filters by role; the other filters apply with JSearch.
-- No auth. `search_logs.user_id` is nullable and always null. The profile and
-  uploaded resume text are saved in the browser (localStorage), not as a
-  server-side Profile record. Fit analysis sends both when requested; starting
+- Accounts exist (see [Accounts](#accounts)), but nothing is tied to them yet:
+  `search_logs.user_id` is always null, and signing in is optional. The profile and
+  uploaded resume text are saved in the browser (localStorage), not on the server. Fit analysis sends both when requested; starting
   a resume-aware interview stores a separate immutable resume snapshot for that
   session. Practice history is also per server, not per person: everyone using the
   same backend shares the profile overview's calendar, streaks and average, and the

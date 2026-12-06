@@ -442,3 +442,20 @@ class CodingSession(BaseModel):
     code: str  # the editor as last sent
     messages: list[CodingMessage]
     feedback: CodingFeedback | None = None
+
+
+# --- Accounts (see ref/prototype-data-format-v0.1.md, section 15) ---
+
+
+class AuthCredentials(BaseModel):
+    """Sign-up and sign-in. The rules (username 3-30 of a-z 0-9 _ -, password 8-128
+    characters) are checked by the auth router so it can say which one failed; the
+    limits here only bound the input."""
+
+    username: str = Field(max_length=100)
+    password: str = Field(max_length=200)
+
+
+class AuthUser(BaseModel):
+    id: int
+    username: str

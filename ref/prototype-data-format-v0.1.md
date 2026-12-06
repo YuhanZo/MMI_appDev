@@ -649,6 +649,31 @@ is 1 once scored, `completed` once ended, and `scores` holds the `overall` score
 
 ---
 
+## 15. Accounts
+
+`POST /api/auth/register` and `POST /api/auth/login` take `AuthCredentials`:
+
+```json
+{ "username": "alice", "password": "correct horse" }
+```
+
+and return `AuthUser`, as does `GET /api/auth/me`:
+
+```json
+{ "id": 1, "username": "alice" }
+```
+
+- `username`: 3-30 characters of `a-z`, `0-9`, `_`, `-`; case-insensitive (stored and
+  returned lowercase; surrounding spaces ignored). `password`: 8-128 characters.
+- Signing up or in sets an HttpOnly `session` cookie (30 days); the browser sends it
+  back on its own, so requests need no token. `POST /api/auth/logout` ends that session
+  (`204`, also when already signed out).
+- Errors use `detail.code`: `invalid_username` / `invalid_password` (`422`),
+  `username_taken` (`409`), `invalid_credentials` (`401`, the same for an unknown
+  username and a wrong password), `not_signed_in` (`401` from `/me`).
+
+---
+
 ## Development Rule
 
 Frontend mock data and backend responses should follow these formats.

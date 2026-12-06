@@ -7,6 +7,9 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
 from app import models  # noqa: F401  -- registers tables on Base
+from app.auth import models as auth_models  # noqa: F401  -- registers users, auth_sessions
+from app.auth import router as auth_router
+from app.auth.legacy import drop_unused_legacy_tables
 from app.config import settings
 from app.db import Base, engine
 from app.routers import benchmark, coding, interview, jobs, profile, scenarios
@@ -15,6 +18,7 @@ from app.routers import benchmark, coding, interview, jobs, profile, scenarios
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     # Fine for the prototype; switch to Alembic migrations once the schema settles.
+    drop_unused_legacy_tables(app.state.engine)
     Base.metadata.create_all(bind=app.state.engine)
     yield
 
@@ -31,6 +35,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+app.include_router(auth_router.router)
 app.include_router(jobs.router)
 app.include_router(interview.router)
 app.include_router(profile.router)
