@@ -10,6 +10,20 @@ function WhoIsSignedIn() {
   return <p>{user ? `Signed in as ${user.username}` : 'Signed out'}</p>
 }
 
+function SignInOut() {
+  const { signIn, signOut } = useAuth()
+  return (
+    <>
+      <button type="button" onClick={() => void signIn({ username: 'alice', password: 'correct horse' })}>
+        Sign in
+      </button>
+      <button type="button" onClick={() => void signOut()}>
+        Sign out
+      </button>
+    </>
+  )
+}
+
 function reply(status: number, body: unknown): Response {
   return { ok: status < 400, status, statusText: String(status), json: async () => body } as Response
 }
@@ -57,5 +71,51 @@ describe('AuthProvider', () => {
     )
     await waitFor(() => expect(screen.getByText('Signed out')).toBeInTheDocument())
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('drops the warning once a sign-in gets through', async () => {
+    const fetchMock = vi.fn(async (url: string) => {
+      if (url === '/api/auth/me') throw new TypeError('Failed to fetch')
+      return reply(200, { id: 1, username: 'alice' }) // /api/auth/login: the backend is back
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    const user = userEvent.setup()
+    render(
+      <AuthProvider>
+        <WhoIsSignedIn />
+        <SignInOut />
+      </AuthProvider>,
+    )
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Sign in' }))
+    expect(await screen.findByText('Signed in as alice')).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it("doesn't let a slow check undo a sign-out made meanwhile", async () => {
+    let answerCheck: (r: Response) => void = () => {}
+    const fetchMock = vi.fn(async (url: string) => {
+      if (url === '/api/auth/me') {
+        if (fetchMock.mock.calls.length === 1) throw new TypeError('Failed to fetch')
+        return new Promise<Response>((resolve) => (answerCheck = resolve)) // Try again: answered later
+      }
+      return reply(url === '/api/auth/logout' ? 204 : 200, { id: 1, username: 'alice' })
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    const user = userEvent.setup()
+    render(
+      <AuthProvider>
+        <WhoIsSignedIn />
+        <SignInOut />
+      </AuthProvider>,
+    )
+    await user.click(await screen.findByRole('button', { name: 'Try again' }))
+    await user.click(screen.getByRole('button', { name: 'Sign out' }))
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/auth/logout', expect.anything()))
+
+    answerCheck(reply(200, { id: 1, username: 'alice' })) // from before the sign-out
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(screen.getByText('Signed out')).toBeInTheDocument()
   })
 })

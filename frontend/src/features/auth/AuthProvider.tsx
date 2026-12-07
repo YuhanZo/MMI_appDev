@@ -15,26 +15,41 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
   const [attempt, setAttempt] = useState(0) // bumped by Try again
   const [dialogOpen, setDialogOpen] = useState(false)
   const waiting = useRef<((signedIn: boolean) => void)[]>([]) // requireSignIn calls still open
+  // Bumped by every check and every sign-in, sign-up or sign-out. A check only applies
+  // its answer if nothing newer happened meanwhile, so a slow "who is signed in?" can't
+  // undo a sign-in or sign-out made while it was on its way.
+  const latest = useRef(0)
 
   useEffect(() => {
-    let live = true
+    const id = ++latest.current
+    let live = true // false once unmounted or re-run
+    const current = () => live && id === latest.current
     api
       .currentUser()
       .then((u) => {
-        if (!live) return
+        if (!current()) return
         setUser(u)
         setUnreachable(false)
       })
       .catch((error: unknown) => {
-        if (!live) return
+        if (!current()) return
         setUser(null)
         setUnreachable(!(error instanceof api.ApiError && error.status === 401))
       })
-      .finally(() => live && setChecking(false))
+      .finally(() => current() && setChecking(false))
     return () => {
       live = false
     }
   }, [attempt])
+
+  // The server just answered a sign-in, sign-up or sign-out, so it's reachable and
+  // this is who is signed in, whatever a check still on its way says.
+  const settle = useCallback((u: AuthUser | null) => {
+    latest.current++
+    setUser(u)
+    setUnreachable(false)
+    setChecking(false)
+  }, [])
 
   const requireSignIn = useCallback(() => {
     if (user) return Promise.resolve(true)
@@ -53,16 +68,16 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
     () => ({
       user,
       checking,
-      signIn: async (creds) => setUser(await api.login(creds)),
-      signUp: async (creds) => setUser(await api.register(creds)),
+      signIn: async (creds) => settle(await api.login(creds)),
+      signUp: async (creds) => settle(await api.register(creds)),
       // Only shown as signed out once the server has ended the session.
       signOut: async () => {
         await api.logout()
-        setUser(null)
+        settle(null)
       },
       requireSignIn,
     }),
-    [user, checking, requireSignIn],
+    [user, checking, requireSignIn, settle],
   )
 
   return (
