@@ -2,7 +2,7 @@
 and only the author can edit or delete a post. Authors are shown by their Profile
 (identity.py), never by username."""
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -30,6 +30,11 @@ from app.schemas import (
 )
 
 router = APIRouter(prefix="/api/community", tags=["community"])
+
+# How much one account may post in any 24 hours: enough that nobody normally notices,
+# while one person (or a script) can't flood a section. Moderators aren't limited.
+MAX_POSTS_PER_DAY = 10
+MAX_REPLIES_PER_DAY = 50
 
 TITLE_CHARS = 120
 EXCERPT_CHARS = 200
@@ -173,8 +178,18 @@ def list_posts(
     return PostPage(items=[_summary(p, p.id in voted, participants[p.id]) for p in posts], total=total)
 
 
+def _check_daily_limit(db: Session, user: User, model: type, limit: int, what: str) -> None:
+    if is_moderator(user):
+        return
+    since = datetime.now(timezone.utc) - timedelta(days=1)
+    recent = db.scalar(select(func.count()).select_from(model).where(model.user_id == user.id, model.created_at > since)) or 0
+    if recent >= limit:
+        raise _bad(429, f"You can post {limit} {what} a day. Try again tomorrow.", "daily_limit")
+
+
 @router.post("/posts", response_model=Post, status_code=201)
 def create_post(req: PostWrite, user: User = Depends(current_user), db: Session = Depends(get_db)) -> Post:
+    _check_daily_limit(db, user, CommunityPost, MAX_POSTS_PER_DAY, "topics")
     title, _ = _title_and_rest(req.body)
     label = ANONYMOUS if req.anonymous else author_label(db, user)
     post = CommunityPost(user_id=user.id, section=req.section, title=title, body=req.body, author_label=label)
@@ -282,6 +297,7 @@ def add_comment(
     post_id: int, req: CommentWrite, user: User = Depends(current_user), db: Session = Depends(get_db)
 ) -> Comment:
     _visible_post(db, post_id)
+    _check_daily_limit(db, user, CommunityComment, MAX_REPLIES_PER_DAY, "replies")
     comment = CommunityComment(post_id=post_id, user_id=user.id, body=req.body, author_label=author_label(db, user))
     db.add(comment)
     db.execute(

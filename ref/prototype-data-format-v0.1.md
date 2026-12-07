@@ -744,6 +744,8 @@ the author may edit or delete a post (`403 not_yours`). A removed or unknown pos
   It is fixed when the post (or reply) is written, so later Profile edits don't change
   it. `anonymous: true` (optional, default `false`) posts as `"Anonymous"` instead. `GET /api/community/me` returns `{label}`: how you'd appear on a post written now.
 - `PUT /api/community/posts/{id}` takes `{"body": "..."}`: the text changes, the section stays.
+- An account may write 10 posts and 50 replies in any 24 hours; past that, `429
+  daily_limit` with a message to show. Moderators have no limit.
 
 `GET /api/community/posts?section=&q=&sort=latest|new|top&offset=0&limit=20` returns a
 `PostPage` `{items: PostSummary[], total}`: `latest` (the default) puts pinned posts

@@ -216,6 +216,7 @@ the audio to Google for recognition; nothing goes through our backend.
 │       ├── test_practice_accounts.py
 │       ├── test_coding.py
 │       ├── test_community_forum.py
+│       ├── test_community_limits.py
 │       ├── test_community_moderation.py
 │       ├── test_community_posts.py
 │       ├── test_community_reports.py
@@ -288,12 +289,12 @@ drift apart.
 | GET | `/api/interview/history?since=<ISO time>` | signed in; `InterviewHistoryItem[]` `{started_at, mode, answered, completed, scores}`: every practice interview started since `since` (behavioral, technical and coding), oldest first (the profile overview's activity chart, streaks and scores) |
 | GET | `/api/community/posts?section=&q=&sort=latest\|new\|top&offset=&limit=` | `PostPage {items, total}` of `PostSummary` (author label, views, participants, last activity): latest activity with pinned first (default), newest, or most voted; open to everyone |
 | GET | `/api/community/me` | signed in; `{label, moderator}`: how you'd appear on a post written now (from your Profile), and whether you moderate |
-| POST | `/api/community/posts` | signed in; `{section, body, anonymous?}` → `201 Post`; the first line is the title, the author is shown by their Profile (or as Anonymous) |
+| POST | `/api/community/posts` | signed in; `{section, body, anonymous?}` → `201 Post`; the first line is the title, the author is shown by their Profile (or as Anonymous); `429 daily_limit` past 10 posts in 24 h |
 | GET | `/api/community/posts/{id}` | `Post`: the full text; counts a view; `404 not_found` if unknown or removed |
 | PUT / DELETE | `/api/community/posts/{id}` | the author only (`403 not_yours`): `{body}` replaces the text / `204` deletes it (with its replies and votes) |
 | POST / DELETE | `/api/community/posts/{id}/vote` | signed in; mark helpful / take it back → `VoteResult {votes, voted}`; not your own post (`409 own_post`) |
 | GET | `/api/community/posts/{id}/comments` | `Comment[]` `{id, author, body, mine, created_at}`, oldest first; open to everyone |
-| POST | `/api/community/posts/{id}/comments` | signed in; `{body}` (1-2,000 characters) → `201 Comment` |
+| POST | `/api/community/posts/{id}/comments` | signed in; `{body}` (1-2,000 characters) → `201 Comment`; `429 daily_limit` past 50 replies in 24 h |
 | DELETE | `/api/community/comments/{id}` | the comment's author only → `204` |
 | GET | `/api/community/reports` | moderators only (`403 not_moderator`): `ReportedItem[]`, posts and replies with open reports, most reporters first |
 | POST | `/api/community/moderate` | moderators only: `{kind: post\|reply, id, action: hide\|dismiss\|pin\|unpin}` → `204` |
@@ -642,6 +643,10 @@ with three sections. The code lives in `backend/app/community/`.
   under an NDA.
 - **Who can do what**: anyone can read; posting needs an account; only the author edits
   or deletes a post. Removed posts are hidden from everyone.
+- **Daily limits**: an account may post 10 topics and 50 replies in any 24 hours, so one
+  person or a script can't flood a section; moderators aren't limited. Sign-up has no
+  email check yet, so a determined spammer could make more accounts; email
+  verification would close that.
 - **Reports**: signed-in members report a post or reply (Report, then a reason: exact
   questions or confidential info, spam, harassment, something else), once each and not
   their own. Reports from three different people hide it until a moderator looks.

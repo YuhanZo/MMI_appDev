@@ -59,7 +59,7 @@ function summary(post: Post): PostSummary {
 const json = (body: unknown, status = 200) => new Response(body === null ? null : JSON.stringify(body), { status })
 
 /** A small fake of the community API, keeping posts and replies as the server would. */
-function mockApi({ pinned = false, reportHides = false, moderator = false } = {}) {
+function mockApi({ pinned = false, reportHides = false, moderator = false, limited = false } = {}) {
   const posts = new Map<number, Post>([{ ...REPORT, pinned }, QUESTION].map((p) => [p.id, { ...p }]))
   const comments = new Map<number, Comment[]>([[1, [COMMENT]], [2, []]])
   const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
@@ -73,6 +73,9 @@ function mockApi({ pinned = false, reportHides = false, moderator = false } = {}
       const params = new URLSearchParams(url.split('?')[1])
       const items = [...posts.values()].filter((p) => p.section === params.get('section')).map(summary)
       return json({ items, total: items.length })
+    }
+    if (path === '/api/community/posts' && method === 'POST' && limited) {
+      return json({ detail: { message: 'You can post 10 topics a day. Try again tomorrow.', code: 'daily_limit' } }, 429)
     }
     if (path === '/api/community/posts' && method === 'POST') {
       const [title] = body.body.split('\n')
@@ -179,6 +182,19 @@ describe('CommunityView', () => {
     expect(await screen.findByRole('heading', { name: 'How early should I apply?' })).toBeInTheDocument()
     const sent = JSON.parse(String(calls(fetchMock, 'POST', '/api/community/posts')[0][1]?.body))
     expect(sent).toEqual({ section: 'question', body: 'How early should I apply?\nFor summer internships.', anonymous: false })
+  })
+
+  it("says so when today's limit is reached, keeping what was written", async () => {
+    mockApi({ limited: true })
+    const user = userEvent.setup()
+    render(<CommunityView />, { wrapper: account() })
+    await user.click(await screen.findByRole('button', { name: 'New topic' }))
+
+    const form = screen.getByRole('form', { name: 'New topic' })
+    await user.type(within(form).getByLabelText('Your post'), 'One more report{Enter}Details.')
+    await user.click(within(form).getByRole('button', { name: 'Post' }))
+    expect(await within(form).findByRole('alert')).toHaveTextContent('You can post 10 topics a day. Try again tomorrow.')
+    expect(within(form).getByLabelText('Your post')).toHaveValue('One more report\nDetails.')
   })
 
   it('posts anonymously when asked to, even with a Profile', async () => {
