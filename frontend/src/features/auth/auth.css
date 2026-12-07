@@ -38,3 +38,21 @@
   font-weight: 600;
   cursor: pointer;
 }
+
+/* Shown when the "who is signed in?" check couldn't reach the backend */
+.server-banner {
+  position: fixed;
+  bottom: var(--aivana-space-4);
+  left: 50%;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: var(--aivana-space-3);
+  max-width: calc(100% - 2 * var(--aivana-space-4));
+  padding: var(--aivana-space-2) var(--aivana-space-3);
+  border: 1px solid var(--aivana-status-warning-border);
+  border-radius: var(--aivana-radius-sm);
+  background: var(--aivana-status-warning-bg);
+  color: var(--aivana-status-warning-text);
+  transform: translateX(-50%);
+}

@@ -62,11 +62,13 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 export class ApiError extends Error {
   code: string | null
   retryAfterS: number | null // seconds to wait before retrying, when the backend says
+  status: number | null // the HTTP status, when the backend answered
 
-  constructor(message: string, code: string | null, retryAfterS: number | null = null) {
+  constructor(message: string, code: string | null, retryAfterS: number | null = null, status: number | null = null) {
     super(message)
     this.code = code
     this.retryAfterS = retryAfterS
+    this.status = status
   }
 }
 
@@ -78,12 +80,12 @@ async function apiError(res: Response): Promise<ApiError> {
     if (typeof detail?.message === 'string') {
       const message = detail.request_id ? `${detail.message} (request ${detail.request_id})` : detail.message
       const retryAfterS = typeof detail.retry_after_s === 'number' ? detail.retry_after_s : null
-      return new ApiError(message, typeof detail.code === 'string' ? detail.code : null, retryAfterS)
+      return new ApiError(message, typeof detail.code === 'string' ? detail.code : null, retryAfterS, res.status)
     }
   } catch {
     // body wasn't JSON
   }
-  return new ApiError(`${res.status} ${res.statusText}`, null)
+  return new ApiError(`${res.status} ${res.statusText}`, null, null, res.status)
 }
 
 const post = <T>(path: string, body: unknown) =>

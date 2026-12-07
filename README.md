@@ -619,7 +619,9 @@ Sign up with a username and password; no email yet. The code lives in
   ("Add your earlier data?"), then removed from the browser either way.
 - **In the frontend**, `useAuth()` gives the signed-in user and `requireSignIn()`, which
   opens the sign-in dialog and resolves once signed in (false if closed); `useProfile()`
-  gives the account's profile.
+  gives the account's profile. If the "who is signed in?" check can't reach the backend
+  (or gets a server error), the page is shown signed out with a banner saying so and a
+  Try again button, rather than silently looking signed out.
 - **Practice belongs to the account.** Interviews, coding interviews and fit analyses
   need one (each is an Aivana call): signed out, starting one opens the sign-in dialog,
   and the API answers `401 not_signed_in`. Each account sees only its own sessions

@@ -9,6 +9,10 @@ import { AuthContext, type AuthState } from './authContext'
 export default function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null)
   const [checking, setChecking] = useState(true)
+  // The "who is signed in?" check failed other than with a 401: the backend is down or
+  // broken, so "signed out" may not be true. A banner says so and offers to try again.
+  const [unreachable, setUnreachable] = useState(false)
+  const [attempt, setAttempt] = useState(0) // bumped by Try again
   const [dialogOpen, setDialogOpen] = useState(false)
   const waiting = useRef<((signedIn: boolean) => void)[]>([]) // requireSignIn calls still open
 
@@ -16,13 +20,21 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
     let live = true
     api
       .currentUser()
-      .then((u) => live && setUser(u))
-      .catch(() => live && setUser(null)) // 401 (signed out) or the backend is down
+      .then((u) => {
+        if (!live) return
+        setUser(u)
+        setUnreachable(false)
+      })
+      .catch((error: unknown) => {
+        if (!live) return
+        setUser(null)
+        setUnreachable(!(error instanceof api.ApiError && error.status === 401))
+      })
       .finally(() => live && setChecking(false))
     return () => {
       live = false
     }
-  }, [])
+  }, [attempt])
 
   const requireSignIn = useCallback(() => {
     if (user) return Promise.resolve(true)
@@ -56,6 +68,14 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
   return (
     <AuthContext.Provider value={value}>
       {children}
+      {unreachable && (
+        <div className="server-banner" role="alert">
+          <span>Couldn't reach the server, so you're shown as signed out. Is the backend running?</span>
+          <button type="button" className="btn-outline" onClick={() => setAttempt((n) => n + 1)}>
+            Try again
+          </button>
+        </div>
+      )}
       {dialogOpen && <AuthDialog onClose={closeDialog} />}
     </AuthContext.Provider>
   )
