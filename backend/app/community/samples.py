@@ -1,7 +1,7 @@
 """Sample community posts, so the community isn't empty in a demo or on a fresh database.
 
 A pinned "About the Community" post explains what to post and the rules. The rest are
-written for this project in the style of public interview reports and student
+written for this project in the style of public interview experiences and student
 questions; none is copied from a real post, and none names an actual question. Their
 authors are accounts named sample-..., which can't sign in, shown (as everyone is) by a
 Profile-style label instead of a name.
@@ -35,7 +35,7 @@ AUTHORS = {
 ABOUT = (
     "About the Community: read this before posting\n"
     "This is where students share what interviewing is really like. Post in the section "
-    "that fits: Interview reports, Questions, or Experience.\n\n"
+    "that fits: Interview Experiences, Questions, or Experience.\n\n"
     "A few rules:\n"
     "1. Share the process, not the questions. Describe what was covered in general terms; "
     "never post an exact question, test content, or anything you agreed to keep confidential "

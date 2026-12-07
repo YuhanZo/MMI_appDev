@@ -3,8 +3,8 @@ import type { PostSection } from '../../types'
 export const SECTIONS: { id: PostSection; label: string; one: string; prompt: string }[] = [
   {
     id: 'interview',
-    label: 'Interview reports',
-    one: 'Interview reports',
+    label: 'Interview Experiences',
+    one: 'Interview Experiences',
     prompt: 'Company and role in the first line, then how the process went. Describe what was covered in general terms; no exact questions.',
   },
   { id: 'question', label: 'Questions', one: 'Questions', prompt: 'Your question in the first line, then any details.' },

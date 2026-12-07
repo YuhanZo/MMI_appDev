@@ -127,11 +127,11 @@ afterEach(() => {
 })
 
 describe('CommunityView', () => {
-  it("opens on Interview reports and lists that section's topics in a table", async () => {
+  it("opens on Interview Experiences and lists that section's topics in a table", async () => {
     const fetchMock = mockApi()
     render(<CommunityView />, { wrapper: account() })
 
-    expect(screen.getByRole('button', { name: 'Interview reports' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('button', { name: 'Interview Experiences' })).toHaveAttribute('aria-current', 'page')
     const table = await screen.findByRole('table', { name: 'Topics' })
     expect(within(table).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Topic', 'Participants', 'Replies', 'Views', 'Activity'])
     const row = within(table).getByRole('button', { name: 'Example Corp SWE intern: OA and two rounds' }).closest('tr')!

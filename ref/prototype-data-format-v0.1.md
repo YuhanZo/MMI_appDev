@@ -738,7 +738,7 @@ the author may edit or delete a post (`403 not_yours`). A removed or unknown pos
 { "section": "interview", "body": "Example Corp SWE intern: OA and two rounds\nOnline assessment first, then...", "anonymous": false }
 ```
 
-- `section`: `interview` (interview reports) | `question` | `experience`: the section the
+- `section`: `interview` (interview experiences) | `question` | `experience`: the section the
   writer had open. `body` 3-10,000 characters; its first line is the post's `title`
   (up to 120 characters).
 - **Authors are shown by their Profile, never their username**, the way Blind shows a

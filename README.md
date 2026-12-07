@@ -637,10 +637,10 @@ menu and as the Profile's starting name, never in the community); no email yet. 
 
 ## Community
 
-A place to share interview reports, ask questions and share experience, like a forum
+A place to share interview experiences, ask questions and share experience, like a forum
 with three sections. The code lives in `backend/app/community/`.
 
-- **Posting is just text**, in the section that's open (Interview reports, Questions or
+- **Posting is just text**, in the section that's open (Interview Experiences, Questions or
   Experience): no form to fill in. The first line is the title.
 - **Authors are shown by their Profile, never their username** (`community/identity.py`),
   like Blind: target role and university, or major, or "Anonymous" when the Profile has
@@ -676,9 +676,9 @@ with three sections. The code lives in `backend/app/community/`.
 - **Views** count each time a topic is opened (no per-person tracking).
 - **Sample posts**, so a demo or a fresh database isn't empty: a pinned "About the
   Community" post with the rules (the process not the questions, no NDA content, no
-  names), and ten posts (six interview reports, two questions, two experience posts)
+  names), and ten posts (six interview experiences, two questions, two experience posts)
   with replies, votes and views, written for this project in the style of public
-  interview reports, none copied from one. Their authors are `sample-...` accounts that
+  interview experiences, none copied from one. Their authors are `sample-...` accounts that
   can't be signed into, shown with Profile-style labels. From `backend/`:
   `.venv/bin/python -m app.community.samples` adds them (once); `--remove` takes the
   sample accounts and everything they posted away again.
