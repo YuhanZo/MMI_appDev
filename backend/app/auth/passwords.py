@@ -1,41 +1,56 @@
-"""Password hashing with the standard library's scrypt (no extra dependency)."""
+"""Password hashing with Argon2id (argon2-cffi's recommended settings).
+
+Accounts made before Argon2 have scrypt hashes; they still sign in, and the router
+replaces the hash with an Argon2 one at that sign-in (see needs_rehash). The same
+happens to Argon2 hashes made with weaker settings than the library now recommends.
+"""
 
 import base64
 import hashlib
 import hmac
 import secrets
 
-# scrypt cost: 2**14 rounds, 16 MiB of memory. Stored with each hash, so it can be
-# raised later without breaking existing passwords.
-_N, _R, _P = 2**14, 8, 1
-_KEY_BYTES = 32
+from argon2 import PasswordHasher
+from argon2.exceptions import InvalidHashError, VerificationError
 
-
-def _b64(data: bytes) -> str:
-    return base64.b64encode(data).decode("ascii")
-
-
-def _scrypt(password: str, salt: bytes, n: int, r: int, p: int) -> bytes:
-    return hashlib.scrypt(password.encode("utf-8"), salt=salt, n=n, r=r, p=p, maxmem=64 * 1024 * 1024, dklen=_KEY_BYTES)
+_hasher = PasswordHasher()
 
 
 def hash_password(password: str) -> str:
-    """`scrypt$n$r$p$salt$key`, salt and key in base64."""
-    salt = secrets.token_bytes(16)
-    key = _scrypt(password, salt, _N, _R, _P)
-    return f"scrypt${_N}${_R}${_P}${_b64(salt)}${_b64(key)}"
+    return _hasher.hash(password)
 
 
-def verify_password(password: str, stored: str) -> bool:
+def _verify_scrypt(password: str, stored: str) -> bool:
+    """`scrypt$n$r$p$salt$key`, salt and key in base64: the format used before Argon2."""
     try:
-        scheme, n, r, p, salt, key = stored.split("$")
-        if scheme != "scrypt":
-            return False
+        _, n, r, p, salt, key = stored.split("$")
         expected = base64.b64decode(key)
-        actual = _scrypt(password, base64.b64decode(salt), int(n), int(r), int(p))
+        actual = hashlib.scrypt(
+            password.encode("utf-8"),
+            salt=base64.b64decode(salt),
+            n=int(n),
+            r=int(r),
+            p=int(p),
+            maxmem=64 * 1024 * 1024,
+            dklen=len(expected),
+        )
     except ValueError:
         return False
     return hmac.compare_digest(actual, expected)
+
+
+def verify_password(password: str, stored: str) -> bool:
+    if stored.startswith("scrypt$"):
+        return _verify_scrypt(password, stored)
+    try:
+        return _hasher.verify(stored, password)
+    except (VerificationError, InvalidHashError):
+        return False
+
+
+def needs_rehash(stored: str) -> bool:
+    """True for an old scrypt hash, or an Argon2 one made with outdated settings."""
+    return stored.startswith("scrypt$") or _hasher.check_needs_rehash(stored)
 
 
 # Checked against when the username doesn't exist, so a wrong username takes as long

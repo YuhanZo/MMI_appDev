@@ -169,7 +169,7 @@ the audio to Google for recognition; nothing goes through our backend.
 │   │   │   └── samples.py     sample posts for a demo: python -m app.community.samples [--remove]
 │   │   ├── auth/              accounts, kept apart from the features (see Accounts)
 │   │   │   ├── models.py      users, auth_sessions tables
-│   │   │   ├── passwords.py   scrypt hashing (standard library)
+│   │   │   ├── passwords.py   Argon2id hashing
 │   │   │   ├── sessions.py    random session tokens, stored only as hashes
 │   │   │   ├── deps.py        current_user / optional_user: all a feature needs
 │   │   │   ├── legacy.py      replaces the first prototype's unused users table
@@ -595,8 +595,10 @@ call JSearch: `conftest.py` forces mock mode and fails on any real request.
 Sign up with a username and password; no email yet. The code lives in
 `backend/app/auth/`, apart from the features:
 
-- **Passwords** are hashed with scrypt from the standard library, with a random salt
-  per password; the cost settings are stored with each hash so they can be raised later.
+- **Passwords** are hashed with Argon2id (`argon2-cffi`), with a random salt per
+  password. Accounts made before that have scrypt hashes; they still sign in, and the
+  hash is replaced with an Argon2 one at that sign-in (likewise when the library's
+  recommended settings get stronger).
 - **Sessions** are server-side. Signing in creates a random token, sent to the browser
   as an HttpOnly, SameSite=Lax `session` cookie for 30 days; the database keeps only its
   SHA-256, so signing out (or deleting the row) ends it for good. Set

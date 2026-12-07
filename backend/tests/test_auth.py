@@ -1,5 +1,7 @@
 """Accounts: sign up, sign in, sign out, sessions, and the old users table."""
 
+import base64
+import hashlib
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -57,6 +59,7 @@ def test_register_rejects_a_bad_username(client, username):
     assert res.json()["detail"]["code"] == "invalid_username"
 
 
+
 @pytest.mark.parametrize("password", ["short", "x" * 129])
 def test_register_rejects_a_bad_password(client, password):
     res = register(client, password=password)
@@ -68,7 +71,7 @@ def test_passwords_are_stored_hashed(client, session):
     register(client)
     user = session.scalar(select(User))
     assert PASSWORD not in user.password_hash
-    assert user.password_hash.startswith("scrypt$")
+    assert user.password_hash.startswith("$argon2id$")
     assert user.email is None
 
 
@@ -78,6 +81,28 @@ def test_password_hashes_are_salted_and_verify():
     assert verify_password(PASSWORD, first)
     assert not verify_password("wrong password", first)
     assert not verify_password(PASSWORD, "not-a-hash")
+
+
+def _scrypt_hash(password: str) -> str:
+    """A hash in the format accounts had before Argon2."""
+    salt = b"0123456789abcdef"
+    key = hashlib.scrypt(password.encode(), salt=salt, n=2**14, r=8, p=1, maxmem=64 * 1024 * 1024, dklen=32)
+    return f"scrypt${2**14}$8$1${base64.b64encode(salt).decode()}${base64.b64encode(key).decode()}"
+
+
+def test_an_old_scrypt_account_signs_in_and_moves_to_argon2(client, session):
+    session.add(User(username="alice", password_hash=_scrypt_hash(PASSWORD)))
+    session.commit()
+
+    assert login(client, password="wrong password").status_code == 401
+    assert session.scalar(select(User.password_hash)).startswith("scrypt$")  # untouched by a failed try
+
+    assert login(client).status_code == 200
+    session.expire_all()
+    upgraded = session.scalar(select(User.password_hash))
+    assert upgraded.startswith("$argon2id$")
+    assert verify_password(PASSWORD, upgraded)
+    assert login(client).status_code == 200
 
 
 # --- Sign in and out ---

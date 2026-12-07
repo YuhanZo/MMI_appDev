@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.auth.deps import current_user
 from app.auth.models import User
-from app.auth.passwords import DUMMY_HASH, hash_password, verify_password
+from app.auth.passwords import DUMMY_HASH, hash_password, needs_rehash, verify_password
 from app.auth.sessions import COOKIE_NAME, SESSION_LIFETIME, end_session, start_session
 from app.config import settings
 from app.db import get_db
@@ -71,6 +71,8 @@ def login(creds: AuthCredentials, response: Response, db: Session = Depends(get_
     password_ok = verify_password(creds.password, user.password_hash if user else DUMMY_HASH)
     if user is None or not password_ok:
         raise _bad(401, "Incorrect username or password.", "invalid_credentials")
+    if needs_rehash(user.password_hash):  # saved by the commit in _sign_in
+        user.password_hash = hash_password(creds.password)
     return _sign_in(response, db, user)
 
 
