@@ -23,9 +23,14 @@ export function useAuth(): AuthState {
   return auth
 }
 
-/** Up to two letters for an avatar: "alice" -> "AL", "bob_lee" -> "BL". */
-export function initialsOf(username: string): string {
-  const parts = username.split(/[_-]+/).filter(Boolean)
-  const letters = parts.length > 1 ? parts[0][0] + parts[1][0] : username.slice(0, 2)
+/** The account's name from sign-up, or its username when it has none. */
+export function displayName(user: AuthUser): string {
+  return user.name?.trim() || user.username
+}
+
+/** Up to two letters for an avatar: "alice" -> "AL", "bob_lee" -> "BL", "Alice Smith" -> "AS". */
+export function initialsOf(name: string): string {
+  const parts = name.trim().split(/[\s_-]+/).filter(Boolean)
+  const letters = parts.length > 1 ? parts[0][0] + parts[1][0] : name.trim().slice(0, 2)
   return letters.toUpperCase()
 }

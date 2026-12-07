@@ -19,6 +19,7 @@ export default function AuthDialog({
   const [mode, setMode] = useState<Mode>(initialMode)
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
+  const [name, setName] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const titleId = useId()
@@ -46,7 +47,8 @@ export default function AuthDialog({
     setBusy(true)
     setError(null)
     try {
-      await (signingUp ? signUp : signIn)({ username, password })
+      if (signingUp) await signUp({ username, password, ...(name.trim() && { name: name.trim() }) })
+      else await signIn({ username, password })
       onClose(true)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Something went wrong. Try again.')
@@ -83,6 +85,13 @@ export default function AuthDialog({
             />
           </label>
           {signingUp && <p className="auth-hint">At least {MIN_PASSWORD} characters.</p>}
+          {signingUp && (
+            <label className="auth-field">
+              Your name (optional)
+              <input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" maxLength={100} />
+            </label>
+          )}
+          {signingUp && <p className="auth-hint">Shown in your account menu and on your Profile, not in the Community.</p>}
           {error && (
             <p className="error" role="alert">
               {error}

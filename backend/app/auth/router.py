@@ -40,7 +40,11 @@ def _sign_in(response: Response, db: Session, user: User) -> AuthUser:
         secure=settings.session_cookie_secure,
         path="/",
     )
-    return AuthUser(id=user.id, username=user.username)
+    return _account(user)
+
+
+def _account(user: User) -> AuthUser:
+    return AuthUser(id=user.id, username=user.username, name=user.name)
 
 
 @router.post("/register", response_model=AuthUser, status_code=201)
@@ -54,7 +58,8 @@ def register(creds: AuthCredentials, response: Response, db: Session = Depends(g
     if db.scalar(select(User.id).where(User.username == username)) is not None:
         raise _bad(409, "That username is taken.", "username_taken")
 
-    user = User(username=username, password_hash=hash_password(creds.password))
+    name = (creds.name or "").strip() or None
+    user = User(username=username, password_hash=hash_password(creds.password), name=name)
     db.add(user)
     try:
         db.commit()
@@ -94,4 +99,4 @@ def logout(request: Request, response: Response, db: Session = Depends(get_db)) 
 @router.get("/me", response_model=AuthUser)
 def me(user: User = Depends(current_user)) -> AuthUser:
     """The signed-in user; 401 `not_signed_in` if nobody is."""
-    return AuthUser(id=user.id, username=user.username)
+    return _account(user)

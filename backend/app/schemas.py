@@ -481,15 +481,17 @@ class CodingSession(BaseModel):
 class AuthCredentials(BaseModel):
     """Sign-up and sign-in. The rules (username 3-30 of a-z 0-9 _ -, password 8-128
     characters) are checked by the auth router so it can say which one failed; the
-    limits here only bound the input."""
+    limits here only bound the input. `name` is optional, and only used at sign-up."""
 
     username: str = Field(max_length=100)
     password: str = Field(max_length=200)
+    name: str | None = Field(default=None, max_length=100)
 
 
 class AuthUser(BaseModel):
     id: int
     username: str
+    name: str | None = None  # null when none was given at sign-up
 
 
 # --- Community (see ref/prototype-data-format-v0.1.md, section 17) ---

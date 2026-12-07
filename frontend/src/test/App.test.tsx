@@ -377,6 +377,19 @@ describe('App', () => {
     expect(await within(screen.getByRole('menu')).findByText('Not signed in')).toBeInTheDocument()
   })
 
+  it('shows the name given at sign-up, with the username under it', async () => {
+    mockApi({ '/api/auth/me': { id: 1, username: 'alice', name: 'Alice Smith' } })
+    const user = userEvent.setup()
+    render(<App />)
+
+    const button = screen.getByRole('button', { name: 'Account menu' })
+    expect(await within(button).findByText('AS')).toBeInTheDocument()
+    await user.click(button)
+    const menu = screen.getByRole('menu')
+    expect(within(menu).getByText('Alice Smith')).toBeInTheDocument()
+    expect(within(menu).getByText('@alice')).toBeInTheDocument()
+  })
+
   it('opens the Benchmark from the sidebar, below the interviews and the community', async () => {
     mockApi()
     const user = userEvent.setup()

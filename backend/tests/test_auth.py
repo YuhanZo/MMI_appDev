@@ -82,6 +82,22 @@ def test_register_rejects_a_bad_password(client, password):
     assert res.json()["detail"]["code"] == "invalid_password"
 
 
+def test_a_name_given_at_sign_up_is_kept(client):
+    res = client.post("/api/auth/register", json={"username": "alice", "password": PASSWORD, "name": "  Alice Smith "})
+    assert res.status_code == 201
+    assert res.json()["name"] == "Alice Smith"
+    assert client.get("/api/auth/me").json()["name"] == "Alice Smith"
+    client.post("/api/auth/logout")
+    assert login(client).json()["name"] == "Alice Smith"
+
+
+@pytest.mark.parametrize("name", [None, "", "   "])
+def test_the_name_is_optional(client, name):
+    res = client.post("/api/auth/register", json={"username": "alice", "password": PASSWORD, "name": name})
+    assert res.status_code == 201
+    assert res.json()["name"] is None
+
+
 def test_passwords_are_stored_hashed(client, session):
     register(client)
     user = session.scalar(select(User))
@@ -303,5 +319,21 @@ def test_a_current_database_is_left_alone(tmp_path):
         _start_app(engine)
         with engine.connect() as conn:
             assert conn.execute(text("SELECT username FROM users")).scalar() == "bob"
+    finally:
+        engine.dispose()
+
+
+def test_accounts_from_before_names_get_the_column_and_keep_their_rows(tmp_path):
+    engine = create_engine(f"sqlite:///{tmp_path / 'accounts.db'}")
+    try:
+        with engine.begin() as conn:  # the users table as it was before sign-up asked for a name
+            conn.execute(text(
+                "CREATE TABLE users (id INTEGER PRIMARY KEY, username VARCHAR(30) UNIQUE, "
+                "password_hash VARCHAR(255), email VARCHAR(255), created_at DATETIME)"
+            ))
+            conn.execute(text("INSERT INTO users (username, password_hash, created_at) VALUES ('bob', 'x', CURRENT_TIMESTAMP)"))
+        _start_app(engine)
+        with engine.connect() as conn:
+            assert conn.execute(text("SELECT username, name FROM users")).one() == ("bob", None)
     finally:
         engine.dispose()

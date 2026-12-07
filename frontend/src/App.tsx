@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import './App.css'
 import * as api from './api'
 import AuthProvider from './features/auth/AuthProvider'
-import { initialsOf, useAuth } from './features/auth/authContext'
+import { displayName, initialsOf, useAuth } from './features/auth/authContext'
 import BenchmarkView from './features/benchmark/BenchmarkView'
 import CommunityView from './features/community/CommunityView'
 import InterviewWorkspace, {
@@ -110,14 +110,17 @@ function ProfileMenu({
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
       >
-        <span className="avatar">{user ? initialsOf(user.username) : <Icon name="person" size={20} />}</span>
+        <span className="avatar">{user ? initialsOf(displayName(user)) : <Icon name="person" size={20} />}</span>
       </button>
 
       {open && (
         <div className="profile-menu" role="menu">
           <div className="profile-menu-header">
-            <span className="avatar">{user ? initialsOf(user.username) : <Icon name="person" size={20} />}</span>
-            <span className="profile-menu-name">{user ? user.username : 'Not signed in'}</span>
+            <span className="avatar">{user ? initialsOf(displayName(user)) : <Icon name="person" size={20} />}</span>
+            <span className="profile-menu-who">
+              <span className="profile-menu-name">{user ? displayName(user) : 'Not signed in'}</span>
+              {user?.name && <span className="profile-menu-username">@{user.username}</span>}
+            </span>
           </div>
           {!user && (
             <button

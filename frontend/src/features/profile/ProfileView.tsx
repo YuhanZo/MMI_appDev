@@ -1,7 +1,7 @@
 import { useState, type KeyboardEvent } from 'react'
 import * as api from '../../api'
 import { Icon } from '../../icons'
-import { useAuth } from '../auth/authContext'
+import { displayName, useAuth } from '../auth/authContext'
 import EditableCard from './EditableCard'
 import IdentityCard from './IdentityCard'
 import type { SectionId } from './profileCompleteness'
@@ -39,7 +39,7 @@ export default function ProfileView({ onBack }: { onBack?: () => void } = {}) {
   const { user } = useAuth()
   const { profile: savedProfile, saveProfile } = useProfile()
   // A new account starts from a blank profile with its username as the name.
-  const [profile, setProfile] = useState(() => savedProfile ?? emptyProfile(user?.username ?? ''))
+  const [profile, setProfile] = useState(() => savedProfile ?? emptyProfile(user ? displayName(user) : ''))
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState('')
   const [draft, setDraft] = useState<CareerProfile>(() => cloneProfile(profile))

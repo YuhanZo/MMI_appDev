@@ -12,7 +12,7 @@ import {
   streaks,
   yearWeeks,
 } from './practiceActivity'
-import { useAuth } from '../auth/authContext'
+import { displayName, useAuth } from '../auth/authContext'
 import { useProfile } from './profileContext'
 import { emptyProfile } from './profileStorage'
 
@@ -70,7 +70,7 @@ function ActivityCalendar({ year, days, today }: { year: number; days: Map<strin
  */
 export default function ProfileOverview({ onEdit }: { onEdit: () => void }) {
   const { user } = useAuth()
-  const profile = useProfile().profile ?? emptyProfile(user?.username ?? '')
+  const profile = useProfile().profile ?? emptyProfile(user ? displayName(user) : '')
   const [today] = useState(() => new Date()) // fixed while the page is open
   const [history, setHistory] = useState<InterviewHistoryItem[] | null>(null)
   const [error, setError] = useState(false)

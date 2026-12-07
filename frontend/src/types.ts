@@ -303,11 +303,13 @@ export interface CodingSession {
 export interface AuthCredentials {
   username: string
   password: string
+  name?: string // optional, sign-up only
 }
 
 export interface AuthUser {
   id: number
   username: string
+  name?: string | null // null when none was given at sign-up
 }
 
 // --- Profile and saved jobs (see ref/prototype-data-format-v0.1.md, section 16) ---

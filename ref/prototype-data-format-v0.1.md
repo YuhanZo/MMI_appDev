@@ -654,17 +654,20 @@ is 1 once scored, `completed` once ended, and `scores` holds the `overall` score
 `POST /api/auth/register` and `POST /api/auth/login` take `AuthCredentials`:
 
 ```json
-{ "username": "alice", "password": "correct horse" }
+{ "username": "alice", "password": "correct horse", "name": "Alice Smith" }
 ```
 
 and return `AuthUser`, as does `GET /api/auth/me`:
 
 ```json
-{ "id": 1, "username": "alice" }
+{ "id": 1, "username": "alice", "name": "Alice Smith" }
 ```
 
 - `username`: 3-30 characters of `a-z`, `0-9`, `_`, `-`; case-insensitive (stored and
   returned lowercase; surrounding spaces ignored). `password`: 8-128 characters.
+- `name`: optional, sign-up only (login ignores it), up to 100 characters, trimmed.
+  `AuthUser.name` is `null` when none was given. It is shown in the account menu and
+  starts the Profile's name; the community never shows it.
 - Signing up or in sets an HttpOnly `session` cookie (30 days); the browser sends it
   back on its own, so requests need no token. `POST /api/auth/logout` ends that session
   (`204`, also when already signed out).

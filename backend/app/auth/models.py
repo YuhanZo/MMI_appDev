@@ -16,6 +16,9 @@ class User(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     username: Mapped[str] = mapped_column(String(30), unique=True, index=True)  # stored lowercase
     password_hash: Mapped[str] = mapped_column(String(255))
+    # Optional at sign-up. Shown in the account menu and the starting name on the Profile;
+    # never shown in the community, where authors appear by their Profile label.
+    name: Mapped[str | None] = mapped_column(String(100), nullable=True)
     # Not asked for at sign-up yet; kept for email sign-up and password reset later.
     email: Mapped[str | None] = mapped_column(String(255), unique=True, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)

@@ -592,7 +592,8 @@ call JSearch: `conftest.py` forces mock mode and fails on any real request.
 
 ## Accounts
 
-Sign up with a username and password; no email yet. The code lives in
+Sign up with a username and password, and optionally your name (shown in the account
+menu and as the Profile's starting name, never in the community); no email yet. The code lives in
 `backend/app/auth/`, apart from the features:
 
 - **Passwords** are hashed with Argon2id (`argon2-cffi`), with a random salt per

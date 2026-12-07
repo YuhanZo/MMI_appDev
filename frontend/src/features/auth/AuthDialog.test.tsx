@@ -6,7 +6,7 @@ import AuthProvider from './AuthProvider'
 
 /** fetch for the auth endpoints: `/me` says signed out; `replies` answers the others. */
 function mockAuthApi(replies: Record<string, { status: number; body: unknown }>) {
-  const fetchMock = vi.fn(async (url: string) => {
+  const fetchMock = vi.fn(async (url: string, _init?: RequestInit) => {
     const reply = url === '/api/auth/me' ? { status: 401, body: { detail: { code: 'not_signed_in' } } } : replies[url]
     if (!reply) throw new Error(`unmocked route: ${url}`)
     return {
@@ -78,6 +78,24 @@ describe('AuthDialog', () => {
 
     expect(screen.getByRole('alert')).toHaveTextContent('Passwords are at least 8 characters.')
     expect(fetchMock).not.toHaveBeenCalledWith('/api/auth/register', expect.anything())
+  })
+
+  it('sends the optional name when creating an account', async () => {
+    const fetchMock = mockAuthApi({
+      '/api/auth/register': { status: 201, body: { id: 1, username: 'alice', name: 'Alice Smith' } },
+    })
+    const user = userEvent.setup()
+    const onClose = renderDialog()
+
+    await user.click(screen.getByRole('button', { name: 'Create an account' }))
+    await user.type(screen.getByLabelText('Username'), 'alice')
+    await user.type(screen.getByLabelText('Password'), 'correct horse')
+    await user.type(screen.getByLabelText('Your name (optional)'), ' Alice Smith ')
+    await user.click(screen.getByRole('button', { name: 'Create account' }))
+
+    await vi.waitFor(() => expect(onClose).toHaveBeenCalledWith(true))
+    const [, init] = fetchMock.mock.calls.find(([url]) => url === '/api/auth/register')!
+    expect(JSON.parse(String(init?.body))).toEqual({ username: 'alice', password: 'correct horse', name: 'Alice Smith' })
   })
 
   it('shows a taken username', async () => {
