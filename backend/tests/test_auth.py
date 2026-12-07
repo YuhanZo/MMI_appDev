@@ -14,6 +14,7 @@ from app.auth.legacy import LegacyTableError
 from app.auth.models import AuthSession, User
 from app.auth.passwords import hash_password, verify_password
 from app.auth.sessions import COOKIE_NAME
+from app.config import Settings, settings
 from app.main import app
 
 PASSWORD = "correct horse"
@@ -58,6 +59,20 @@ def test_register_rejects_a_bad_username(client, username):
     assert res.status_code == 422
     assert res.json()["detail"]["code"] == "invalid_username"
 
+
+
+def test_the_cookie_can_be_sent_across_sites(client, monkeypatch):
+    """Frontend and API on different sites need SameSite=None, which needs Secure."""
+    monkeypatch.setattr(settings, "session_cookie_samesite", "none")
+    monkeypatch.setattr(settings, "session_cookie_secure", True)
+    cookie = register(client).headers["set-cookie"].lower()
+    assert "samesite=none" in cookie and "secure" in cookie
+
+
+def test_samesite_none_without_secure_is_refused_at_startup():
+    with pytest.raises(ValueError, match="SESSION_COOKIE_SECURE=true"):
+        Settings(session_cookie_samesite="none", session_cookie_secure=False)
+    assert Settings(session_cookie_samesite="none", session_cookie_secure=True).session_cookie_samesite == "none"
 
 
 @pytest.mark.parametrize("password", ["short", "x" * 129])

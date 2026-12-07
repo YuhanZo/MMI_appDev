@@ -36,7 +36,7 @@ def _sign_in(response: Response, db: Session, user: User) -> AuthUser:
         start_session(db, user),
         max_age=int(SESSION_LIFETIME.total_seconds()),
         httponly=True,  # page scripts can't read it
-        samesite="lax",
+        samesite=settings.session_cookie_samesite,
         secure=settings.session_cookie_secure,
         path="/",
     )
@@ -82,7 +82,13 @@ def logout(request: Request, response: Response, db: Session = Depends(get_db)) 
     token = request.cookies.get(COOKIE_NAME)
     if token:
         end_session(db, token)
-    response.delete_cookie(COOKIE_NAME, path="/", httponly=True, samesite="lax", secure=settings.session_cookie_secure)
+    response.delete_cookie(
+        COOKIE_NAME,
+        path="/",
+        httponly=True,
+        samesite=settings.session_cookie_samesite,
+        secure=settings.session_cookie_secure,
+    )
 
 
 @router.get("/me", response_model=AuthUser)

@@ -20,6 +20,10 @@ class Settings(BaseSettings):
     # Send the sign-in cookie over HTTPS only. Leave off for local http://localhost;
     # turn on wherever the app is served over HTTPS.
     session_cookie_secure: bool = False
+    # Lax suits a frontend and API on the same site (as in development). If they are
+    # served from different sites (e.g. app.vercel.app and api.onrender.com), the
+    # browser only sends the cookie with "none", which needs SESSION_COOKIE_SECURE=true.
+    session_cookie_samesite: Literal["lax", "strict", "none"] = "lax"
 
     # Usernames that moderate the community (review reports, hide, pin), comma-separated.
     community_moderators: str = ""
@@ -58,6 +62,8 @@ class Settings(BaseSettings):
             raise ValueError("JOB_API_MODE=jsearch needs JSEARCH_API_KEY in backend/.env")
         if self.baseline_mode == "live" and not self.baseline_api_key:
             raise ValueError("BASELINE_MODE=live needs BASELINE_API_KEY in backend/.env")
+        if self.session_cookie_samesite == "none" and not self.session_cookie_secure:
+            raise ValueError("SESSION_COOKIE_SAMESITE=none needs SESSION_COOKIE_SECURE=true (browsers reject it otherwise)")
         return self
 
     @property

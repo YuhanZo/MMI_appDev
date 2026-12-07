@@ -602,7 +602,9 @@ Sign up with a username and password; no email yet. The code lives in
 - **Sessions** are server-side. Signing in creates a random token, sent to the browser
   as an HttpOnly, SameSite=Lax `session` cookie for 30 days; the database keeps only its
   SHA-256, so signing out (or deleting the row) ends it for good. Set
-  `SESSION_COOKIE_SECURE=true` wherever the app is served over HTTPS.
+  `SESSION_COOKIE_SECURE=true` wherever the app is served over HTTPS. If the frontend
+  and API are deployed on different sites, also set `SESSION_COOKIE_SAMESITE=none`
+  (the backend refuses to start with `none` but not secure).
 - **Using it in a feature**: add `user: User = Depends(current_user)` (401 when signed
   out) or `Depends(optional_user)` (None when signed out) to an endpoint, importing
   from `app.auth.deps`. Nothing else in the package is meant to be imported elsewhere.
