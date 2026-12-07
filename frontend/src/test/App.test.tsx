@@ -506,7 +506,7 @@ describe('App', () => {
     await user.click(screen.getByRole('button', { name: /Practice interview/ }))
     expect(await screen.findByText('Example Company · Software Engineer Intern')).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'Back to Software Engineer Intern' }))
+    await user.click(screen.getByRole('button', { name: 'Back to Job Search' }))
     expect(screen.getByRole('article', { name: 'Software Engineer Intern' })).toBeVisible()
     expect(screen.getByText('Overall fit summary.')).toBeInTheDocument() // still there
   })

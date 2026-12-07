@@ -405,7 +405,7 @@ function Workspace() {
             resetRequest={interviewReset.behavioral}
             back={
               interviewJob?.mode === 'behavioral'
-                ? { label: `Back to ${interviewJob.title}`, onClick: () => setView('jobs') }
+                ? { label: 'Back to Job Search', onClick: () => setView('jobs') }
                 : null
             }
             onTryOtherMode={(m, company, position) => launchInterview(m, company, position, interviewJob?.title ?? null)}
@@ -418,7 +418,7 @@ function Workspace() {
             resetRequest={interviewReset.technical}
             back={
               interviewJob?.mode === 'technical'
-                ? { label: `Back to ${interviewJob.title}`, onClick: () => setView('jobs') }
+                ? { label: 'Back to Job Search', onClick: () => setView('jobs') }
                 : null
             }
             onTryOtherMode={(m, company, position) => launchInterview(m, company, position, interviewJob?.title ?? null)}
