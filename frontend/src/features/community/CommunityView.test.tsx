@@ -162,6 +162,17 @@ describe('CommunityView', () => {
     })
   })
 
+  it('asks for the role, not the company, in an interview experience', async () => {
+    mockApi()
+    const user = userEvent.setup()
+    render(<CommunityView />, { wrapper: account() })
+    await user.click(await screen.findByRole('button', { name: 'New topic' }))
+
+    const placeholder = screen.getByLabelText('Your post').getAttribute('placeholder') ?? ''
+    expect(placeholder).toMatch(/^The role in the first line/)
+    expect(placeholder).not.toMatch(/company/i)
+  })
+
   it('posts in the section that is open, with just a text box', async () => {
     const fetchMock = mockApi()
     const user = userEvent.setup()

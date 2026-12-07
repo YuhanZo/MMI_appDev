@@ -5,7 +5,8 @@ export const SECTIONS: { id: PostSection; label: string; one: string; prompt: st
     id: 'interview',
     label: 'Interview Experiences',
     one: 'Interview Experiences',
-    prompt: 'Company and role in the first line, then how the process went. Describe what was covered in general terms; no exact questions.',
+    // The role, not the company: the community shares how interviews go, not one company's questions.
+    prompt: 'The role in the first line (e.g. "Software Engineer Intern: OA and two rounds"), then how the process went. Describe what was covered in general terms; no exact questions.',
   },
   { id: 'question', label: 'Questions', one: 'Questions', prompt: 'Your question in the first line, then any details.' },
   { id: 'experience', label: 'Experience', one: 'Experience', prompt: 'A title in the first line, then what you want to share.' },
