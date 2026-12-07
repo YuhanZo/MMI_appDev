@@ -421,3 +421,80 @@
   margin-right: auto;
   color: var(--aivana-color-text-secondary);
 }
+
+.community-notice {
+  margin: var(--aivana-space-2) 0;
+  padding: var(--aivana-space-2) var(--aivana-space-3);
+  border-radius: var(--aivana-radius-sm);
+  background: var(--aivana-status-info-bg);
+  color: var(--aivana-status-info-text);
+}
+
+/* Reporting */
+.report-reasons {
+  display: flex;
+  flex-direction: column;
+  gap: var(--aivana-space-2);
+  margin: 0 0 var(--aivana-space-4);
+  padding: 0;
+  border: 0;
+}
+
+.report-reasons label {
+  display: flex;
+  align-items: center;
+  gap: var(--aivana-space-2);
+}
+
+.community-reports {
+  margin-left: auto;
+}
+
+/* The moderators' queue */
+.report-queue {
+  display: flex;
+  flex-direction: column;
+  margin: var(--aivana-space-4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.report-queue li {
+  display: flex;
+  flex-direction: column;
+  gap: var(--aivana-space-2);
+  padding: var(--aivana-space-4) 0;
+  border-top: 1px solid var(--aivana-color-border-hairline);
+}
+
+.report-queue-head,
+.report-reasons-line,
+.report-note {
+  margin: 0;
+  color: var(--aivana-color-text-secondary);
+  font-size: 14px;
+}
+
+.report-queue-head strong {
+  color: var(--aivana-color-text-primary);
+}
+
+.report-hidden {
+  margin-left: var(--aivana-space-2);
+  padding: 1px 8px;
+  border-radius: var(--aivana-radius-pill);
+  background: var(--aivana-status-danger-bg);
+  color: var(--aivana-status-danger-text);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.report-text {
+  padding: var(--aivana-space-2) var(--aivana-space-3);
+  border-left: 3px solid var(--aivana-color-border-control);
+  background: var(--aivana-color-surface-row);
+}
+
+.report-note {
+  font-style: italic;
+}

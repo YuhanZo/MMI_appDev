@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 from app.auth.deps import current_user, optional_user
 from app.auth.models import User
 from app.community.identity import ANONYMOUS, author_label
+from app.community.moderation import is_moderator
 from app.community.models import CommunityComment, CommunityPost, CommunityVote
 from app.db import get_db
 from app.schemas import (
@@ -56,8 +57,8 @@ def _title_and_rest(body: str) -> tuple[str, str]:
 
 @router.get("/me", response_model=CommunityIdentity)
 def my_identity(user: User = Depends(current_user), db: Session = Depends(get_db)) -> CommunityIdentity:
-    """How the signed-in user will appear on a post written now."""
-    return CommunityIdentity(label=author_label(db, user))
+    """How the signed-in user will appear on a post written now, and whether they moderate."""
+    return CommunityIdentity(label=author_label(db, user), moderator=is_moderator(user))
 
 
 def _participants(db: Session, posts: list[CommunityPost]) -> dict[int, list[str]]:

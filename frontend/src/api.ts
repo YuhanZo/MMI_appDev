@@ -4,6 +4,10 @@ import type {
   CareerProfileData,
   Comment,
   CommunityIdentity,
+  ModerationAction,
+  ReportedItem,
+  ReportResult,
+  ReportWrite,
   Post,
   PostPage,
   PostSection,
@@ -124,6 +128,9 @@ export const listComments = (postId: number) => request<Comment[]>(`/api/communi
 export const addComment = (postId: number, body: string) =>
   post<Comment>(`/api/community/posts/${postId}/comments`, { body })
 export const deleteComment = (id: number) => request<void>(`/api/community/comments/${id}`, { method: 'DELETE' })
+export const reportContent = (report: ReportWrite) => post<ReportResult>('/api/community/reports', report)
+export const openReports = () => request<ReportedItem[]>('/api/community/reports')
+export const moderate = (action: ModerationAction) => post<void>('/api/community/moderate', action)
 
 export const searchJobs = (req: JobSearchRequest) => post<Job[]>('/api/jobs/search', req)
 

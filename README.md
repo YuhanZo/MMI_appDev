@@ -163,6 +163,8 @@ the audio to Google for recognition; nothing goes through our backend.
 │   │   ├── community/         posts in three sections (see Community)
 │   │   │   ├── models.py      community_posts, community_comments, community_votes
 │   │   │   ├── identity.py    how authors are shown: a label from their Profile, never the username
+│   │   │   ├── moderation.py  moderators (COMMUNITY_MODERATORS): the report queue, hide, restore, pin
+│   │   │   ├── reports.py     /api/community/reports: flagging posts and replies
 │   │   │   ├── router.py      /api/community/...
 │   │   │   └── samples.py     sample posts for a demo: python -m app.community.samples [--remove]
 │   │   ├── auth/              accounts, kept apart from the features (see Accounts)
@@ -214,7 +216,9 @@ the audio to Google for recognition; nothing goes through our backend.
 │       ├── test_practice_accounts.py
 │       ├── test_coding.py
 │       ├── test_community_forum.py
+│       ├── test_community_moderation.py
 │       ├── test_community_posts.py
+│       ├── test_community_reports.py
 │       ├── test_community_samples.py
 │       ├── test_community_talk.py
 │       └── test_interview.py
@@ -283,7 +287,7 @@ drift apart.
 | GET | `/api/interview/stats?mode=behavioral\|technical&since=<ISO time>` | signed in; `InterviewStats {mode, completed, total}`: interviews of that mode with all five questions answered since `since`, and ever (the setup page sends the start of the user's week, Monday 00:00 local time) |
 | GET | `/api/interview/history?since=<ISO time>` | signed in; `InterviewHistoryItem[]` `{started_at, mode, answered, completed, scores}`: every practice interview started since `since` (behavioral, technical and coding), oldest first (the profile overview's activity chart, streaks and scores) |
 | GET | `/api/community/posts?section=&q=&sort=latest\|new\|top&offset=&limit=` | `PostPage {items, total}` of `PostSummary` (author label, views, participants, last activity): latest activity with pinned first (default), newest, or most voted; open to everyone |
-| GET | `/api/community/me` | signed in; `{label}`: how you'd appear on a post written now (from your Profile) |
+| GET | `/api/community/me` | signed in; `{label, moderator}`: how you'd appear on a post written now (from your Profile), and whether you moderate |
 | POST | `/api/community/posts` | signed in; `{section, body, anonymous?}` → `201 Post`; the first line is the title, the author is shown by their Profile (or as Anonymous) |
 | GET | `/api/community/posts/{id}` | `Post`: the full text; counts a view; `404 not_found` if unknown or removed |
 | PUT / DELETE | `/api/community/posts/{id}` | the author only (`403 not_yours`): `{body}` replaces the text / `204` deletes it (with its replies and votes) |
@@ -291,6 +295,9 @@ drift apart.
 | GET | `/api/community/posts/{id}/comments` | `Comment[]` `{id, author, body, mine, created_at}`, oldest first; open to everyone |
 | POST | `/api/community/posts/{id}/comments` | signed in; `{body}` (1-2,000 characters) → `201 Comment` |
 | DELETE | `/api/community/comments/{id}` | the comment's author only → `204` |
+| GET | `/api/community/reports` | moderators only (`403 not_moderator`): `ReportedItem[]`, posts and replies with open reports, most reporters first |
+| POST | `/api/community/moderate` | moderators only: `{kind: post\|reply, id, action: hide\|dismiss\|pin\|unpin}` → `204` |
+| POST | `/api/community/reports` | signed in; `{post_id \| comment_id, reason, note}` → `201 {hidden}`; once per person, not your own; three reporters hide it pending a moderator |
 | GET / PUT | `/api/profile` | the signed-in account's `CareerProfile` (`null` until first saved) / replace it; `401` signed out |
 | GET | `/api/saved-jobs` | the account's `SavedJob[]` `{job, saved_at}`, newest first |
 | POST | `/api/saved-jobs` | `Job` → `201 SavedJob` (`200` if already saved; `409 too_many_saved` past 500) |
@@ -635,6 +642,14 @@ with three sections. The code lives in `backend/app/community/`.
   under an NDA.
 - **Who can do what**: anyone can read; posting needs an account; only the author edits
   or deletes a post. Removed posts are hidden from everyone.
+- **Reports**: signed-in members report a post or reply (Report, then a reason: exact
+  questions or confidential info, spam, harassment, something else), once each and not
+  their own. Reports from three different people hide it until a moderator looks.
+- **Moderators** are the usernames in `COMMUNITY_MODERATORS` (backend/.env, comma-separated):
+  sign up in the app, add your username there, and restart the backend.
+  They get a Reports button: each reported post or reply with its reasons and notes, to
+  Hide, or Dismiss (Restore, if reports had hidden it). On a topic they can also Pin or
+  Unpin it and Hide it or any reply. Pinned posts come first in every section's Latest.
 - **The list** shows one section at a time, sorts by Latest (latest activity, pinned
   posts first), New or Top (most helpful), searches the text, and pages 20 at a time.
 - **Comments and votes**: signed-in members comment and mark posts helpful (once each,
@@ -645,8 +660,7 @@ with three sections. The code lives in `backend/app/community/`.
   one text box that says where it posts and as whom, with a "Post anonymously" box. A topic shows the post with
   Helpful, a summary bar, then the replies and a reply box; its author can edit or
   delete it. Signed out, New topic, Helpful and Reply open the sign-in dialog.
-- **Views** count each time a topic is opened (no per-person tracking). **Pinned** posts
-  come first in Latest, in every section (nothing in the app pins one yet).
+- **Views** count each time a topic is opened (no per-person tracking).
 - **Sample posts**, so a demo or a fresh database isn't empty: a pinned "About the
   Community" post with the rules (the process not the questions, no NDA content, no
   names), and ten posts (six interview reports, two questions, two experience posts)

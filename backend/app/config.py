@@ -21,6 +21,9 @@ class Settings(BaseSettings):
     # turn on wherever the app is served over HTTPS.
     session_cookie_secure: bool = False
 
+    # Usernames that moderate the community (review reports, hide, pin), comma-separated.
+    community_moderators: str = ""
+
     # mock: canned responses from mock_data.py, no key needed (default).
     # live: real Aivana MMI calls, which need a key and base URL.
     aivana_mode: Literal["mock", "live"] = "mock"
@@ -56,6 +59,10 @@ class Settings(BaseSettings):
         if self.baseline_mode == "live" and not self.baseline_api_key:
             raise ValueError("BASELINE_MODE=live needs BASELINE_API_KEY in backend/.env")
         return self
+
+    @property
+    def moderator_names(self) -> set[str]:
+        return {n.strip().lower() for n in self.community_moderators.split(",") if n.strip()}
 
     @property
     def cors_origin_list(self) -> list[str]:

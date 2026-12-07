@@ -33,12 +33,14 @@ export default function PostList({
   version,
   onOpen,
   onNew,
+  onReports,
 }: {
   filters: api.PostFilters
   onFilters: (next: api.PostFilters) => void
   version: number // bumped when posts change, to load the list again
   onOpen: (id: number) => void
   onNew: () => void
+  onReports?: () => void // moderators only: the reports queue
 }) {
   // Loaded pages, for the filters they were loaded with; anything else is still loading.
   const key = JSON.stringify({ filters, version })
@@ -122,7 +124,12 @@ export default function PostList({
             placeholder="Search topics"
           />
         </form>
-        <button type="button" className="btn-filled community-new" onClick={onNew}>
+        {onReports && (
+          <button type="button" className="btn-outline community-reports" onClick={onReports}>
+            Reports
+          </button>
+        )}
+        <button type="button" className={`btn-filled${onReports ? '' : ' community-new'}`} onClick={onNew}>
           <Icon name="edit" size={16} />
           New topic
         </button>

@@ -42,7 +42,7 @@ def test_posts_show_the_profile_not_the_username(client):
     assert post(client)["author"] == "Anonymous"  # no profile yet
 
     set_profile(client, name="Alice Smith", target_role="Data Scientist", university="Ohio State")
-    assert client.get("/api/community/me").json() == {"label": "Data Scientist · Ohio State"}
+    assert client.get("/api/community/me").json() == {"label": "Data Scientist · Ohio State", "moderator": False}
     created = post(client)
     assert created["author"] == "Data Scientist · Ohio State"
     assert "alice" not in str(created) and "Alice Smith" not in str(created)

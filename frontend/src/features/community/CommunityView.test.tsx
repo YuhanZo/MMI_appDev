@@ -39,6 +39,17 @@ const QUESTION: Post = {
 }
 const COMMENT: Comment = { id: 7, author: 'Anonymous', body: 'Thanks, this helps!', mine: false, created_at: '2026-12-02T09:00:00Z' }
 const ME = 'Data Analyst Intern · Purdue University'
+const REPORTED = [
+  {
+    kind: 'post', id: 1, post_id: 1, title: REPORT.title, text: 'Online assessment first...', author: REPORT.author,
+    hidden: false, reporters: 2, reasons: { confidential: 1, spam: 1 }, notes: ['Lists the OA problems.'],
+    last_reported_at: '2026-12-06T09:00:00Z',
+  },
+  {
+    kind: 'reply', id: 7, post_id: 1, title: REPORT.title, text: 'Buy my course!', author: 'Anonymous',
+    hidden: true, reporters: 3, reasons: { spam: 3 }, notes: [], last_reported_at: '2026-12-06T08:00:00Z',
+  },
+]
 
 function summary(post: Post): PostSummary {
   const { body: _body, mine: _mine, updated_at: _updated, ...rest } = post
@@ -48,14 +59,16 @@ function summary(post: Post): PostSummary {
 const json = (body: unknown, status = 200) => new Response(body === null ? null : JSON.stringify(body), { status })
 
 /** A small fake of the community API, keeping posts and replies as the server would. */
-function mockApi({ pinned = false } = {}) {
+function mockApi({ pinned = false, reportHides = false, moderator = false } = {}) {
   const posts = new Map<number, Post>([{ ...REPORT, pinned }, QUESTION].map((p) => [p.id, { ...p }]))
   const comments = new Map<number, Comment[]>([[1, [COMMENT]], [2, []]])
   const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
     const method = init?.method ?? 'GET'
     const body = init?.body ? JSON.parse(String(init.body)) : undefined
     const path = url.split('?')[0]
-    if (path === '/api/community/me') return json({ label: ME })
+    if (path === '/api/community/me') return json({ label: ME, moderator })
+    if (path === '/api/community/reports' && method === 'GET') return json(REPORTED)
+    if (path === '/api/community/moderate') return json(null, 204)
     if (path === '/api/community/posts' && method === 'GET') {
       const params = new URLSearchParams(url.split('?')[1])
       const items = [...posts.values()].filter((p) => p.section === params.get('section')).map(summary)
@@ -95,6 +108,7 @@ function mockApi({ pinned = false } = {}) {
       return json(post)
     }
     if (url.startsWith('/api/community/comments/') && method === 'DELETE') return json(null, 204)
+    if (path === '/api/community/reports' && method === 'POST') return json({ hidden: reportHides }, 201)
     throw new Error(`unmocked route: ${method} ${url}`)
   })
   vi.stubGlobal('fetch', fetchMock)
@@ -269,6 +283,101 @@ describe('CommunityView', () => {
     expect(first).toHaveTextContent('Online assessment first, then two rounds.')
   })
 
+  it("reports someone else's post with a reason", async () => {
+    const fetchMock = mockApi()
+    const user = userEvent.setup()
+    render(<CommunityView />, { wrapper: account() })
+    await user.click(await screen.findByRole('button', { name: 'Example Corp SWE intern: OA and two rounds' }))
+
+    const post = await screen.findByRole('article', { name: 'Example Corp SWE intern: OA and two rounds' })
+    await user.click(within(post).getByRole('button', { name: 'Report' }))
+    const dialog = screen.getByRole('dialog', { name: 'Report this post' })
+    expect(within(dialog).getByRole('button', { name: 'Report' })).toBeDisabled() // a reason first
+    await user.click(within(dialog).getByRole('radio', { name: 'Shares exact interview questions or confidential info' }))
+    await user.type(within(dialog).getByLabelText(/Anything the moderators should know/), 'Lists the exact OA problems.')
+    await user.click(within(dialog).getByRole('button', { name: 'Report' }))
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Thanks for reporting it.')
+    expect(JSON.parse(String(calls(fetchMock, 'POST', '/api/community/reports')[0][1]?.body))).toEqual({
+      post_id: 1,
+      reason: 'confidential',
+      note: 'Lists the exact OA problems.',
+    })
+  })
+
+  it('takes a reply away once reports hide it, and offers no Report on your own post', async () => {
+    mockApi({ reportHides: true })
+    const user = userEvent.setup()
+    render(<CommunityView />, { wrapper: account() })
+    await user.click(await screen.findByRole('button', { name: 'Example Corp SWE intern: OA and two rounds' }))
+
+    const reply = await screen.findByRole('article', { name: 'Reply 1 by Anonymous' })
+    await user.click(within(reply).getByRole('button', { name: 'Report' }))
+    const dialog = screen.getByRole('dialog', { name: 'Report this reply' })
+    await user.click(within(dialog).getByRole('radio', { name: 'Spam or advertising' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Report' }))
+    await waitFor(() => expect(screen.queryByText('Thanks, this helps!')).not.toBeInTheDocument())
+    expect(screen.getByLabelText('Topic summary')).toHaveTextContent('0 replies')
+
+    await user.click(screen.getByRole('button', { name: 'Back to topics' }))
+    await user.click(await screen.findByRole('button', { name: 'Questions' }))
+    await user.click(await screen.findByRole('button', { name: 'Is a two-page resume too long?' }))
+    const mine = await screen.findByRole('article', { name: 'Is a two-page resume too long?' })
+    expect(within(mine).queryByRole('button', { name: 'Report' })).not.toBeInTheDocument()
+  })
+
+  describe('moderators', () => {
+    it('review the reports and hide or restore', async () => {
+      const fetchMock = mockApi({ moderator: true })
+      const user = userEvent.setup()
+      render(<CommunityView />, { wrapper: account() })
+
+      await user.click(await screen.findByRole('button', { name: 'Reports' }))
+      const queue = await screen.findByRole('list', { name: 'Reported posts and replies' })
+      const post = within(queue).getByRole('listitem', { name: `Post: ${REPORT.title}` })
+      expect(post).toHaveTextContent('2 reports')
+      expect(post).toHaveTextContent('Exact questions or confidential info · Spam')
+      expect(post).toHaveTextContent('Lists the OA problems.')
+      const reply = within(queue).getByRole('listitem', { name: `Reply: ${REPORT.title}` })
+      expect(reply).toHaveTextContent('Hidden until you decide')
+
+      await user.click(within(post).getByRole('button', { name: 'Hide' }))
+      await user.click(within(reply).getByRole('button', { name: 'Restore' }))
+      expect(await screen.findByText('Nothing to review.')).toBeInTheDocument()
+      expect(calls(fetchMock, 'POST', '/api/community/moderate').map(([, init]) => JSON.parse(String(init?.body)))).toEqual([
+        { kind: 'post', id: 1, action: 'hide' },
+        { kind: 'reply', id: 7, action: 'dismiss' },
+      ])
+    })
+
+    it('pin a topic and hide a reply from the topic page', async () => {
+      const fetchMock = mockApi({ moderator: true })
+      const user = userEvent.setup()
+      render(<CommunityView />, { wrapper: account() })
+      await screen.findByRole('button', { name: 'Reports' })
+      await user.click(screen.getByRole('button', { name: 'Example Corp SWE intern: OA and two rounds' }))
+
+      await user.click(await screen.findByRole('button', { name: 'Pin' }))
+      expect(await screen.findByRole('button', { name: 'Unpin' })).toBeInTheDocument()
+      const reply = await screen.findByRole('article', { name: 'Reply 1 by Anonymous' })
+      await user.click(within(reply).getByRole('button', { name: 'Hide reply' }))
+      await waitFor(() => expect(screen.queryByText('Thanks, this helps!')).not.toBeInTheDocument())
+      expect(calls(fetchMock, 'POST', '/api/community/moderate')).toHaveLength(2)
+    })
+
+    it('are the only ones who see these controls', async () => {
+      mockApi()
+      const user = userEvent.setup()
+      render(<CommunityView />, { wrapper: account() })
+      await user.click(await screen.findByRole('button', { name: 'Example Corp SWE intern: OA and two rounds' }))
+      await screen.findByRole('article', { name: 'Reply 1 by Anonymous' })
+      for (const name of ['Pin', 'Hide', 'Hide reply']) expect(screen.queryByRole('button', { name })).not.toBeInTheDocument()
+      await user.click(screen.getByRole('button', { name: 'Back to topics' }))
+      await screen.findByRole('table', { name: 'Topics' })
+      expect(screen.queryByRole('button', { name: 'Reports' })).not.toBeInTheDocument()
+    })
+  })
+
   describe('signed out', () => {
     it('reads freely, and asks to sign in to post, mark helpful or reply', async () => {
       const fetchMock = mockApi()
@@ -288,6 +397,11 @@ describe('CommunityView', () => {
       expect(screen.queryByLabelText('Reply')).not.toBeInTheDocument()
       await user.click(screen.getByRole('button', { name: 'Sign in to reply' }))
       expect(requireSignIn).toHaveBeenCalledTimes(3)
+
+      const post = screen.getByRole('article', { name: 'Example Corp SWE intern: OA and two rounds' })
+      await user.click(within(post).getByRole('button', { name: 'Report' }))
+      expect(requireSignIn).toHaveBeenCalledTimes(4)
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     })
   })
 })

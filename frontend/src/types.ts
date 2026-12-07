@@ -374,9 +374,10 @@ export interface PostPage {
   total: number
 }
 
-/** How the signed-in user appears on what they post. */
+/** How the signed-in user appears on what they post, and whether they moderate. */
 export interface CommunityIdentity {
   label: string
+  moderator: boolean
 }
 
 export interface Comment {
@@ -390,4 +391,39 @@ export interface Comment {
 export interface VoteResult {
   votes: number
   voted: boolean
+}
+
+export type ReportReason = 'confidential' | 'spam' | 'harassment' | 'other'
+
+/** Flags a post or a reply (exactly one of the ids) for the moderators. */
+export interface ReportWrite {
+  post_id?: number
+  comment_id?: number
+  reason: ReportReason
+  note: string
+}
+
+export interface ReportResult {
+  hidden: boolean // this report hid the content, pending a moderator
+}
+
+/** A post or reply with open reports, as moderators see it. */
+export interface ReportedItem {
+  kind: 'post' | 'reply'
+  id: number
+  post_id: number
+  title: string
+  text: string
+  author: string
+  hidden: boolean // hidden by reports, waiting for a decision
+  reporters: number
+  reasons: Partial<Record<ReportReason, number>>
+  notes: string[]
+  last_reported_at: string
+}
+
+export interface ModerationAction {
+  kind: 'post' | 'reply'
+  id: number
+  action: 'hide' | 'dismiss' | 'pin' | 'unpin'
 }

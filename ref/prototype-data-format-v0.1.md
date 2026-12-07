@@ -771,6 +771,32 @@ nothing; not on your own post, `409 own_post`); `DELETE` takes it back. Both ret
 and returns `201 Comment`. `DELETE /api/community/comments/{id}` deletes your own
 (`204`; someone else's is `403 not_yours`).
 
+
+**Reports.** `POST /api/community/reports` flags a post or a reply for moderators:
+
+```json
+{ "post_id": 12, "reason": "confidential", "note": "Lists the exact OA problems." }
+```
+
+- Exactly one of `post_id` and `comment_id`. `reason`: `confidential` (exact interview
+  questions or confidential info) | `spam` | `harassment` | `other`; `note` up to 500
+  characters, optional.
+- Once per person per post or reply (`409 already_reported`), never your own
+  (`409 own_content`); `404 not_found` if it's gone. Returns `201 {hidden}`: `true` when
+  this report was the third from different people, which hides the content pending a
+  moderator.
+
+**Moderators** are the usernames in `COMMUNITY_MODERATORS` (backend/.env, any case);
+`GET /api/community/me` says `moderator: true` for them. Anyone else gets
+`403 not_moderator` from:
+
+- `GET /api/community/reports`: `ReportedItem[]`, every post and reply with open
+  reports, most reporters first: `{kind: post | reply, id, post_id, title` (the post's),
+  `text, author, hidden` (by reports, pending), `reporters, reasons` (`{reason: count}`),
+  `notes, last_reported_at}`.
+- `POST /api/community/moderate` `{kind, id, action}` → `204`. `hide`: gone for everyone,
+  its reports resolved. `dismiss`: its reports dropped, and shown again if reports had
+  hidden it. `pin` / `unpin`: posts only (`422 not_a_post`).
 ---
 
 ## Development Rule

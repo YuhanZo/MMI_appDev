@@ -567,6 +567,55 @@ class VoteResult(BaseModel):
 
 
 class CommunityIdentity(BaseModel):
-    """How the signed-in user will appear on what they post now."""
+    """How the signed-in user will appear on what they post now, and whether they moderate."""
 
     label: str
+    moderator: bool = False
+
+
+ReportReason = Literal["confidential", "spam", "harassment", "other"]
+
+
+class ReportWrite(BaseModel):
+    """Flags a post or a reply (exactly one of the two ids) for the moderators."""
+
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    post_id: int | None = None
+    comment_id: int | None = None
+    reason: ReportReason
+    note: str = Field(default="", max_length=500)
+
+    @model_validator(mode="after")
+    def _one_target(self) -> "ReportWrite":
+        if (self.post_id is None) == (self.comment_id is None):
+            raise ValueError("report either a post or a reply")
+        return self
+
+
+class ReportResult(BaseModel):
+    hidden: bool  # this report was the one that hid the content, pending a moderator
+
+
+class ReportedItem(BaseModel):
+    """A post or reply with open reports, as moderators see it."""
+
+    kind: Literal["post", "reply"]
+    id: int  # the post's or the reply's
+    post_id: int  # the post itself, or the one replied to
+    title: str  # the post's title
+    text: str  # what was reported, shortened
+    author: str
+    hidden: bool  # hidden by reports, waiting for a decision
+    reporters: int
+    reasons: dict[str, int]  # reason -> how many reported it for that
+    notes: list[str]
+    last_reported_at: datetime
+
+
+class ModerationAction(BaseModel):
+    """hide or dismiss (resolving its reports) a post or reply; pin or unpin a post."""
+
+    kind: Literal["post", "reply"]
+    id: int
+    action: Literal["hide", "dismiss", "pin", "unpin"]

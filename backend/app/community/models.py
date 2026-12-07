@@ -34,6 +34,7 @@ class CommunityPost(Base):
     # Deleting a post deletes these too (SQLite doesn't enforce ON DELETE by default).
     comment_rows: Mapped[list["CommunityComment"]] = relationship(cascade="all, delete-orphan")
     vote_rows: Mapped[list["CommunityVote"]] = relationship(cascade="all, delete-orphan")
+    report_rows: Mapped[list["CommunityReport"]] = relationship(cascade="all, delete-orphan")
 
 
 class CommunityComment(Base):
@@ -47,6 +48,8 @@ class CommunityComment(Base):
     hidden: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
+    report_rows: Mapped[list["CommunityReport"]] = relationship(cascade="all, delete-orphan")
+
 
 class CommunityVote(Base):
     """One account finding one post helpful."""
@@ -55,4 +58,21 @@ class CommunityVote(Base):
 
     post_id: Mapped[int] = mapped_column(ForeignKey("community_posts.id", ondelete="CASCADE"), primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True, index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
+class CommunityReport(Base):
+    """Someone flagging a post or a reply (exactly one of post_id, comment_id) for moderators."""
+
+    __tablename__ = "community_reports"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)  # who reported
+    post_id: Mapped[int | None] = mapped_column(ForeignKey("community_posts.id", ondelete="CASCADE"), nullable=True, index=True)
+    comment_id: Mapped[int | None] = mapped_column(
+        ForeignKey("community_comments.id", ondelete="CASCADE"), nullable=True, index=True
+    )
+    reason: Mapped[str] = mapped_column(String(30))  # confidential | spam | harassment | other
+    note: Mapped[str] = mapped_column(String(500), default="")
+    status: Mapped[str] = mapped_column(String(20), default="open")  # open | hidden | dismissed
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)

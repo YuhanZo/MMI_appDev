@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import * as api from '../../api'
 import type { PostFilters } from '../../api'
 import type { Post } from '../../types'
 import { useAuth } from '../auth/authContext'
@@ -6,8 +7,13 @@ import './community.css'
 import PostEditor from './PostEditor'
 import PostList from './PostList'
 import PostView from './PostView'
+import ReportsView from './ReportsView'
 
-type Screen = { kind: 'list' } | { kind: 'post'; id: number } | { kind: 'write'; editing: Post | null }
+type Screen =
+  | { kind: 'list' }
+  | { kind: 'post'; id: number }
+  | { kind: 'write'; editing: Post | null }
+  | { kind: 'reports' }
 
 const START: PostFilters = { section: 'interview', q: '', sort: 'latest' }
 
@@ -15,8 +21,23 @@ const START: PostFilters = { section: 'interview', q: '', sort: 'latest' }
  * (including the open section, where New topic posts) are kept here, so going back from
  * a topic shows the same list. */
 export default function CommunityView() {
-  const { requireSignIn } = useAuth()
+  const { user, requireSignIn } = useAuth()
   const [screen, setScreen] = useState<Screen>({ kind: 'list' })
+  // Whether the signed-in account moderates (COMMUNITY_MODERATORS): then Reports, Hide and Pin show.
+  const userId = user?.id ?? null
+  const [moderates, setModerates] = useState<{ userId: number; yes: boolean } | null>(null)
+  const moderator = moderates !== null && moderates.userId === userId && moderates.yes
+  useEffect(() => {
+    if (userId === null) return
+    let live = true
+    api
+      .myCommunityIdentity()
+      .then((me) => live && setModerates({ userId, yes: me.moderator }))
+      .catch(() => {})
+    return () => {
+      live = false
+    }
+  }, [userId])
   const [filters, setFilters] = useState<PostFilters>(START)
   const [version, setVersion] = useState(0) // bumped after a change, so the list loads again
 
@@ -41,11 +62,23 @@ export default function CommunityView() {
       />
     )
   }
+  if (screen.kind === 'reports' && moderator) {
+    return (
+      <ReportsView
+        onBack={() => {
+          changed()
+          setScreen({ kind: 'list' })
+        }}
+        onOpen={(id) => setScreen({ kind: 'post', id })}
+      />
+    )
+  }
   if (screen.kind === 'post') {
     return (
       <PostView
         key={screen.id}
         postId={screen.id}
+        moderator={moderator}
         onBack={() => {
           changed() // votes and comments may have changed
           setScreen({ kind: 'list' })
@@ -65,6 +98,7 @@ export default function CommunityView() {
       version={version}
       onOpen={(id) => setScreen({ kind: 'post', id })}
       onNew={() => void write()}
+      onReports={moderator ? () => setScreen({ kind: 'reports' }) : undefined}
     />
   )
 }

@@ -1,11 +1,12 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import * as api from '../../api'
 import { Icon } from '../../icons'
-import type { Comment, Post } from '../../types'
+import type { Comment, Post, ReportResult } from '../../types'
 import { useAuth } from '../auth/authContext'
 import Avatar from './Avatar'
 import { ago, compact, sectionName } from './labels'
 import { Category } from './PostList'
+import ReportDialog from './ReportDialog'
 
 /** One entry in the topic: the avatar beside the author, when, and what they wrote. */
 function Entry({ author, at, label, children }: { author: string; at: string; label: string; children: ReactNode }) {
@@ -28,11 +29,13 @@ function Entry({ author, at, label, children }: { author: string; at: string; la
 /** A topic, forum style: the post, a summary bar, then the replies and a reply box. */
 export default function PostView({
   postId,
+  moderator = false,
   onBack,
   onEdit,
   onDeleted,
 }: {
   postId: number
+  moderator?: boolean // can hide and pin
   onBack: () => void
   onEdit: (post: Post) => void
   onDeleted: () => void
@@ -45,6 +48,8 @@ export default function PostView({
   const [reply, setReply] = useState('')
   const [sending, setSending] = useState(false)
   const [confirmingDelete, setConfirmingDelete] = useState(false)
+  const [reporting, setReporting] = useState<{ post_id: number } | { comment_id: number } | null>(null)
+  const [notice, setNotice] = useState('')
 
   // Loaded again after signing in or out, so "voted" and "mine" are the account's.
   const userId = user?.id ?? null
@@ -95,6 +100,40 @@ export default function PostView({
       await api.deleteComment(id)
       setComments((c) => c.filter((x) => x.id !== id))
       setPost((p) => (p ? { ...p, comments: p.comments - 1 } : p))
+    } catch (e) {
+      setActionError(e instanceof Error ? e.message : String(e))
+    }
+  }
+
+  async function startReport(target: { post_id: number } | { comment_id: number }) {
+    if (await requireSignIn()) setReporting(target)
+  }
+
+  function reported(result: ReportResult) {
+    const target = reporting
+    setReporting(null)
+    if (target && 'post_id' in target && result.hidden) {
+      onDeleted() // hidden for everyone now: back to the list
+      return
+    }
+    if (target && 'comment_id' in target && result.hidden) {
+      setComments((c) => c.filter((x) => x.id !== target.comment_id))
+      setPost((p) => (p ? { ...p, comments: p.comments - 1 } : p))
+    }
+    setNotice('Thanks for reporting it. A moderator will take a look.')
+  }
+
+  async function moderateIt(kind: 'post' | 'reply', id: number, action: 'hide' | 'pin' | 'unpin') {
+    setActionError('')
+    try {
+      await api.moderate({ kind, id, action })
+      if (kind === 'post' && action === 'hide') return onDeleted()
+      if (kind === 'reply') {
+        setComments((c) => c.filter((x) => x.id !== id))
+        setPost((p) => (p ? { ...p, comments: p.comments - 1 } : p))
+      } else {
+        setPost((p) => (p ? { ...p, pinned: action === 'pin' } : p))
+      }
     } catch (e) {
       setActionError(e instanceof Error ? e.message : String(e))
     }
@@ -167,6 +206,21 @@ export default function PostView({
               </button>
             </>
           )}
+          {!post.mine && (
+            <button type="button" className="community-text-btn" onClick={() => void startReport({ post_id: post.id })}>
+              Report
+            </button>
+          )}
+          {moderator && (
+            <>
+              <button type="button" className="community-text-btn" onClick={() => void moderateIt('post', post.id, post.pinned ? 'unpin' : 'pin')}>
+                {post.pinned ? 'Unpin' : 'Pin'}
+              </button>
+              <button type="button" className="community-text-btn" onClick={() => void moderateIt('post', post.id, 'hide')}>
+                Hide
+              </button>
+            </>
+          )}
           {confirmingDelete && (
             <span className="community-confirm" role="group" aria-label="Delete this topic?">
               Delete this topic and its replies?
@@ -192,8 +246,8 @@ export default function PostView({
           <strong>{compact(post.votes)}</strong> helpful
         </span>
         <span className="community-avatars" aria-label="Participants">
-          {post.participants.map((name) => (
-            <Avatar key={name} name={name} />
+          {post.participants.map((name, i) => (
+            <Avatar key={`${name}-${i}`} name={name} />
           ))}
         </span>
       </div>
@@ -203,18 +257,32 @@ export default function PostView({
           {actionError}
         </p>
       )}
+      {notice && (
+        <p className="community-notice" role="status">
+          {notice}
+        </p>
+      )}
 
       <section aria-label="Replies">
         {comments.map((c, i) => (
           <Entry key={c.id} author={c.author} at={c.created_at} label={`Reply ${i + 1} by ${c.author}`}>
             <p className="community-body">{c.body}</p>
-            {c.mine && (
-              <div className="community-entry-actions">
+            <div className="community-entry-actions">
+              {c.mine ? (
                 <button type="button" className="community-text-btn" onClick={() => void removeReply(c.id)}>
                   Delete reply
                 </button>
-              </div>
-            )}
+              ) : (
+                <button type="button" className="community-text-btn" onClick={() => void startReport({ comment_id: c.id })}>
+                  Report
+                </button>
+              )}
+              {moderator && (
+                <button type="button" className="community-text-btn" onClick={() => void moderateIt('reply', c.id, 'hide')}>
+                  Hide reply
+                </button>
+              )}
+            </div>
           </Entry>
         ))}
       </section>
@@ -234,6 +302,7 @@ export default function PostView({
           Sign in to reply
         </button>
       )}
+      {reporting && <ReportDialog target={reporting} onDone={reported} onClose={() => setReporting(null)} />}
     </div>
   )
 }
