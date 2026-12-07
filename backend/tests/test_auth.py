@@ -190,6 +190,21 @@ def test_an_expired_session_is_not_signed_in(client, session):
     assert client.get("/api/auth/me").status_code == 401
 
 
+def test_signing_in_clears_only_that_accounts_expired_sessions(client, session):
+    register(client, "alice")
+    register(client, "bob")
+    login(client, "alice")  # alice now has two sessions, bob one
+    alice = session.scalar(select(User.id).where(User.username == "alice"))
+    session.execute(update(AuthSession).values(expires_at=datetime.now(timezone.utc) - timedelta(minutes=1)))
+    session.commit()
+
+    login(client, "alice")
+    session.expire_all()
+    left = session.execute(select(AuthSession.user_id, AuthSession.expires_at)).all()
+    assert [user_id for user_id, _ in left].count(alice) == 1  # just the new one
+    assert len(left) == 2  # bob's expired session waits for his own sign-in
+
+
 def test_each_sign_in_is_its_own_session(client, session):
     register(client)
     first = client.cookies[COOKIE_NAME]

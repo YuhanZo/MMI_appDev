@@ -601,7 +601,8 @@ Sign up with a username and password; no email yet. The code lives in
   recommended settings get stronger).
 - **Sessions** are server-side. Signing in creates a random token, sent to the browser
   as an HttpOnly, SameSite=Lax `session` cookie for 30 days; the database keeps only its
-  SHA-256, so signing out (or deleting the row) ends it for good. Set
+  SHA-256, so signing out (or deleting the row) ends it for good. An account's expired
+  sessions are deleted when it next signs in. Set
   `SESSION_COOKIE_SECURE=true` wherever the app is served over HTTPS. If the frontend
   and API are deployed on different sites, also set `SESSION_COOKIE_SAMESITE=none`
   (the backend refuses to start with `none` but not secure).

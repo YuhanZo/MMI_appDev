@@ -18,9 +18,12 @@ def _hash(token: str) -> str:
 
 
 def start_session(db: Session, user: User) -> str:
-    """Saves a new session for `user` and returns the token for the cookie."""
+    """Saves a new session for `user` and returns the token for the cookie. The user's
+    expired sessions are deleted on the way, so they don't pile up."""
+    now = datetime.now(timezone.utc)
+    db.execute(delete(AuthSession).where(AuthSession.user_id == user.id, AuthSession.expires_at <= now))
     token = secrets.token_urlsafe(32)
-    db.add(AuthSession(token_hash=_hash(token), user_id=user.id, expires_at=datetime.now(timezone.utc) + SESSION_LIFETIME))
+    db.add(AuthSession(token_hash=_hash(token), user_id=user.id, expires_at=now + SESSION_LIFETIME))
     db.commit()
     return token
 
