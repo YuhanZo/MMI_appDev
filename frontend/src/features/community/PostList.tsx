@@ -26,7 +26,9 @@ export function Category({ section, label }: { section: PostSection; label: stri
 /** One section's topics as a forum list: section tabs, Latest / New / Top, search, and a
  * table with each topic's participants, replies, views and last activity. New topic
  * posts in the section that's open. Filters live in the parent so they survive opening
- * a topic. */
+ * a topic. Signed in, Unread and My topics list your own topics across sections, and each
+ * row marks what's new (a dot), how many replies you haven't read (a number), and what
+ * you've read (greyed). */
 export default function PostList({
   filters,
   onFilters,
@@ -34,6 +36,8 @@ export default function PostList({
   onOpen,
   onNew,
   onReports,
+  onView,
+  unread = 0,
 }: {
   filters: api.PostFilters
   onFilters: (next: api.PostFilters) => void
@@ -41,6 +45,8 @@ export default function PostList({
   onOpen: (id: number) => void
   onNew: () => void
   onReports?: () => void // moderators only: the reports queue
+  onView: (view: api.PostFilters['view']) => void // Unread / My topics (may ask to sign in)
+  unread?: number // your topics with unread replies, for the Unread button
 }) {
   // Loaded pages, for the filters they were loaded with; anything else is still loading.
   const key = JSON.stringify({ filters, version })
@@ -94,13 +100,21 @@ export default function PostList({
           <button
             key={s.id}
             type="button"
-            aria-current={filters.section === s.id ? 'page' : undefined}
-            onClick={() => onFilters({ ...filters, section: s.id })}
+            aria-current={!filters.view && filters.section === s.id ? 'page' : undefined}
+            onClick={() => onFilters({ ...filters, section: s.id, view: undefined })}
           >
             <span className={`community-swatch cat-${s.id}`} aria-hidden="true" />
             {s.label}
           </button>
         ))}
+        <span className="community-sections-gap" aria-hidden="true" />
+        <button type="button" aria-current={filters.view === 'unread' ? 'page' : undefined} onClick={() => onView('unread')}>
+          Unread
+          {unread > 0 && <span className="community-count">{unread}</span>}
+        </button>
+        <button type="button" aria-current={filters.view === 'mine' ? 'page' : undefined} onClick={() => onView('mine')}>
+          My topics
+        </button>
       </nav>
 
       <div className="community-toolbar">
@@ -141,7 +155,15 @@ export default function PostList({
         </p>
       )}
       {!current && !failed && <p className="empty">Loading topics…</p>}
-      {current && current.items.length === 0 && <p className="empty">No topics here yet. Start one with New topic.</p>}
+      {current && current.items.length === 0 && (
+        <p className="empty">
+          {filters.view === 'unread'
+            ? 'No unread replies. Replies to topics you wrote or replied to show up here.'
+            : filters.view === 'mine'
+              ? "You haven't posted or replied yet."
+              : 'No topics here yet. Start one with New topic.'}
+        </p>
+      )}
 
       {current && current.items.length > 0 && (
         <>
@@ -161,7 +183,12 @@ export default function PostList({
               {current.items.map((p) => (
                 <tr key={p.id} className={p.pinned ? 'pinned' : undefined}>
                   <td>
-                    <button type="button" className="community-topic" onClick={() => onOpen(p.id)}>
+                    <button
+                      type="button"
+                      className={`community-topic${p.read && !p.unread ? ' read' : ''}`}
+                      onClick={() => onOpen(p.id)}
+                    >
+                      {p.new && <span className="community-new-dot" aria-label="New" title="New: you haven't opened it" />}
                       {p.pinned && (
                         <span className="community-pin" aria-label="Pinned">
                           <Icon name="pin" size={15} />
@@ -169,6 +196,12 @@ export default function PostList({
                       )}
                       {p.title}
                     </button>
+                    {!!p.unread && (
+                      <span className="community-count" title={`${p.unread} new ${p.unread === 1 ? 'reply' : 'replies'}`}>
+                        {p.unread}
+                        <span className="visually-hidden"> new {p.unread === 1 ? 'reply' : 'replies'}</span>
+                      </span>
+                    )}
                     <span className="community-topic-meta">{p.author}</span>
                     {p.pinned && p.excerpt && <span className="community-excerpt">{p.excerpt}</span>}
                   </td>

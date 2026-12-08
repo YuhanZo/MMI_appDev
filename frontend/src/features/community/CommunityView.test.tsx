@@ -59,8 +59,14 @@ function summary(post: Post): PostSummary {
 const json = (body: unknown, status = 200) => new Response(body === null ? null : JSON.stringify(body), { status })
 
 /** A small fake of the community API, keeping posts and replies as the server would. */
-function mockApi({ pinned = false, reportHides = false, moderator = false, limited = false } = {}) {
-  const posts = new Map<number, Post>([{ ...REPORT, pinned }, QUESTION].map((p) => [p.id, { ...p }]))
+function mockApi({
+  pinned = false,
+  reportHides = false,
+  moderator = false,
+  limited = false,
+  marks = {} as Record<number, Pick<Post, 'new' | 'unread' | 'read'>>,
+} = {}) {
+  const posts = new Map<number, Post>([{ ...REPORT, pinned }, QUESTION].map((p) => [p.id, { ...p, ...marks[p.id] }]))
   const comments = new Map<number, Comment[]>([[1, [COMMENT]], [2, []]])
   const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
     const method = init?.method ?? 'GET'
@@ -71,7 +77,11 @@ function mockApi({ pinned = false, reportHides = false, moderator = false, limit
     if (path === '/api/community/moderate') return json(null, 204)
     if (path === '/api/community/posts' && method === 'GET') {
       const params = new URLSearchParams(url.split('?')[1])
-      const items = [...posts.values()].filter((p) => p.section === params.get('section')).map(summary)
+      const view = params.get('view')
+      const shown = [...posts.values()].filter((p) =>
+        view === 'unread' ? !!p.unread : view === 'mine' ? p.mine : p.section === params.get('section'),
+      )
+      const items = shown.map(summary)
       return json({ items, total: items.length })
     }
     if (path === '/api/community/posts' && method === 'POST' && limited) {
@@ -171,6 +181,81 @@ describe('CommunityView', () => {
     const placeholder = screen.getByLabelText('Your post').getAttribute('placeholder') ?? ''
     expect(placeholder).toMatch(/^The role in the first line/)
     expect(placeholder).not.toMatch(/company/i)
+  })
+
+  it("marks topics never opened, unread replies, and ones you've read", async () => {
+    mockApi({ marks: { 1: { unread: 2, read: true }, 2: { new: true } } })
+    render(<CommunityView />, { wrapper: account() })
+
+    const report = await screen.findByRole('row', { name: /Example Corp SWE intern/ })
+    expect(within(report).getByTitle('2 new replies')).toHaveTextContent('2 new replies')
+    expect(within(report).getByRole('button', { name: /Example Corp SWE intern/ })).not.toHaveClass('read') // has unread
+
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'Questions' }))
+    const question = await screen.findByRole('row', { name: /two-page resume/ })
+    expect(within(question).getByLabelText('New')).toBeInTheDocument()
+  })
+
+  it('greys topics you have read with nothing new', async () => {
+    mockApi({ marks: { 1: { read: true, unread: 0 } } })
+    render(<CommunityView />, { wrapper: account() })
+    const title = await screen.findByRole('button', { name: 'Example Corp SWE intern: OA and two rounds' })
+    expect(title).toHaveClass('read')
+    expect(screen.queryByLabelText('New')).not.toBeInTheDocument()
+  })
+
+  it('lists your unread topics and your topics across sections, with the unread count', async () => {
+    const fetchMock = mockApi({ marks: { 1: { unread: 2, read: true } } })
+    const user = userEvent.setup()
+    render(<CommunityView unread={1} />, { wrapper: account() })
+    const lastList = () => new URL(String(calls(fetchMock, 'GET', '/api/community/posts?').at(-1)?.[0]), 'http://x')
+
+    const unreadTab = await screen.findByRole('button', { name: /^Unread/ })
+    expect(unreadTab).toHaveTextContent('Unread1')
+    await user.click(unreadTab)
+    expect(unreadTab).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('button', { name: 'Interview Experiences' })).not.toHaveAttribute('aria-current')
+    await waitFor(() => expect(lastList().searchParams.get('view')).toBe('unread'))
+    expect(await screen.findByRole('button', { name: 'Example Corp SWE intern: OA and two rounds' })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'My topics' }))
+    await waitFor(() => expect(lastList().searchParams.get('view')).toBe('mine'))
+    expect(await screen.findByRole('button', { name: 'Is a two-page resume too long?' })).toBeInTheDocument() // yours, in Questions
+
+    await user.click(screen.getByRole('button', { name: 'Interview Experiences' }))
+    await waitFor(() => expect(lastList().searchParams.has('view')).toBe(false))
+  })
+
+  it('says so when nothing is unread', async () => {
+    mockApi()
+    const user = userEvent.setup()
+    render(<CommunityView />, { wrapper: account() })
+    await user.click(await screen.findByRole('button', { name: /^Unread/ }))
+    expect(await screen.findByText(/^No unread replies/)).toBeInTheDocument()
+  })
+
+  it('asks a signed-out visitor to sign in for Unread and My topics', async () => {
+    const fetchMock = mockApi()
+    const requireSignIn = vi.fn(async () => false)
+    const user = userEvent.setup()
+    render(<CommunityView unread={5} />, { wrapper: account({ user: null, requireSignIn }) })
+
+    const unreadTab = await screen.findByRole('button', { name: 'Unread' }) // no count signed out
+    await user.click(unreadTab)
+    await user.click(screen.getByRole('button', { name: 'My topics' }))
+    expect(requireSignIn).toHaveBeenCalledTimes(2)
+    expect(calls(fetchMock, 'GET', '/api/community/posts?').every(([url]) => !String(url).includes('view='))).toBe(true)
+  })
+
+  it('tells the app when a topic was opened and left, so the unread count can change', async () => {
+    mockApi({ marks: { 1: { unread: 2, read: true } } })
+    const onActivity = vi.fn()
+    const user = userEvent.setup()
+    render(<CommunityView onActivity={onActivity} />, { wrapper: account() })
+    await user.click(await screen.findByRole('button', { name: 'Example Corp SWE intern: OA and two rounds' }))
+    await user.click(await screen.findByRole('button', { name: 'Back to topics' }))
+    expect(onActivity).toHaveBeenCalled()
   })
 
   it('posts in the section that is open, with just a text box', async () => {

@@ -20,7 +20,13 @@ const START: PostFilters = { section: 'interview', q: '', sort: 'latest' }
 /** The Community page: a section's topics, one topic, or the editor. The list's filters
  * (including the open section, where New topic posts) are kept here, so going back from
  * a topic shows the same list. */
-export default function CommunityView() {
+export default function CommunityView({
+  unread = 0,
+  onActivity,
+}: {
+  unread?: number // your topics with unread replies (counted by the app, for the sidebar too)
+  onActivity?: () => void // a topic was opened, written or changed: the unread count may differ
+} = {}) {
   const { user, requireSignIn } = useAuth()
   const [screen, setScreen] = useState<Screen>({ kind: 'list' })
   // Whether the signed-in account moderates (COMMUNITY_MODERATORS): then Reports, Hide and Pin show.
@@ -43,6 +49,13 @@ export default function CommunityView() {
 
   function changed() {
     setVersion((v) => v + 1)
+    onActivity?.()
+  }
+
+  // Unread and My topics are your own topics, so they need an account.
+  async function showView(view: api.PostFilters['view']) {
+    if (!(await requireSignIn())) return
+    setFilters((f) => ({ ...f, view }))
   }
 
   async function write() {
@@ -99,6 +112,8 @@ export default function CommunityView() {
       onOpen={(id) => setScreen({ kind: 'post', id })}
       onNew={() => void write()}
       onReports={moderator ? () => setScreen({ kind: 'reports' }) : undefined}
+      onView={(view) => void showView(view)}
+      unread={user ? unread : 0}
     />
   )
 }

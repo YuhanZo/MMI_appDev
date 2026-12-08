@@ -363,6 +363,10 @@ export interface PostSummary {
   participants: string[] // the author, then up to four recent repliers
   created_at: string
   last_activity_at: string
+  // For the signed-in user (false / 0 signed out). Optional here so test data can leave them out.
+  new?: boolean // from the last 2 days, someone else's, never opened
+  unread?: number // replies by others since you last opened it, in a post you wrote or replied to
+  read?: boolean // opened before
 }
 
 export interface Post extends PostSummary {
@@ -374,6 +378,11 @@ export interface Post extends PostSummary {
 export interface PostPage {
   items: PostSummary[]
   total: number
+}
+
+/** GET /api/community/unread: posts you wrote or replied to that have unread replies. */
+export interface UnreadCount {
+  topics: number
 }
 
 /** How the signed-in user appears on what they post, and whether they moderate. */

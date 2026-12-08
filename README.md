@@ -855,6 +855,11 @@ with three sections. The code lives in `backend/app/community/`.
   unread. A post from the last 2 days by someone else that you haven't opened is new.
   Opening a post, posting or replying marks it read up to its newest reply; reading time
   isn't measured. `community_reads` keeps, per account and post, the newest reply seen.
+  In the list a new topic has a blue dot, a topic with unread replies a count, and a read
+  one a grey title. Unread and My topics (next to the section tabs, signed in) list your
+  topics across sections, and the sidebar's Community shows how many have unread
+  replies (`useUnreadTopics`: asked on sign-in, every minute, when the tab comes back
+  into view, and after leaving a topic; no live updates).
 - **Sample posts**, so a demo or a fresh database isn't empty: a pinned "About the
   Community" post with the rules (the process not the questions, no NDA content, no
   names), and ten posts (six interview experiences, two questions, two experience posts)

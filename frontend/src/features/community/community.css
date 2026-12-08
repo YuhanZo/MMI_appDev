@@ -498,3 +498,41 @@
 .report-note {
   font-style: italic;
 }
+
+/* What's new for the signed-in user: a dot on topics never opened, a count of unread
+   replies, and greyed titles once read (like Discourse's New / Unread). */
+.community-new-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: var(--aivana-space-2);
+  border-radius: 50%;
+  background: var(--aivana-color-action-link);
+  vertical-align: middle;
+}
+
+.community-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  margin-left: var(--aivana-space-2);
+  padding: 0 6px;
+  border-radius: var(--aivana-radius-pill);
+  background: var(--aivana-color-action-link);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  vertical-align: middle;
+}
+
+.community-topic.read {
+  color: var(--aivana-color-text-secondary);
+  font-weight: 500;
+}
+
+/* Space between the section tabs and Unread / My topics */
+.community-sections-gap {
+  flex: 1;
+}

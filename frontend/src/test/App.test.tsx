@@ -390,6 +390,22 @@ describe('App', () => {
     expect(within(menu).getByText('@alice')).toBeInTheDocument()
   })
 
+  it('shows how many community topics have unread replies next to Community', async () => {
+    mockApi({ '/api/community/unread': { topics: 2 } })
+    render(<App />)
+    const nav = screen.getByRole('navigation', { name: 'Sections' })
+    const community = await within(nav).findByRole('button', { name: /^Community/ })
+    await waitFor(() => expect(community).toHaveTextContent('Community2 unread'))
+  })
+
+  it('shows no unread badge signed out, and asks nothing', async () => {
+    const fetchMock = mockApi(SIGNED_OUT)
+    render(<App />)
+    const nav = screen.getByRole('navigation', { name: 'Sections' })
+    expect(await within(nav).findByRole('button', { name: 'Community' })).toBeInTheDocument()
+    expect(fetchMock).not.toHaveBeenCalledWith('/api/community/unread', expect.anything())
+  })
+
   it('opens the Benchmark from the sidebar, below the interviews and the community', async () => {
     mockApi()
     const user = userEvent.setup()

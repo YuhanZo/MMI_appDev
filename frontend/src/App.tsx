@@ -5,6 +5,7 @@ import AuthProvider from './features/auth/AuthProvider'
 import { displayName, initialsOf, useAuth } from './features/auth/authContext'
 import BenchmarkView from './features/benchmark/BenchmarkView'
 import CommunityView from './features/community/CommunityView'
+import { useUnreadTopics } from './features/community/useUnreadTopics'
 import InterviewWorkspace, {
   type InterviewLaunchRequest,
 } from './features/interview/InterviewWorkspace'
@@ -245,6 +246,7 @@ function Workspace() {
   const savedFetch = useRef(0) // only the latest fetch of the list is applied
 
   const userId = user?.id ?? null
+  const unread = useUnreadTopics(userId) // topics with replies you haven't read, for the sidebar
   const refreshSaved = useCallback(async () => {
     if (userId === null) return
     const fetchNo = ++savedFetch.current
@@ -375,6 +377,12 @@ function Workspace() {
           >
             <Icon name={n.icon} />
             {n.label}
+            {n.view === 'community' && unread.topics > 0 && (
+              <span className="nav-badge" title={`${unread.topics} ${unread.topics === 1 ? 'topic has' : 'topics have'} unread replies`}>
+                {unread.topics}
+                <span className="visually-hidden"> unread</span>
+              </span>
+            )}
           </button>
         ))}
       </nav>
@@ -425,7 +433,7 @@ function Workspace() {
           />
         </section>
         <section hidden={shownView !== 'community'}>
-          <CommunityView key={pageKey} />
+          <CommunityView key={pageKey} unread={unread.topics} onActivity={unread.refresh} />
         </section>
         <section hidden={shownView !== 'benchmark'}>
           <BenchmarkView />

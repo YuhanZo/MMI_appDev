@@ -121,6 +121,21 @@
   color: var(--aivana-color-action-link);
 }
 
+/* Unread replies in the Community */
+.nav-badge {
+  min-width: 20px;
+  height: 20px;
+  margin-left: auto;
+  padding: 0 6px;
+  border-radius: var(--aivana-radius-pill);
+  background: var(--aivana-color-action-link);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+}
+
 .panel {
   min-width: 0;
   margin: var(--aivana-space-4) var(--aivana-space-4) var(--aivana-space-4) 0;
