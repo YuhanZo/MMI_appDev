@@ -14,15 +14,11 @@ export default function AlbumList({ history, onOpen }: { history: InterviewHisto
     .map((item, i) => ({ item, number: i + 1 }))
     .reverse()
     .slice(0, PREVIEW_ROWS)
-  const collected = history.filter((item) => item.completed).length
 
   return (
     <section className="profile-overview-card album-skin album-preview" aria-label="Interview album">
       <div className="album-preview-head">
         <h2>Interview Album</h2>
-        <span className="album-preview-count">
-          {collected} collected · {history.length} started
-        </span>
         <button type="button" className="album-open" onClick={onOpen}>
           Open album →
         </button>

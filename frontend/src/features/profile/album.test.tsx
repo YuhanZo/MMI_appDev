@@ -58,7 +58,6 @@ describe('AlbumList', () => {
     expect(rows).toHaveLength(PREVIEW_ROWS)
     expect(rows[0]).toBe(`No. ${history.length}: Backend Engineer at Aivana`)
     expect(within(screen.getAllByRole('listitem')[0]).getByText('Unfinished')).toBeInTheDocument()
-    expect(screen.getByText(`${history.length - 1} collected · ${history.length} started`)).toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: 'Open album →' }))
     expect(onOpen).toHaveBeenCalled()

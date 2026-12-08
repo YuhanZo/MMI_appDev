@@ -87,11 +87,6 @@
 
 .album-preview-head h2 { font-size: 22px; }
 
-.album-preview-count {
-  color: var(--aivana-color-text-secondary);
-  font-size: 13px;
-}
-
 .album-open {
   margin-left: auto;
   border: 0;

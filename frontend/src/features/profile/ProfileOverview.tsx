@@ -212,7 +212,6 @@ export default function ProfileOverview({ onEdit, onOpenAlbum }: { onEdit: () =>
             <ActivityCalendar year={year} days={days} today={dayKey(today)} />
           )}
           <div className="profile-activity-foot">
-            <p className="profile-overview-note">Each interview you start counts. Days follow your time zone.</p>
             <span className="activity-legend" aria-hidden="true">
               Less
               {[0, 1, 2, 3, 4].map((level) => <span key={level} className={`activity-cell level-${level}`} />)}

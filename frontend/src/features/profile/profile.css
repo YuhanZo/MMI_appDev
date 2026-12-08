@@ -885,7 +885,7 @@ ul.career-profile-priorities {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: var(--aivana-space-2);
   margin-top: var(--aivana-space-4);
 }
