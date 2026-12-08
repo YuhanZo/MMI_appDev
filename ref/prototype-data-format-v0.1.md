@@ -750,17 +750,28 @@ the author may edit or delete a post (`403 not_yours`). A removed or unknown pos
 - An account may write 10 posts and 50 replies in any 24 hours; past that, `429
   daily_limit` with a message to show. Moderators have no limit.
 
-`GET /api/community/posts?section=&q=&sort=latest|new|top&offset=0&limit=20` returns a
+`GET /api/community/posts?section=&q=&sort=latest|new|top&view=all|unread|mine&offset=0&limit=20` returns a
 `PostPage` `{items: PostSummary[], total}`: `latest` (the default) puts pinned posts
 first (from any section, unless searching), then the most recently posted or replied to; `new` is newest posted first; `top`
 is most votes first. `q` searches the text and the author label. `limit` is 1-50.
+`view=unread` lists the signed-in user's tracked posts with unread replies and `view=mine`
+the posts they wrote or replied to, both across sections (`section` is ignored) and, for
+`latest`, by latest activity without putting pinned posts first; signed out, `401
+not_signed_in`.
 
 A `PostSummary` has `id, section, title, excerpt` (the rest of the text, up to 200
 characters), `author`, `votes, comments` (replies), `views, voted` (by the signed-in
 user), `pinned`, `participants` (the author, then up to four recent repliers, each
 person once, as their labels), `created_at` and `last_activity_at` (posted or last
-replied to). `GET /api/community/posts/{id}` counts a view and returns a `Post`: a
-`PostSummary` plus `body`, `mine` and `updated_at`.
+replied to), and, for the signed-in user, `new` (posted in the last 2 days by someone
+else and never opened), `unread` (replies by others since they last opened it, in a post
+they wrote or replied to; 0 otherwise) and `read` (opened before); signed out these are
+`false`, `0`, `false`. `GET /api/community/posts/{id}` counts a view, marks the post read
+up to its newest reply for the signed-in user, and returns a `Post`: a `PostSummary` plus
+`body`, `mine` and `updated_at`. Posting or replying also marks the post read.
+
+`GET /api/community/unread` returns `{"topics": 3}`: how many tracked posts have unread
+replies (for a badge); `401` signed out.
 
 **Votes.** `POST /api/community/posts/{id}/vote` marks a post helpful (again changes
 nothing; not on your own post, `409 own_post`); `DELETE` takes it back. Both return

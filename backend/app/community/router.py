@@ -15,6 +15,7 @@ from app.auth.models import User
 from app.community.identity import ANONYMOUS, author_label
 from app.community.moderation import is_moderator
 from app.community.models import CommunityComment, CommunityPost, CommunityVote
+from app.community.reading import NONE, Marks, in_my_topics, mark_read, marks, unread_post_ids
 from app.db import get_db
 from app.schemas import (
     Comment,
@@ -26,6 +27,7 @@ from app.schemas import (
     PostSection,
     PostSummary,
     PostWrite,
+    UnreadCount,
     VoteResult,
 )
 
@@ -93,7 +95,7 @@ def _voted(db: Session, user: User | None, post_ids: list[int]) -> set[int]:
     ))
 
 
-def _summary(post: CommunityPost, voted: bool, participants: list[str]) -> PostSummary:
+def _summary(post: CommunityPost, voted: bool, participants: list[str], seen: Marks = NONE) -> PostSummary:
     return PostSummary(
         id=post.id,
         section=post.section,
@@ -108,11 +110,15 @@ def _summary(post: CommunityPost, voted: bool, participants: list[str]) -> PostS
         participants=participants,
         created_at=_utc(post.created_at),
         last_activity_at=_utc(post.last_activity_at),
+        new=seen.new,
+        unread=seen.unread,
+        read=seen.read,
     )
 
 
 def _post(db: Session, post: CommunityPost, user: User | None) -> Post:
-    summary = _summary(post, post.id in _voted(db, user, [post.id]), _participants(db, [post])[post.id])
+    seen = marks(db, user, [post])[post.id]
+    summary = _summary(post, post.id in _voted(db, user, [post.id]), _participants(db, [post])[post.id], seen)
     return Post(
         **summary.model_dump(),
         body=post.body,
@@ -146,6 +152,7 @@ def list_posts(
     section: PostSection | None = None,
     q: str = Query(default="", max_length=200),
     sort: Literal["latest", "new", "top"] = "latest",
+    view: Literal["all", "unread", "mine"] = "all",
     offset: int = Query(default=0, ge=0),
     limit: int = Query(default=20, ge=1, le=50),
     user: User | None = Depends(optional_user),
@@ -153,8 +160,16 @@ def list_posts(
 ) -> PostPage:
     """Posts by latest activity (pinned ones first), newest (sort=new) or most helpful
     (sort=top), in one section or all, matching the search text if given. In Latest a
-    pinned post (like the community's rules) shows in every section."""
+    pinned post (like the community's rules) shows in every section. `view=unread` lists
+    the signed-in user's tracked posts with unread replies, `view=mine` the posts they
+    wrote or replied to: both across sections, by latest activity (401 signed out)."""
     query = select(CommunityPost).where(CommunityPost.hidden.is_(False))
+    if view != "all":
+        if user is None:
+            raise _bad(401, "Sign in first.", "not_signed_in")
+        section = None  # across sections
+        mine = CommunityPost.id.in_(unread_post_ids(db, user)) if view == "unread" else in_my_topics(user)
+        query = query.where(mine)
     if section:
         in_section = CommunityPost.section == section
         query = query.where(or_(in_section, CommunityPost.pinned) if sort == "latest" and not q.strip() else in_section)
@@ -172,10 +187,19 @@ def list_posts(
         "new": newest,
         "top": (CommunityPost.vote_count.desc(), *newest),
     }[sort]
+    if view != "all" and sort == "latest":
+        order = (CommunityPost.last_activity_at.desc(), *newest)  # pinned posts aren't put first here
     posts = list(db.scalars(query.order_by(*order).offset(offset).limit(limit)))
     voted = _voted(db, user, [p.id for p in posts])
     participants = _participants(db, posts)
-    return PostPage(items=[_summary(p, p.id in voted, participants[p.id]) for p in posts], total=total)
+    seen = marks(db, user, posts)
+    return PostPage(items=[_summary(p, p.id in voted, participants[p.id], seen[p.id]) for p in posts], total=total)
+
+
+@router.get("/unread", response_model=UnreadCount)
+def unread_count(user: User = Depends(current_user), db: Session = Depends(get_db)) -> UnreadCount:
+    """How many posts the signed-in user tracks have unread replies (for a badge)."""
+    return UnreadCount(topics=len(unread_post_ids(db, user)))
 
 
 def _check_daily_limit(db: Session, user: User, model: type, limit: int, what: str) -> None:
@@ -194,6 +218,8 @@ def create_post(req: PostWrite, user: User = Depends(current_user), db: Session 
     label = ANONYMOUS if req.anonymous else author_label(db, user)
     post = CommunityPost(user_id=user.id, section=req.section, title=title, body=req.body, author_label=label)
     db.add(post)
+    db.flush()
+    mark_read(db, user, post.id)
     db.commit()
     db.refresh(post)
     return _post(db, post, user)
@@ -201,9 +227,12 @@ def create_post(req: PostWrite, user: User = Depends(current_user), db: Session 
 
 @router.get("/posts/{post_id}", response_model=Post)
 def get_post(post_id: int, user: User | None = Depends(optional_user), db: Session = Depends(get_db)) -> Post:
-    """Opening a post counts as a view (every time: there are no per-person views)."""
+    """Opening a post counts as a view (every time: there are no per-person views), and
+    for the signed-in user marks it read up to its newest reply."""
     post = _visible_post(db, post_id)
     db.execute(update(CommunityPost).where(CommunityPost.id == post_id).values(view_count=CommunityPost.view_count + 1))
+    if user is not None:
+        mark_read(db, user, post_id)
     db.commit()
     db.refresh(post)
     return _post(db, post, user)
@@ -305,6 +334,8 @@ def add_comment(
         .where(CommunityPost.id == post_id)
         .values(comment_count=CommunityPost.comment_count + 1, last_activity_at=datetime.now(timezone.utc))
     )
+    db.flush()
+    mark_read(db, user, post_id)  # replying means having read the post so far
     db.commit()
     db.refresh(comment)
     return _comment(comment, user)

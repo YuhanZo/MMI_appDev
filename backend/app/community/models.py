@@ -35,6 +35,7 @@ class CommunityPost(Base):
     comment_rows: Mapped[list["CommunityComment"]] = relationship(cascade="all, delete-orphan")
     vote_rows: Mapped[list["CommunityVote"]] = relationship(cascade="all, delete-orphan")
     report_rows: Mapped[list["CommunityReport"]] = relationship(cascade="all, delete-orphan")
+    read_rows: Mapped[list["CommunityRead"]] = relationship(cascade="all, delete-orphan")
 
 
 class CommunityComment(Base):
@@ -76,3 +77,18 @@ class CommunityReport(Base):
     note: Mapped[str] = mapped_column(String(500), default="")
     status: Mapped[str] = mapped_column(String(20), default="open")  # open | hidden | dismissed
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
+class CommunityRead(Base):
+    """How far one account has read one post: the newest reply it had seen, and when.
+
+    Written when the account opens the post, posts it or replies to it. A post it wrote
+    or replied to is "tracked": replies by others after last_read_comment_id are unread.
+    """
+
+    __tablename__ = "community_reads"
+
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    post_id: Mapped[int] = mapped_column(ForeignKey("community_posts.id", ondelete="CASCADE"), primary_key=True, index=True)
+    last_read_comment_id: Mapped[int] = mapped_column(Integer, default=0)  # 0: no replies seen yet
+    last_visited_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)

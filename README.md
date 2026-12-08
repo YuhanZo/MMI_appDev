@@ -161,8 +161,9 @@ the audio to Google for recognition; nothing goes through our backend.
 │   ├── app/
 │   │   ├── main.py            app setup, CORS, table creation, /api/health
 │   │   ├── community/         posts in three sections (see Community)
-│   │   │   ├── models.py      community_posts, community_comments, community_votes
+│   │   │   ├── models.py      community_posts, community_comments, community_votes, community_reads
 │   │   │   ├── identity.py    how authors are shown: a label from their Profile, never the username
+│   │   │   ├── reading.py     what's new and unread for each account (tracked posts, last reply seen)
 │   │   │   ├── moderation.py  moderators (COMMUNITY_MODERATORS): the report queue, hide, restore, pin
 │   │   │   ├── reports.py     /api/community/reports: flagging posts and replies
 │   │   │   ├── router.py      /api/community/...
@@ -219,6 +220,7 @@ the audio to Google for recognition; nothing goes through our backend.
 │       ├── test_community_limits.py
 │       ├── test_community_moderation.py
 │       ├── test_community_posts.py
+│       ├── test_community_reading.py
 │       ├── test_community_reports.py
 │       ├── test_community_samples.py
 │       ├── test_community_talk.py
@@ -287,7 +289,8 @@ drift apart.
 | POST | `/api/interview/sessions/{session_id}/summary` | signed in; generates and caches one concise Aivana summary after all five answers; scores and question results come from SQLite, with optional resume-based feedback for resume-aware sessions |
 | GET | `/api/interview/stats?mode=behavioral\|technical&since=<ISO time>` | signed in; `InterviewStats {mode, completed, total}`: interviews of that mode with all five questions answered since `since`, and ever (the setup page sends the start of the user's week, Monday 00:00 local time) |
 | GET | `/api/interview/history?since=<ISO time>` | signed in; `InterviewHistoryItem[]` `{started_at, mode, answered, completed, scores}`: every practice interview started since `since` (behavioral, technical and coding), oldest first (the profile overview's activity chart, streaks and scores) |
-| GET | `/api/community/posts?section=&q=&sort=latest\|new\|top&offset=&limit=` | `PostPage {items, total}` of `PostSummary` (author label, views, participants, last activity): latest activity with pinned first (default), newest, or most voted; open to everyone |
+| GET | `/api/community/posts?section=&q=&sort=latest\|new\|top&view=all\|unread\|mine&offset=&limit=` | `PostPage {items, total}` of `PostSummary` (author label, views, participants, last activity, and `new`/`unread`/`read` for the signed-in user): latest activity with pinned first (default), newest, or most voted; `view=unread`/`mine` (signed in) list your tracked posts with unread replies / the posts you wrote or replied to, across sections; open to everyone |
+| GET | `/api/community/unread` | signed in; `{topics}`: how many posts you wrote or replied to have unread replies |
 | GET | `/api/community/me` | signed in; `{label, moderator}`: how you'd appear on a post written now (from your Profile), and whether you moderate |
 | POST | `/api/community/posts` | signed in; `{section, body, anonymous?}` → `201 Post`; the first line is the title, the author is shown by their Profile (or as Anonymous); `429 daily_limit` past 10 posts in 24 h |
 | GET | `/api/community/posts/{id}` | `Post`: the full text; counts a view; `404 not_found` if unknown or removed |
@@ -847,6 +850,11 @@ with three sections. The code lives in `backend/app/community/`.
   Helpful, a summary bar, then the replies and a reply box; its author can edit or
   delete it. Signed out, New topic, Helpful and Reply open the sign-in dialog.
 - **Views** count each time a topic is opened (no per-person tracking).
+- **New and unread** (`reading.py`, like Discourse's New and Unread, simplified): posts you
+  wrote or replied to are tracked; replies by others since you last opened one are
+  unread. A post from the last 2 days by someone else that you haven't opened is new.
+  Opening a post, posting or replying marks it read up to its newest reply; reading time
+  isn't measured. `community_reads` keeps, per account and post, the newest reply seen.
 - **Sample posts**, so a demo or a fresh database isn't empty: a pinned "About the
   Community" post with the rules (the process not the questions, no NDA content, no
   names), and ten posts (six interview experiences, two questions, two experience posts)

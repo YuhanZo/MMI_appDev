@@ -536,6 +536,10 @@ class PostSummary(BaseModel):
     participants: list[str]  # the author, then up to four recent repliers
     created_at: datetime
     last_activity_at: datetime  # posted or last replied to
+    # For the signed-in user (all false / 0 signed out; see community/reading.py):
+    new: bool = False  # from the last 2 days, someone else's, never opened
+    unread: int = 0  # replies by others since they last read it, in a post they wrote or replied to
+    read: bool = False  # opened before
 
 
 class Post(PostSummary):
@@ -566,6 +570,12 @@ class Comment(BaseModel):
 class VoteResult(BaseModel):
     votes: int  # the post's count now
     voted: bool  # by the signed-in user
+
+
+class UnreadCount(BaseModel):
+    """GET /api/community/unread: posts the signed-in user tracks that have unread replies."""
+
+    topics: int
 
 
 class CommunityIdentity(BaseModel):
