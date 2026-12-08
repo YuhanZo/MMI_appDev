@@ -250,7 +250,7 @@ the audio to Google for recognition; nothing goes through our backend.
         ├── features/auth      sign-in dialog, AuthProvider / useAuth (who is signed in, requireSignIn)
         ├── features/community the Community page: section tabs and a topic table, a topic with its
         │                      replies, and a one-box editor that posts in the open section
-        ├── features/profile   profile overview (practice calendar, streaks, scores) and the editable profile with resume upload,
+        ├── features/profile   profile overview (practice calendar, streaks, scores, interview album: the latest interviews as a list, Open album for every one as a card) and the editable profile with resume upload,
         │                      saved to the account (ProfileProvider / useProfile); LegacyImport moves pre-account browser data over
         ├── features/benchmark Aivana vs a general model: anonymous A/B answers, votes
         │                      (scoreboard saved in the browser)

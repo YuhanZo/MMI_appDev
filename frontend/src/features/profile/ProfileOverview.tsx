@@ -13,6 +13,7 @@ import {
   yearWeeks,
 } from './practiceActivity'
 import { displayName, useAuth } from '../auth/authContext'
+import AlbumList from './AlbumList'
 import { useProfile } from './profileContext'
 import { emptyProfile } from './profileStorage'
 
@@ -68,7 +69,7 @@ function ActivityCalendar({ year, days, today }: { year: number; days: Map<strin
  * The profile's front page: who the student is, how regularly they practice
  * interviews and how their answers score, with the full career profile one click away.
  */
-export default function ProfileOverview({ onEdit }: { onEdit: () => void }) {
+export default function ProfileOverview({ onEdit, onOpenAlbum }: { onEdit: () => void; onOpenAlbum: () => void }) {
   const { user } = useAuth()
   const profile = useProfile().profile ?? emptyProfile(user ? displayName(user) : '')
   const [today] = useState(() => new Date()) // fixed while the page is open
@@ -208,6 +209,7 @@ export default function ProfileOverview({ onEdit }: { onEdit: () => void }) {
           </div>
         </section>
 
+        {history !== null && <AlbumList history={history} onOpen={onOpenAlbum} />}
       </div>
     </div>
   )

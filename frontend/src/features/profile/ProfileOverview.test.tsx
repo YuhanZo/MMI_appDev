@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { InterviewHistoryItem } from '../../types'
 import { account } from '../../test/account'
 import ProfileOverview from './ProfileOverview'
+import ProfilePage from './ProfilePage'
 
 beforeEach(() => localStorage.clear())
 afterEach(() => {
@@ -33,7 +34,7 @@ describe('ProfileOverview', () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date(2026, 5, 15, 18, 0))
     mockHistory([daysAgo(2, [6, 8]), daysAgo(1, [4]), daysAgo(0), daysAgo(0)])
-    render(<ProfileOverview onEdit={() => {}} />, { wrapper: account() })
+    render(<ProfileOverview onOpenAlbum={() => {}} onEdit={() => {}} />, { wrapper: account() })
 
     expect(within(screen.getByRole('region', { name: 'About you' })).getByText('Demo User')).toBeInTheDocument()
     expect(await screen.findByRole('heading', { name: '4 practice sessions in 2026' })).toBeInTheDocument()
@@ -47,7 +48,7 @@ describe('ProfileOverview', () => {
     mockHistory([])
     const onEdit = vi.fn()
     const user = userEvent.setup()
-    render(<ProfileOverview onEdit={onEdit} />, { wrapper: account() })
+    render(<ProfileOverview onEdit={onEdit} onOpenAlbum={() => {}} />, { wrapper: account() })
 
     await user.click(screen.getByRole('button', { name: 'Edit Profile' }))
     expect(onEdit).toHaveBeenCalledTimes(1)
@@ -56,7 +57,18 @@ describe('ProfileOverview', () => {
 
   it('says so when the history cannot be loaded', async () => {
     mockHistory('error')
-    render(<ProfileOverview onEdit={() => {}} />, { wrapper: account() })
+    render(<ProfileOverview onOpenAlbum={() => {}} onEdit={() => {}} />, { wrapper: account() })
     expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't load your practice history")
+  })
+})
+
+describe('ProfilePage', () => {
+  it('opens the interview album from the overview and comes back', async () => {
+    mockHistory([daysAgo(1, [7])])
+    render(<ProfilePage />, { wrapper: account() })
+    await userEvent.click(await screen.findByRole('button', { name: 'Open album →' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Interview Album' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Back to overview' }))
+    expect(await screen.findByRole('region', { name: 'Interview album' })).toBeInTheDocument()
   })
 })
