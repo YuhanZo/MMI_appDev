@@ -730,6 +730,39 @@ their stats and history (9-11c) and coding interviews (14) answer `401 not_signe
 when signed out, and `404` for another account's session. `GET /api/coding/problems`
 works signed out, with `best_score: null` throughout.
 
+## 16b. Daily check-in
+
+`POST /api/journey/checkins` takes the account's own date today and checks it in:
+
+```json
+{ "day": "2026-12-08" }
+```
+
+It returns a `CheckInResult` (`201`; `200` with `already_checked_in: true` if that day was
+checked in before). Only a date within one day of UTC's today is accepted (so every time
+zone's today works but a missed day can't be filled in later); any other is `422`.
+
+```json
+{ "day": "2026-12-08", "already_checked_in": false }
+```
+
+`GET /api/journey/days?month=2026-12&tz=America/New_York` returns a `JourneyMonth`: every
+day of the month, whether it was checked in and how many practice interviews (behavioral,
+technical and coding) were started that day in the browser's IANA time zone `tz`.
+
+```json
+{
+  "month": "2026-12",
+  "days": [{ "day": "2026-12-01", "checked_in": true, "practice": 2 }],
+  "checked_in": 6,
+  "total_checked_in": 41
+}
+```
+
+- `checked_in`: days checked in that month; `total_checked_in`: ever. Counts never reset.
+- `422` for a month not written `YYYY-MM` or an unknown time zone. Both endpoints answer
+  `401 not_signed_in` when signed out.
+
 ---
 
 ## 17. Community

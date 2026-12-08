@@ -14,6 +14,9 @@ python-docx==1.2.0
 # Accounts: password hashing (Argon2id)
 argon2-cffi==25.1.0
 
+# Time zones for zoneinfo (the profile's check-in calendar); Windows has no system database
+tzdata==2026.6
+
 # Tests
 pytest==9.1.1
 httpx==0.28.1

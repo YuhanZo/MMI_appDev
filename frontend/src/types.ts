@@ -473,3 +473,27 @@ export interface ModerationAction {
   id: number
   action: 'hide' | 'dismiss' | 'pin' | 'unpin' | 'feature' | 'unfeature'
 }
+
+/** POST /api/journey/checkins: the browser's own date today, YYYY-MM-DD. */
+export interface CheckInRequest {
+  day: string
+}
+
+export interface CheckInResult {
+  day: string // YYYY-MM-DD
+  already_checked_in: boolean // true when that day was checked in before
+}
+
+export interface JourneyDay {
+  day: string // YYYY-MM-DD
+  checked_in: boolean
+  practice: number // practice interviews (any kind) started that day, in the requested time zone
+}
+
+/** GET /api/journey/days: one calendar month of check-ins and practice. */
+export interface JourneyMonth {
+  month: string // YYYY-MM
+  days: JourneyDay[] // every day of the month, first to last
+  checked_in: number // days checked in this month
+  total_checked_in: number // days checked in, ever
+}

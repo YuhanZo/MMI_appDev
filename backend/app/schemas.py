@@ -1,6 +1,6 @@
 """Request/response models -- see ref/prototype-data-format-v0.1.md."""
 
-from datetime import datetime
+from datetime import date, datetime
 from typing import Annotated, Literal
 
 from pydantic import (
@@ -671,3 +671,29 @@ class ModerationAction(BaseModel):
     kind: Literal["post", "reply"]
     id: int
     action: Literal["hide", "dismiss", "pin", "unpin", "feature", "unfeature"]
+
+
+class CheckInRequest(BaseModel):
+    """POST /api/journey/checkins: the account's own date today (its browser's calendar)."""
+
+    day: date
+
+
+class CheckInResult(BaseModel):
+    day: date
+    already_checked_in: bool  # true when that day was checked in before
+
+
+class JourneyDay(BaseModel):
+    day: date
+    checked_in: bool
+    practice: int  # practice interviews (any kind) started that day, in the requested time zone
+
+
+class JourneyMonth(BaseModel):
+    """GET /api/journey/days: one calendar month of check-ins and practice."""
+
+    month: str  # YYYY-MM
+    days: list[JourneyDay]  # every day of the month, first to last
+    checked_in: int  # days checked in this month
+    total_checked_in: int  # days checked in, ever
