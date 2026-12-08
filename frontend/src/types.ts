@@ -383,6 +383,20 @@ export interface PostPage {
 /** GET /api/community/unread: posts you wrote or replied to that have unread replies. */
 export interface UnreadCount {
   topics: number
+  notifications: number
+}
+
+/** A notification: replies to your topic, an answer to your reply, or Helpful on your topic. */
+export interface NotificationItem {
+  id: number
+  kind: 'replied' | 'replied_to_you' | 'helpful'
+  post_id: number
+  post_title: string
+  comment_id: number | null // the first reply it is about; null for helpful
+  actor: string | null // the latest replier's label; null for helpful (votes are anonymous)
+  count: number // merged repeats
+  read: boolean
+  at: string
 }
 
 /** How the signed-in user appears on what they post, and whether they moderate. */

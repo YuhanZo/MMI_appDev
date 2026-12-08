@@ -398,12 +398,37 @@ describe('App', () => {
     await waitFor(() => expect(community).toHaveTextContent('Community2 unread'))
   })
 
+  it('shows a notifications bell when signed in, and opens a topic from it', async () => {
+    const post = {
+      id: 12, section: 'interview', title: 'Amazon SDE intern: OA, then one final', excerpt: '', body: 'Amazon SDE intern: OA, then one final\nDetails.',
+      author: 'Anonymous', votes: 0, comments: 0, views: 1, voted: false, pinned: false, participants: ['Anonymous'], mine: true,
+      created_at: '2026-12-07T12:00:00Z', updated_at: '2026-12-07T12:00:00Z', last_activity_at: '2026-12-07T12:00:00Z',
+    }
+    mockApi({
+      '/api/community/unread': { topics: 0, notifications: 1 },
+      '/api/community/notifications': [
+        { id: 1, kind: 'helpful', post_id: 12, post_title: post.title, comment_id: null, actor: null, count: 1, read: false, at: '2026-12-08T12:00:00Z' },
+      ],
+      '/api/community/posts/12': post,
+      '/api/community/posts/12/comments': [],
+      '/api/community/me': { label: 'Anonymous', moderator: false },
+    })
+    const user = userEvent.setup()
+    render(<App />)
+
+    const bell = await screen.findByRole('button', { name: 'Notifications, 1 unread' })
+    await user.click(bell)
+    await user.click(await screen.findByRole('button', { name: /Someone found your topic helpful/ }))
+    expect(await screen.findByRole('heading', { name: 'Amazon SDE intern: OA, then one final' })).toBeVisible()
+  })
+
   it('shows no unread badge signed out, and asks nothing', async () => {
     const fetchMock = mockApi(SIGNED_OUT)
     render(<App />)
     const nav = screen.getByRole('navigation', { name: 'Sections' })
     expect(await within(nav).findByRole('button', { name: 'Community' })).toBeInTheDocument()
     expect(fetchMock).not.toHaveBeenCalledWith('/api/community/unread', expect.anything())
+    expect(screen.queryByRole('button', { name: /^Notifications/ })).not.toBeInTheDocument()
   })
 
   it('opens the Benchmark from the sidebar, below the interviews and the community', async () => {

@@ -876,7 +876,10 @@ with three sections. The code lives in `backend/app/community/`.
   topic, an answer to one of your replies (only that one if it's also your topic), and
   Helpful on your topic (no names: votes are anonymous). Repeats about the same topic
   are merged while unread ("3 people replied"); nobody is told about their own doings.
-  Opening the topic reads its notifications, and Mark all read reads them all.
+  Opening the topic reads its notifications, and Mark all read reads them all. Signed in,
+  a bell in the top bar shows how many are unread (asked with the unread replies:
+  `useCommunityUnread`) and lists the latest 30; choosing one opens its topic at the
+  reply it's about.
 - **Sample posts**, so a demo or a fresh database isn't empty: a pinned "About the
   Community" post with the rules (the process not the questions, no NDA content, no
   names), and ten posts (six interview experiences, two questions, two experience posts)

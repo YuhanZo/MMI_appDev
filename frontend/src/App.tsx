@@ -4,8 +4,9 @@ import * as api from './api'
 import AuthProvider from './features/auth/AuthProvider'
 import { displayName, initialsOf, useAuth } from './features/auth/authContext'
 import BenchmarkView from './features/benchmark/BenchmarkView'
-import CommunityView from './features/community/CommunityView'
-import { useUnreadTopics } from './features/community/useUnreadTopics'
+import CommunityView, { type OpenTopicRequest } from './features/community/CommunityView'
+import NotificationsMenu from './features/community/NotificationsMenu'
+import { useCommunityUnread } from './features/community/useCommunityUnread'
 import InterviewWorkspace, {
   type InterviewLaunchRequest,
 } from './features/interview/InterviewWorkspace'
@@ -246,7 +247,15 @@ function Workspace() {
   const savedFetch = useRef(0) // only the latest fetch of the list is applied
 
   const userId = user?.id ?? null
-  const unread = useUnreadTopics(userId) // topics with replies you haven't read, for the sidebar
+  const unread = useCommunityUnread(userId) // unread replies (sidebar) and notifications (bell)
+  // A topic to open from a notification; a new nonce each time, so the same one opens again.
+  const [openTopic, setOpenTopic] = useState<OpenTopicRequest | null>(null)
+  const openTopicNonce = useRef(0)
+  function openFromNotification(postId: number, commentId: number | null) {
+    openTopicNonce.current += 1
+    setOpenTopic({ nonce: openTopicNonce.current, postId, commentId })
+    setView('community')
+  }
   const refreshSaved = useCallback(async () => {
     if (userId === null) return
     const fetchNo = ++savedFetch.current
@@ -344,6 +353,9 @@ function Workspace() {
         </div>
 
           <div className="topbar-actions">
+            {user && (
+              <NotificationsMenu unread={unread.notifications} onOpen={openFromNotification} onChanged={unread.refresh} />
+            )}
             <button
             type="button"
             className="theme-toggle"
@@ -433,7 +445,7 @@ function Workspace() {
           />
         </section>
         <section hidden={shownView !== 'community'}>
-          <CommunityView key={pageKey} unread={unread.topics} onActivity={unread.refresh} />
+          <CommunityView key={pageKey} unread={unread.topics} onActivity={unread.refresh} openRequest={openTopic} />
         </section>
         <section hidden={shownView !== 'benchmark'}>
           <BenchmarkView />

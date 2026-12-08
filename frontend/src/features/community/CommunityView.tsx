@@ -11,7 +11,7 @@ import ReportsView from './ReportsView'
 
 type Screen =
   | { kind: 'list' }
-  | { kind: 'post'; id: number }
+  | { kind: 'post'; id: number; comment?: number | null } // comment: a reply to go to
   | { kind: 'write'; editing: Post | null }
   | { kind: 'reports' }
 
@@ -20,15 +20,32 @@ const START: PostFilters = { section: null, q: '', sort: 'latest' }
 /** The Community page: the topics (every section together, or one), one topic, or the
  * editor. The list's filters (including the chosen section, where New topic posts) are
  * kept here, so going back from a topic shows the same list. */
+/** Opens a topic from elsewhere (a notification), once per nonce, at a reply if given. */
+export interface OpenTopicRequest {
+  nonce: number
+  postId: number
+  commentId: number | null
+}
+
 export default function CommunityView({
   unread = 0,
   onActivity,
+  openRequest = null,
 }: {
   unread?: number // your topics with unread replies (counted by the app, for the sidebar too)
   onActivity?: () => void // a topic was opened, written or changed: the unread count may differ
+  openRequest?: OpenTopicRequest | null
 } = {}) {
   const { user, requireSignIn } = useAuth()
   const [screen, setScreen] = useState<Screen>({ kind: 'list' })
+  // Each open request is acted on once, when it arrives (set while rendering, so no frame
+  // of the previous screen shows). One from before this page was mounted (it was remounted
+  // for another account) was meant for the previous one, so it counts as seen.
+  const [seenOpen, setSeenOpen] = useState<number | null>(openRequest?.nonce ?? null)
+  if (openRequest && openRequest.nonce !== seenOpen) {
+    setSeenOpen(openRequest.nonce)
+    setScreen({ kind: 'post', id: openRequest.postId, comment: openRequest.commentId })
+  }
   // Whether the signed-in account moderates (COMMUNITY_MODERATORS): then Reports, Hide and Pin show.
   const userId = user?.id ?? null
   const [moderates, setModerates] = useState<{ userId: number; yes: boolean } | null>(null)
@@ -89,8 +106,10 @@ export default function CommunityView({
   if (screen.kind === 'post') {
     return (
       <PostView
-        key={screen.id}
+        key={`${screen.id}-${seenOpen ?? 0}`}
         postId={screen.id}
+        focusComment={screen.comment ?? null}
+        onLoaded={onActivity}
         moderator={moderator}
         onBack={() => {
           changed() // votes and comments may have changed

@@ -389,6 +389,18 @@ describe('CommunityView', () => {
     expect(screen.queryByText(/^Replying to/)).not.toBeInTheDocument()
   })
 
+  it('opens a topic from a notification, at the reply it is about', async () => {
+    mockApi()
+    const onActivity = vi.fn()
+    const { rerender } = render(<CommunityView onActivity={onActivity} />, { wrapper: account() })
+    await screen.findByRole('table', { name: 'Topics' })
+    rerender(<CommunityView onActivity={onActivity} openRequest={{ nonce: 1, postId: 1, commentId: COMMENT.id }} />)
+
+    expect(await screen.findByRole('heading', { name: 'Example Corp SWE intern: OA and two rounds' })).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByRole('article', { name: 'Reply 1 by Anonymous' })).toHaveClass('highlighted'))
+    expect(onActivity).toHaveBeenCalled() // opened: the bell and the unread counts may change
+  })
+
   it('posts in the section that is open, with just a text box', async () => {
     const fetchMock = mockApi()
     const user = userEvent.setup()

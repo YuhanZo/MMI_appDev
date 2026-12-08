@@ -43,12 +43,16 @@ function Entry({
 /** A topic, forum style: the post, a summary bar, then the replies and a reply box. */
 export default function PostView({
   postId,
+  focusComment = null,
+  onLoaded,
   moderator = false,
   onBack,
   onEdit,
   onDeleted,
 }: {
   postId: number
+  focusComment?: number | null // a reply to go to once loaded (from a notification)
+  onLoaded?: () => void // opened: its notifications and unread replies are read now
   moderator?: boolean // can hide and pin
   onBack: () => void
   onEdit: (post: Post) => void
@@ -63,6 +67,10 @@ export default function PostView({
   const [replyingTo, setReplyingTo] = useState<Comment | null>(null) // the reply being answered, if any
   const [highlighted, setHighlighted] = useState<number | null>(null)
   const replyBox = useRef<HTMLTextAreaElement>(null)
+  const loaded = useRef(onLoaded)
+  useEffect(() => {
+    loaded.current = onLoaded
+  }, [onLoaded])
   const [sending, setSending] = useState(false)
   const [confirmingDelete, setConfirmingDelete] = useState(false)
   const [reporting, setReporting] = useState<{ post_id: number } | { comment_id: number } | null>(null)
@@ -77,6 +85,7 @@ export default function PostView({
         if (!live) return
         setPost(p)
         setComments(c)
+        loaded.current?.()
       })
       .catch((e) => live && setLoadError(`Couldn't load this topic: ${String(e)}`))
     return () => {
@@ -126,6 +135,14 @@ export default function PostView({
     setHighlighted(id)
     window.setTimeout(() => setHighlighted((h) => (h === id ? null : h)), 2000)
   }
+
+  // Opened from a notification about a reply: go to it once the replies are shown.
+  const focused = useRef(false)
+  useEffect(() => {
+    if (focusComment === null || focused.current || !comments.some((c) => c.id === focusComment)) return
+    focused.current = true
+    showReply(focusComment)
+  })
 
   async function removeReply(id: number) {
     try {

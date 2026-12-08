@@ -1,4 +1,4 @@
-import type { PostSection } from '../../types'
+import type { NotificationItem, PostSection } from '../../types'
 
 export const SECTIONS: { id: PostSection; label: string; one: string; prompt: string }[] = [
   {
@@ -29,4 +29,15 @@ export function ago(iso: string, now: Date = new Date()): string {
 /** 1234 -> "1.2k" */
 export function compact(n: number): string {
   return n < 1000 ? String(n) : `${(n / 1000).toFixed(n < 10_000 ? 1 : 0).replace(/\.0$/, '')}k`
+}
+
+/** What a notification says, e.g. "Data Analyst Intern · Purdue replied to your topic". */
+export function describeNotification(n: NotificationItem): string {
+  if (n.kind === 'helpful') {
+    return n.count > 1 ? `${n.count} people found your topic helpful` : 'Someone found your topic helpful'
+  }
+  if (n.kind === 'replied_to_you') {
+    return n.count > 1 ? `${n.count} replies to your reply` : `${n.actor} replied to you`
+  }
+  return n.count > 1 ? `${n.count} new replies to your topic` : `${n.actor} replied to your topic`
 }

@@ -1,11 +1,11 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { useUnreadTopics } from './useUnreadTopics'
+import { useCommunityUnread } from './useCommunityUnread'
 
 function answer(...counts: number[]) {
   const fetchMock = vi.fn(async () => {
     const topics = counts.length > 1 ? counts.shift()! : counts[0]
-    return { ok: true, status: 200, statusText: 'OK', json: async () => ({ topics }) } as Response
+    return { ok: true, status: 200, statusText: 'OK', json: async () => ({ topics, notifications: topics * 10 }) } as Response
   })
   vi.stubGlobal('fetch', fetchMock)
   return fetchMock
@@ -16,11 +16,12 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-describe('useUnreadTopics', () => {
+describe('useCommunityUnread', () => {
   it('asks on sign-in and again when refreshed', async () => {
     const fetchMock = answer(3, 1)
-    const { result } = renderHook(() => useUnreadTopics(7))
+    const { result } = renderHook(() => useCommunityUnread(7))
     await waitFor(() => expect(result.current.topics).toBe(3))
+    expect(result.current.notifications).toBe(30) // the mock answers notifications = topics x 10
     expect(fetchMock).toHaveBeenCalledWith('/api/community/unread', expect.anything())
 
     act(() => result.current.refresh())
@@ -30,7 +31,7 @@ describe('useUnreadTopics', () => {
   it('asks again every minute and when the tab comes back into view', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
     const fetchMock = answer(0)
-    renderHook(() => useUnreadTopics(7))
+    renderHook(() => useCommunityUnread(7))
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1))
 
     await act(async () => {
@@ -46,7 +47,7 @@ describe('useUnreadTopics', () => {
 
   it('asks nothing signed out, and drops the count when the account changes', async () => {
     const fetchMock = answer(4)
-    const { result, rerender } = renderHook(({ userId }) => useUnreadTopics(userId), {
+    const { result, rerender } = renderHook(({ userId }) => useCommunityUnread(userId), {
       initialProps: { userId: null as number | null },
     })
     expect(result.current.topics).toBe(0)
@@ -60,7 +61,7 @@ describe('useUnreadTopics', () => {
 
   it('keeps the last count when the server cannot be reached', async () => {
     const fetchMock = answer(2)
-    const { result } = renderHook(() => useUnreadTopics(7))
+    const { result } = renderHook(() => useCommunityUnread(7))
     await waitFor(() => expect(result.current.topics).toBe(2))
     fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'))
     act(() => result.current.refresh())
