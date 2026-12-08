@@ -73,7 +73,11 @@ export default function AuthDialog({
               autoFocus
             />
           </label>
-          {signingUp && <p className="auth-hint">3-30 characters: letters, numbers, _ and -.</p>}
+          {signingUp && (
+            <p className="auth-hint">
+              3-30 characters: letters, numbers, _ and -. It's shown on your community posts unless you post anonymously.
+            </p>
+          )}
           <label className="auth-field">
             Password
             <input

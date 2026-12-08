@@ -43,8 +43,8 @@ ABOUT = (
     "2. No names or contact details of interviewers or other candidates.\n"
     "3. Be kind. Mark posts that helped you as Helpful so others find them.\n"
     "4. Report posts that break these rules; moderators will hide them.\n\n"
-    "You're shown by your Profile (target role and school), never by your username. "
-    "Leave those empty to post as Anonymous."
+    "You're shown by your username, or as Anonymous if you choose when posting. Anonymous hides "
+    "you from other members, not from the site's admins."
 )
 
 # (author, days ago, section, text: the first line is the title)

@@ -55,7 +55,7 @@ def test_the_queue_groups_reports_by_post_or_reply(client):
     first = queue[0]
     assert first["title"] == "OA questions inside" and first["post_id"] == post_id
     assert first["reasons"] == {"confidential": 1, "other": 1} and first["notes"] == ["Copies the test."]
-    assert first["hidden"] is False and first["author"] == "Anonymous"
+    assert first["hidden"] is False and first["author"] == "alice"
     assert queue[1]["post_id"] == post_id and queue[1]["text"] == "Buy my course!"
 
 

@@ -98,6 +98,14 @@ describe('AuthDialog', () => {
     expect(JSON.parse(String(init?.body))).toEqual({ username: 'alice', password: 'correct horse', name: 'Alice Smith' })
   })
 
+  it('tells you the username is shown in the community', async () => {
+    mockAuthApi({})
+    const user = userEvent.setup()
+    renderDialog()
+    await user.click(screen.getByRole('button', { name: 'Create an account' }))
+    expect(screen.getByText(/shown on your community posts unless you post anonymously/)).toBeInTheDocument()
+  })
+
   it('shows a taken username', async () => {
     mockAuthApi({
       '/api/auth/register': { status: 409, body: { detail: { message: 'That username is taken.', code: 'username_taken' } } },

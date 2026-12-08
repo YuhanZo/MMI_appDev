@@ -741,11 +741,14 @@ the author may edit or delete a post (`403 not_yours`). A removed or unknown pos
 - `section`: `interview` (interview experiences) | `question` | `experience`: the section the
   writer had open. `body` 3-10,000 characters; its first line is the post's `title`
   (up to 120 characters).
-- **Authors are shown by their Profile, never their username**, the way Blind shows a
-  company instead of a name: `author` is the Profile's target role and university
-  (`"Software Engineer · The Ohio State University"`), or the major, or `"Anonymous"`.
-  It is fixed when the post (or reply) is written, so later Profile edits don't change
-  it. `anonymous: true` (optional, default `false`) posts as `"Anonymous"` instead. `GET /api/community/me` returns `{label}`: how you'd appear on a post written now.
+- **Authors are shown by their username**: `author` is the username of whoever wrote the
+  post or reply, kept with it when written. `anonymous: true` (optional, default `false`)
+  posts as `"Anonymous"` instead; the post still keeps its author's account, so the
+  site's admins can tell who wrote it, but no other member can. Posts and replies written
+  before usernames were shown keep the label they had then (the author's Profile: target
+  role and university, or major), or `"Anonymous"` when that Profile was empty.
+  `GET /api/community/me` returns `{label, moderator}`: how you'd appear on a post written
+  now (your username), and whether you moderate.
 - `PUT /api/community/posts/{id}` takes `{"body": "..."}`: the text changes, the section stays.
 - An account may write 10 posts and 50 replies in any 24 hours; past that, `429
   daily_limit` with a message to show. Moderators have no limit.
@@ -781,15 +784,15 @@ latest 30, newest first, leaving out hidden topics:
 
 ```json
 [{ "id": 4, "kind": "replied", "post_id": 12, "post_title": "Amazon SDE intern: OA, then one final",
-   "comment_id": 31, "actor": "Data Analyst Intern · Purdue University", "count": 3, "read": false,
+   "comment_id": 31, "actor": "alice", "count": 3, "read": false,
    "at": "2026-12-08T15:00:00Z" }]
 ```
 
 - `kind`: `replied` (a reply in your topic), `replied_to_you` (an answer to one of your
   replies; then not also `replied` for that reply) or `helpful` (your topic marked
   Helpful; `actor` and `comment_id` are null, votes being anonymous).
-- `comment_id` is the first reply it is about; `actor` the latest replier's label, never a
-  username; `count` how many were merged: while a notification is unread, more of the same
+- `comment_id` is the first reply it is about; `actor` the latest replier as shown on
+  their reply (username, or an older label); `count` how many were merged: while a notification is unread, more of the same
   kind about the same topic add to it. Nobody is told about their own doings.
 - Opening the topic (`GET /api/community/posts/{id}`) reads its notifications;
   `POST /api/community/notifications/read` reads them all (`204`). Deleting a topic deletes

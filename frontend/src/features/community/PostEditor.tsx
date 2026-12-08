@@ -5,8 +5,8 @@ import { SECTIONS, sectionName } from './labels'
 
 /** Writes a topic in `section` (the section the writer was in), or edits one. Opened from
  * every section together (`section` null), the writer picks one first. Just one text box:
- * the first line becomes the title. The author is shown by their Profile, never their
- * name, so there's nothing else to fill in. */
+ * the first line becomes the title. The author is shown by their username (or as
+ * Anonymous, if ticked), so there's nothing else to fill in. */
 export default function PostEditor({
   section,
   editing = null,

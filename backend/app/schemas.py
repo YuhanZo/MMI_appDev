@@ -502,8 +502,7 @@ MAX_POST_BODY = 10_000
 
 class PostWrite(BaseModel):
     """A new post: just the text, in the section it was written in. Its first line is
-    its title; the author is shown by their Profile, not their name, or as "Anonymous"
-    if they choose."""
+    its title; the author is shown by their username, or as "Anonymous" if they choose."""
 
     model_config = ConfigDict(str_strip_whitespace=True)
 
@@ -527,7 +526,7 @@ class PostSummary(BaseModel):
     section: PostSection
     title: str  # the body's first line
     excerpt: str  # the rest of the body, shortened
-    author: str  # e.g. "Software Engineer · The Ohio State University", or "Anonymous"
+    author: str  # the author's username, or "Anonymous" (older posts: their Profile label then)
     votes: int
     comments: int  # replies
     views: int
@@ -598,7 +597,7 @@ class NotificationItem(BaseModel):
     post_id: int
     post_title: str
     comment_id: int | None  # the first reply it is about, to open the topic at; null for helpful
-    actor: str | None  # the latest replier's label (never a username); null for helpful
+    actor: str | None  # the latest replier's username, or "Anonymous"; null for helpful
     count: int  # merged repeats: "3 people replied"
     read: bool
     at: datetime  # when it last changed

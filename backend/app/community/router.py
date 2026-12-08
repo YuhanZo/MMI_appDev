@@ -1,6 +1,6 @@
 """/api/community: posts in three sections. Anyone can read; writing needs an account,
-and only the author can edit or delete a post. Authors are shown by their Profile
-(identity.py), never by username."""
+and only the author can edit or delete a post. Authors are shown by their username, or as
+"Anonymous" (identity.py)."""
 
 from datetime import datetime, timedelta, timezone
 from typing import Literal
@@ -71,7 +71,7 @@ def _title_and_rest(body: str) -> tuple[str, str]:
 @router.get("/me", response_model=CommunityIdentity)
 def my_identity(user: User = Depends(current_user), db: Session = Depends(get_db)) -> CommunityIdentity:
     """How the signed-in user will appear on a post written now, and whether they moderate."""
-    return CommunityIdentity(label=author_label(db, user), moderator=is_moderator(user))
+    return CommunityIdentity(label=author_label(user), moderator=is_moderator(user))
 
 
 def _participants(db: Session, posts: list[CommunityPost]) -> dict[int, list[str]]:
@@ -228,7 +228,7 @@ def _check_daily_limit(db: Session, user: User, model: type, limit: int, what: s
 def create_post(req: PostWrite, user: User = Depends(current_user), db: Session = Depends(get_db)) -> Post:
     _check_daily_limit(db, user, CommunityPost, MAX_POSTS_PER_DAY, "topics")
     title, _ = _title_and_rest(req.body)
-    label = ANONYMOUS if req.anonymous else author_label(db, user)
+    label = ANONYMOUS if req.anonymous else author_label(user)
     post = CommunityPost(user_id=user.id, section=req.section, title=title, body=req.body, author_label=label)
     db.add(post)
     db.flush()
@@ -375,7 +375,7 @@ def add_comment(
         post_id=post_id,
         user_id=user.id,
         body=req.body,
-        author_label=author_label(db, user),
+        author_label=author_label(user),
         reply_to_id=req.reply_to,
     )
     db.add(comment)

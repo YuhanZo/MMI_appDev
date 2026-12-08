@@ -1,26 +1,18 @@
-"""How people appear in the community: never by username, but the way Blind shows a
-company instead of a name. The label comes from the author's Profile when they post
-(target role and school), and is kept with the post, so later Profile edits don't
-change old posts. With nothing in the Profile, they are "Anonymous"."""
+"""How people appear in the community: by their username, or as "Anonymous" when they
+choose to post anonymously. The name is kept with each post and reply when written.
 
-from sqlalchemy.orm import Session
+Anonymous hides the author from other members only: every post and reply keeps its
+author's user_id, so the site's admins can still tell who wrote it.
+
+Posts and replies written before usernames were shown keep the label they had then (the
+author's Profile: target role and school), or "Anonymous" when that Profile was empty.
+"""
 
 from app.auth.models import User
-from app.models import ProfileRecord
 
 ANONYMOUS = "Anonymous"
 
 
-def label_for(profile: dict | None) -> str:
-    """"Software Engineer · The Ohio State University", or whichever of the two is there."""
-    profile = profile or {}
-    parts = [str(profile.get(key, "")).strip() for key in ("target_role", "university")]
-    parts = [p for p in parts if p]
-    if not parts and str(profile.get("major", "")).strip():
-        parts = [str(profile["major"]).strip()]
-    return " · ".join(parts)[:200] or ANONYMOUS
-
-
-def author_label(db: Session, user: User) -> str:
-    record = db.get(ProfileRecord, user.id)
-    return label_for(record.data if record else None)
+def author_label(user: User) -> str:
+    """How `user` is shown on what they write now (unless they post anonymously)."""
+    return user.username

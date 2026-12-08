@@ -41,15 +41,13 @@ def test_latest_puts_the_most_recently_replied_to_first(client):
 
 def test_participants_are_the_author_then_recent_repliers_once_each(client):
     sign_in_as(client, "alice")
-    client.put("/api/profile", json={"target_role": "alice-role"})
     post_id = new_post(client, "Who joined in")
     for name in ["bob", "carol", "bob", "dave", "erin", "frank", "alice"]:
         sign_in_as(client, name)
-        client.put("/api/profile", json={"target_role": f"{name}-role"})  # labels tell them apart here
         client.post(f"/api/community/posts/{post_id}/comments", json={"body": f"From {name}."})
 
     # Newest repliers first after the author; at most five people, each once.
-    expected = ["alice-role", "frank-role", "erin-role", "dave-role", "bob-role"]
+    expected = ["alice", "frank", "erin", "dave", "bob"]
     assert items(client)[0]["participants"] == expected
     assert client.get(f"/api/community/posts/{post_id}").json()["participants"] == expected
 

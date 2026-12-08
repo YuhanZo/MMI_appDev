@@ -67,14 +67,14 @@ def test_comments_are_listed_oldest_first_for_everyone(client):
     post_id = new_post(client)
     first = client.post(f"/api/community/posts/{post_id}/comments", json={"body": "  Thanks!  "})
     assert first.status_code == 201
-    assert first.json()["body"] == "Thanks!" and first.json()["author"] == "Anonymous" and first.json()["mine"] is True
+    assert first.json()["body"] == "Thanks!" and first.json()["author"] == "alice" and first.json()["mine"] is True
     sign_in_as(client, "bob")
     client.post(f"/api/community/posts/{post_id}/comments", json={"body": "Same here."})
 
     client.cookies.clear()  # reading is open
     comments = client.get(f"/api/community/posts/{post_id}/comments").json()
     assert [(c["body"], c["mine"]) for c in comments] == [("Thanks!", False), ("Same here.", False)]
-    assert all(c["author"] == "Anonymous" for c in comments)  # no profiles: never the username
+    assert [c["author"] for c in comments] == ["alice", "bob"]  # by username
     assert client.get(f"/api/community/posts/{post_id}").json()["comments"] == 2
 
 

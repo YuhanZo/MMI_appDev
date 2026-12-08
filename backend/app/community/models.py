@@ -18,7 +18,7 @@ class CommunityPost(Base):
     section: Mapped[str] = mapped_column(String(20), index=True)  # interview | question | experience
     title: Mapped[str] = mapped_column(String(150))  # the body's first line
     body: Mapped[str] = mapped_column(Text)
-    # Who the author was shown as when they posted (see identity.py); never the username.
+    # Who the author was shown as when they posted (see identity.py): their username or "Anonymous".
     author_label: Mapped[str] = mapped_column(String(200))
     # Kept on the post so lists can sort by them without counting every time.
     vote_count: Mapped[int] = mapped_column(Integer, default=0)

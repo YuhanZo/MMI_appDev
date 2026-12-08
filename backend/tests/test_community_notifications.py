@@ -45,7 +45,7 @@ def test_replies_to_your_topic_are_merged_while_unread(client):
     assert (note["kind"], note["count"], note["read"]) == ("replied", 2, False)
     assert note["post_id"] == post and note["post_title"] == "SWE intern: two rounds"
     assert note["comment_id"] == first  # where reading starts
-    assert note["actor"] == "Anonymous"  # carol's label (no Profile), never a username
+    assert note["actor"] == "carol"  # the latest replier
     assert unread(client) == 1
 
 
@@ -57,13 +57,13 @@ def test_opening_the_topic_reads_its_notifications_and_new_ones_start_fresh(clie
 
     sign_in_as(client, "alice")
     client.get(f"/api/community/posts/{post}")
-    assert brief(client) == [("replied", 1, "Anonymous", True)]
+    assert brief(client) == [("replied", 1, "bob", True)]
     assert unread(client) == 0
 
     sign_in_as(client, "bob")
     reply(client, post, "Another one.")
     sign_in_as(client, "alice")
-    assert brief(client) == [("replied", 1, "Anonymous", False), ("replied", 1, "Anonymous", True)]
+    assert brief(client) == [("replied", 1, "bob", False), ("replied", 1, "bob", True)]
 
 
 def test_an_answer_to_your_reply_tells_you_once_even_on_your_own_topic(client):
@@ -75,14 +75,14 @@ def test_an_answer_to_your_reply_tells_you_once_even_on_your_own_topic(client):
     bobs = reply(client, post, "Practice graphs.", reply_to=mine)
 
     sign_in_as(client, "alice")
-    assert brief(client) == [("replied_to_you", 1, "Anonymous", False)]  # not also "replied"
+    assert brief(client) == [("replied_to_you", 1, "bob", False)]  # not also "replied"
 
     sign_in_as(client, "carol")
     reply(client, post, "Agreed with bob.", reply_to=bobs)
     sign_in_as(client, "bob")
-    assert brief(client) == [("replied_to_you", 1, "Anonymous", False)]
+    assert brief(client) == [("replied_to_you", 1, "carol", False)]
     sign_in_as(client, "alice")
-    assert ("replied", 1, "Anonymous", False) in brief(client)  # carol's reply is in her topic
+    assert ("replied", 1, "carol", False) in brief(client)  # carol's reply is in her topic
 
 
 def test_helpful_votes_are_anonymous_and_merged(client):

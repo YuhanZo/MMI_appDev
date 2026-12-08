@@ -4,7 +4,6 @@ username; who can read and write them; and the list's search, sorting and paging
 import pytest
 from sqlalchemy import update
 
-from app.community.identity import label_for
 from app.community.models import CommunityPost
 from conftest import sign_in_as
 
@@ -27,37 +26,35 @@ def set_profile(client, **fields):
 # --- Who you are shown as ---
 
 
-def test_labels_come_from_the_profile():
-    assert label_for({"target_role": "Software Engineer", "university": "The Ohio State University"}) == (
-        "Software Engineer · The Ohio State University"
-    )
-    assert label_for({"university": "Purdue University"}) == "Purdue University"
-    assert label_for({"major": "Computer Science"}) == "Computer Science"
-    assert label_for({"name": "Jane Doe"}) == "Anonymous"  # never the name
-    assert label_for(None) == "Anonymous"
-
-
-def test_posts_show_the_profile_not_the_username(client):
+def test_posts_and_replies_show_the_username_whatever_the_profile(client):
     sign_in_as(client, "alice")
-    assert post(client)["author"] == "Anonymous"  # no profile yet
+    assert client.get("/api/community/me").json() == {"label": "alice", "moderator": False}
+    created = post(client)  # no Profile yet: still her username, not "Anonymous"
+    assert created["author"] == "alice"
 
     set_profile(client, name="Alice Smith", target_role="Data Scientist", university="Ohio State")
-    assert client.get("/api/community/me").json() == {"label": "Data Scientist · Ohio State", "moderator": False}
-    created = post(client)
-    assert created["author"] == "Data Scientist · Ohio State"
-    assert "alice" not in str(created) and "Alice Smith" not in str(created)
-
-    # A later Profile change doesn't rewrite what was posted.
-    set_profile(client, target_role="Product Manager")
-    assert client.get(f"/api/community/posts/{created['id']}").json()["author"] == "Data Scientist · Ohio State"
+    assert post(client)["author"] == "alice"  # never the Profile's name or role
+    sign_in_as(client, "bob")
+    res = client.post(f"/api/community/posts/{created['id']}/comments", json={"body": "Thanks!"})
+    assert res.json()["author"] == "bob"
 
 
-def test_a_post_can_be_anonymous_even_with_a_profile(client):
+def test_a_post_can_be_anonymous_but_still_knows_its_author(client, session):
     sign_in_as(client, "alice")
-    set_profile(client, target_role="Data Scientist", university="Ohio State")
     created = post(client, anonymous=True)
     assert created["author"] == "Anonymous" and created["mine"] is True
-    assert post(client)["author"] == "Data Scientist · Ohio State"  # the default is the Profile
+    assert "alice" not in str(client.get(f"/api/community/posts/{created['id']}").json())
+    stored = session.get(CommunityPost, created["id"])
+    assert stored.user_id is not None  # admins can still tell who wrote it
+    assert post(client)["author"] == "alice"  # the default is the username
+
+
+def test_older_posts_keep_the_label_they_were_written_with(client, session):
+    sign_in_as(client, "alice")
+    created = post(client)
+    session.execute(update(CommunityPost).where(CommunityPost.id == created["id"]).values(author_label="Data Scientist · Ohio State"))
+    session.commit()
+    assert client.get(f"/api/community/posts/{created['id']}").json()["author"] == "Data Scientist · Ohio State"
 
 
 def test_the_identity_preview_needs_an_account(client):

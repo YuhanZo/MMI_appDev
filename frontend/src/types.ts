@@ -346,7 +346,7 @@ export type PostSection = 'interview' | 'question' | 'experience'
 export interface PostWrite {
   section: PostSection
   body: string
-  anonymous: boolean // shown as "Anonymous" instead of the Profile label
+  anonymous: boolean // shown as "Anonymous" instead of the username
 }
 
 export interface PostSummary {
@@ -354,7 +354,7 @@ export interface PostSummary {
   section: PostSection
   title: string // the body's first line
   excerpt: string
-  author: string // from the author's Profile, e.g. "Software Engineer · Ohio State", or "Anonymous"
+  author: string // the author's username, or "Anonymous" (older posts: their Profile label then)
   votes: number
   comments: number // replies
   views: number

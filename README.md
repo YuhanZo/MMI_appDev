@@ -162,7 +162,7 @@ the audio to Google for recognition; nothing goes through our backend.
 │   │   ├── main.py            app setup, CORS, table creation, /api/health
 │   │   ├── community/         posts in three sections (see Community)
 │   │   │   ├── models.py      community_posts, community_comments, community_votes, community_reads
-│   │   │   ├── identity.py    how authors are shown: a label from their Profile, never the username
+│   │   │   ├── identity.py    how authors are shown: their username, or Anonymous
 │   │   │   ├── reading.py     what's new and unread for each account (tracked posts, last reply seen)
 │   │   │   ├── notifications.py  replies to your topic or your reply, Helpful on your topic
 │   │   │   ├── moderation.py  moderators (COMMUNITY_MODERATORS): the report queue, hide, restore, pin
@@ -297,8 +297,8 @@ drift apart.
 | GET | `/api/community/unread` | signed in; `{topics, notifications}`: how many posts you wrote or replied to have unread replies, and how many notifications are unread |
 | GET | `/api/community/notifications` | signed in; your latest 30 `NotificationItem` `{id, kind: replied\|replied_to_you\|helpful, post_id, post_title, comment_id, actor, count, read, at}`, newest first |
 | POST | `/api/community/notifications/read` | signed in; marks them all read → `204` |
-| GET | `/api/community/me` | signed in; `{label, moderator}`: how you'd appear on a post written now (from your Profile), and whether you moderate |
-| POST | `/api/community/posts` | signed in; `{section, body, anonymous?}` → `201 Post`; the first line is the title, the author is shown by their Profile (or as Anonymous); `429 daily_limit` past 10 posts in 24 h |
+| GET | `/api/community/me` | signed in; `{label, moderator}`: how you'd appear on a post written now (your username), and whether you moderate |
+| POST | `/api/community/posts` | signed in; `{section, body, anonymous?}` → `201 Post`; the first line is the title, the author is shown by their username (or as Anonymous); `429 daily_limit` past 10 posts in 24 h |
 | GET | `/api/community/posts/{id}` | `Post`: the full text; counts a view; `404 not_found` if unknown or removed |
 | PUT / DELETE | `/api/community/posts/{id}` | the author only (`403 not_yours`): `{body}` replaces the text / `204` deletes it (with its replies and votes) |
 | POST / DELETE | `/api/community/posts/{id}/vote` | signed in; mark helpful / take it back → `VoteResult {votes, voted}`; not your own post (`409 own_post`) |
@@ -825,10 +825,12 @@ with three sections. The code lives in `backend/app/community/`.
 - **Posting is just text**, in the category that's chosen (Interview Experiences,
   Questions or Experience; under All the writer picks one): no form to fill in. The first
   line is the title.
-- **Authors are shown by their Profile, never their username** (`community/identity.py`),
-  like Blind: target role and university, or major, or "Anonymous" when the Profile has
-  neither. The label is fixed when posting, so later Profile edits don't change old posts.
-  Ticking "Post anonymously" posts as "Anonymous" whatever the Profile says.
+- **Authors are shown by their username** (`community/identity.py`), kept with each post
+  and reply. Ticking "Post anonymously" posts as "Anonymous": other members can't tell
+  who wrote it, but the post keeps its author's account, so the site's admins can. Sign-up
+  says the username is shown on community posts. Posts and replies from before usernames
+  were shown keep their old label (the author's Profile then, or "Anonymous" when it was
+  empty).
 - **No exact questions.** The editor's prompt and the pinned About post ask for the
   process and what was covered in general terms, never an exact question or anything
   under an NDA.
