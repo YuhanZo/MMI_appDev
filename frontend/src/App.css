@@ -382,8 +382,17 @@
   text-transform: uppercase;
 }
 
+.page-head {
+  margin-bottom: var(--page-head-gap);
+}
+
+/* A subtitle sits just under the title; the head's own margin spaces the content. */
 .page-head h1 {
   margin-bottom: var(--aivana-space-1);
+}
+
+.page-head > :last-child {
+  margin-bottom: 0;
 }
 
 .page-sub {

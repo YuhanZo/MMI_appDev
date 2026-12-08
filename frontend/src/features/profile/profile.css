@@ -4,11 +4,11 @@
 }
 
 .career-profile-heading {
-  margin-bottom: var(--aivana-space-6);
+  margin-bottom: var(--page-head-gap);
 }
 
 .career-profile-heading h1 {
-  margin-bottom: 2px;
+  margin-bottom: 0;
 }
 
 .career-profile-helper {

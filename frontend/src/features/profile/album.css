@@ -185,7 +185,6 @@
   background: var(--album-stage);
 }
 
-.album-page .career-profile-heading { margin-bottom: var(--aivana-space-4); }
 .album-page .career-profile-heading h1 { font-size: 34px; }
 
 .album-page-bar {

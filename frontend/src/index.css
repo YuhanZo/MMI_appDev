@@ -5,6 +5,8 @@
   /* The site's one typeface, bundled with the app (see main.tsx) so it looks the same everywhere.
      Code keeps --aivana-font-mono. */
   --font-body: 'Noto Serif Variable', 'Noto Serif', Georgia, serif;
+  /* Space between a page's title (and its subtitle, if any) and the content below. */
+  --page-head-gap: 20px;
 
   font: 14px/1.5 var(--font-body);
   color: var(--aivana-color-text-primary);
