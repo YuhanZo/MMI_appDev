@@ -60,6 +60,20 @@ describe('ProfileOverview', () => {
     render(<ProfileOverview onOpenAlbum={() => {}} onEdit={() => {}} />, { wrapper: account() })
     expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't load your practice history")
   })
+
+  it('celebrates the 10th completed interview once', async () => {
+    const done = Array.from({ length: 10 }, (_, i) => ({ ...daysAgo(i, [7]), id: `d${i}`, completed: true }))
+    mockHistory(done)
+    const { unmount } = render(<ProfileOverview onOpenAlbum={() => {}} onEdit={() => {}} />, { wrapper: account() })
+    const dialog = await screen.findByRole('dialog', { name: '10 interviews completed' })
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Thanks' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    unmount()
+
+    render(<ProfileOverview onOpenAlbum={() => {}} onEdit={() => {}} />, { wrapper: account() })
+    expect(await screen.findByRole('region', { name: 'Interview album' })).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
 })
 
 describe('ProfilePage', () => {

@@ -14,6 +14,8 @@ import {
 } from './practiceActivity'
 import { displayName, useAuth } from '../auth/authContext'
 import AlbumList from './AlbumList'
+import MilestoneDialog from './MilestoneDialog'
+import { dueMilestone, markMilestones, seenMilestones } from './milestones'
 import { useProfile } from './profileContext'
 import { emptyProfile } from './profileStorage'
 
@@ -76,17 +78,27 @@ export default function ProfileOverview({ onEdit, onOpenAlbum }: { onEdit: () =>
   const [history, setHistory] = useState<InterviewHistoryItem[] | null>(null)
   const [error, setError] = useState(false)
   const [year, setYear] = useState(() => today.getFullYear())
+  const [milestone, setMilestone] = useState<number | null>(null)
+  const userId = user?.id
 
   useEffect(() => {
     let cancelled = false
     api
       .getInterviewHistory()
-      .then((items) => !cancelled && setHistory(items))
+      .then((items) => {
+        if (cancelled) return
+        setHistory(items)
+        if (userId === undefined) return
+        // Celebrate a newly reached milestone once, then remember it for this account.
+        const completed = items.filter((item) => item.completed).length
+        setMilestone(dueMilestone(completed, seenMilestones(userId)))
+        markMilestones(userId, completed)
+      })
       .catch(() => !cancelled && setError(true))
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [userId])
 
   const days = useMemo(() => sessionsByDay(history ?? []), [history])
   const { current, best } = useMemo(() => streaks(days, today), [days, today])
@@ -211,6 +223,7 @@ export default function ProfileOverview({ onEdit, onOpenAlbum }: { onEdit: () =>
 
         {history !== null && <AlbumList history={history} onOpen={onOpenAlbum} />}
       </div>
+      {milestone !== null && <MilestoneDialog milestone={milestone} onClose={() => setMilestone(null)} />}
     </div>
   )
 }

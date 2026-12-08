@@ -470,3 +470,47 @@
   .album-row-date { display: none; }
 }
 
+/* ---------- Milestone note: a medal with ring text and a foil number ---------- */
+.milestone-dialog {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--album-gold);
+  background: var(--album-face);
+  text-align: center;
+}
+
+.milestone-dialog h2 {
+  font-family: var(--album-serif);
+  font-size: 26px;
+}
+
+.milestone-medal {
+  position: relative;
+  width: 140px;
+  height: 140px;
+  margin: var(--aivana-space-2) auto 0;
+}
+
+.milestone-medal svg {
+  width: 100%;
+  height: 100%;
+}
+
+.milestone-medal text {
+  fill: var(--album-ring);
+  font-family: Georgia, serif;
+  font-size: 9px;
+  letter-spacing: 2px;
+}
+
+.milestone-number {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font: italic 600 56px/1 var(--album-serif);
+}
+
+.milestone-dialog .modal-actions {
+  justify-content: center;
+}
