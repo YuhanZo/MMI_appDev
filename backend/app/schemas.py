@@ -239,9 +239,12 @@ class InterviewStats(BaseModel):
 
 
 class InterviewHistoryItem(BaseModel):
-    """One practice interview, for the profile's activity chart, streaks and scores."""
+    """One practice interview, for the profile's activity chart, streaks, scores and album."""
 
+    id: str  # the interview session's id (coding: the coding session's)
     started_at: datetime  # UTC
+    company: str  # coding: empty
+    position: str  # coding: the problem's title
     mode: InterviewMode | Literal["coding"]
     answered: int  # questions answered so far, 0-5 (coding: 1 once it has been scored)
     completed: bool  # all five answered (coding: ended and scored)

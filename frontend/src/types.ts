@@ -153,7 +153,10 @@ export interface InterviewStats {
 
 /** One practice interview, for the profile's activity chart, streaks and scores. */
 export interface InterviewHistoryItem {
+  id: string // the interview session's id (coding: the coding session's)
   started_at: string // ISO time, UTC
+  company: string // coding: empty
+  position: string // coding: the problem's title
   mode: InterviewMode | 'coding'
   answered: number // questions answered so far, 0-5 (coding: 1 once scored)
   completed: boolean // all five answered (coding: ended and scored)

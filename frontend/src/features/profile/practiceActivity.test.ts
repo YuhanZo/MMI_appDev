@@ -3,7 +3,10 @@ import type { InterviewHistoryItem } from '../../types'
 import { activityLevel, bandOf, dayKey, scoreSummary, sessionsByDay, streaks, yearWeeks } from './practiceActivity'
 
 const item = (started: Date, scores: number[] = []): InterviewHistoryItem => ({
+  id: started.toISOString(),
   started_at: started.toISOString(),
+  company: 'Example Company',
+  position: 'Software Engineer Intern',
   mode: 'behavioral',
   answered: scores.length,
   completed: scores.length === 5,

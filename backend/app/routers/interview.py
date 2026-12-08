@@ -5,6 +5,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app import interview_data, mock_data
+from app.coding_problems import BY_ID as CODING_PROBLEMS
 from app.aivana import AivanaError
 from app.auth.deps import current_user
 from app.auth.models import User
@@ -227,7 +228,8 @@ def interview_history(
     since: datetime, user: User = Depends(current_user), db: Session = Depends(get_db)
 ) -> list[InterviewHistoryItem]:
     """Every practice interview started since `since` -- behavioral, technical and coding --
-    oldest first: when it started, how far it got and its scores. The profile turns these
+    oldest first: when it started, for which company and role (a coding interview: its
+    problem's title), how far it got and its scores. The profile turns these
     into days in the user's own time zone, so the server doesn't group by day."""
     since_utc = since.astimezone(timezone.utc) if since.tzinfo else _utc(since)
     records = db.scalars(
@@ -242,7 +244,10 @@ def interview_history(
         answered = [turn for turn in record.turns if turn.answer is not None]
         items.append(
             InterviewHistoryItem(
+                id=record.id,
                 started_at=_utc(record.created_at),
+                company=record.company,
+                position=record.position,
                 mode=record.mode,
                 answered=len(answered),
                 completed=record.current_question_index >= QUESTIONS_PER_SESSION,
@@ -255,7 +260,10 @@ def interview_history(
         overall = (coding.feedback or {}).get("overall")
         items.append(
             InterviewHistoryItem(
+                id=coding.id,
                 started_at=_utc(coding.created_at),
+                company="",
+                position=problem.title if (problem := CODING_PROBLEMS.get(coding.problem_id)) else coding.problem_id,
                 mode="coding",
                 answered=1 if overall else 0,
                 completed=coding.status == "completed",

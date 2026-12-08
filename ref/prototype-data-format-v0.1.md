@@ -464,11 +464,14 @@ interviews of that mode with all five questions answered since `since`, and ever
 
 `GET /api/interview/history?since=2025-11-16T05:00:00.000Z` returns a list of these,
 oldest first: every practice interview started since `since`. The profile overview
-groups them into days in the user's own time zone.
+groups them into days in the user's own time zone and shows each one in its album.
 
 ```json
 {
+  "id": "0b6f9a8e-2c4d-4f7e-9a51-3d2e8c7b1f60",
   "started_at": "2026-11-12T15:04:05.123456Z",
+  "company": "Example Company",
+  "position": "Software Engineer Intern",
   "mode": "behavioral",
   "answered": 5,
   "completed": true,
@@ -476,7 +479,10 @@ groups them into days in the user's own time zone.
 }
 ```
 
+- `id`: the interview session's id (for `coding`, the coding session's).
 - `started_at`: UTC.
+- `company`, `position`: as the interview was started; for `coding`, `company` is empty
+  and `position` is the problem's title.
 - `mode`: `behavioral` | `technical` | `coding` (see section 14).
 - `answered`: questions answered so far, 0-5; `completed` is true once all five are.
 - `scores`: the answered questions' scores (1-10), in question order.

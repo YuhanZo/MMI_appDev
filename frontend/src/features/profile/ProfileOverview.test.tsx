@@ -25,7 +25,7 @@ const daysAgo = (n: number, scores: number[] = []): InterviewHistoryItem => {
   const at = new Date()
   at.setHours(12, 0, 0, 0)
   at.setDate(at.getDate() - n)
-  return { started_at: at.toISOString(), mode: 'behavioral', answered: scores.length, completed: false, scores }
+  return { id: `s${n}`, started_at: at.toISOString(), company: 'Example Company', position: 'Software Engineer Intern', mode: 'behavioral', answered: scores.length, completed: false, scores }
 }
 
 describe('ProfileOverview', () => {

@@ -698,7 +698,7 @@ def history(client, since):
 
 def test_history_lists_each_started_interview_with_its_progress_and_scores(client, monkeypatch):
     complete_generated_session(client, monkeypatch, scores=(4, 5, 6, 7, 8))
-    create_generated_session(client, monkeypatch, mode="technical")  # started, nothing answered
+    started = create_generated_session(client, monkeypatch, mode="technical")  # started, nothing answered
 
     res = history(client, "2020-01-01T00:00:00-05:00")
     assert res.status_code == 200
@@ -707,6 +707,8 @@ def test_history_lists_each_started_interview_with_its_progress_and_scores(clien
     assert (second["mode"], second["answered"], second["completed"], second["scores"]) == ("technical", 0, False, [])
     assert first["started_at"] <= second["started_at"]
     assert first["started_at"].endswith(("Z", "+00:00"))
+    assert (first["company"], first["position"]) == ("Aivana", "Backend Engineer")
+    assert second["id"] == started["session_id"] != first["id"]
 
 
 def test_history_leaves_out_interviews_started_before_since(client, monkeypatch):

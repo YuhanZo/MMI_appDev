@@ -204,6 +204,8 @@ def test_coding_interviews_count_in_the_practice_history(client):
         (True, 1, [coding_ai.MOCK_FEEDBACK.overall]),
         (False, 0, []),
     ]
+    assert items[0]["id"] == scored
+    assert (items[0]["company"], items[0]["position"]) == ("", "Two Items Within Budget")
 
 
 def hold(session, session_id, seconds):
