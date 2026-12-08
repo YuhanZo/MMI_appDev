@@ -66,9 +66,11 @@ function mockApi({
   limited = false,
   marks = {} as Record<number, Pick<Post, 'new' | 'unread' | 'read'>>,
   nothingHot = false,
+  quoteRemoved = false, // the first reply answers one that was since removed
 } = {}) {
   const posts = new Map<number, Post>([{ ...REPORT, pinned }, QUESTION].map((p) => [p.id, { ...p, ...marks[p.id] }]))
-  const comments = new Map<number, Comment[]>([[1, [COMMENT]], [2, []]])
+  const first = quoteRemoved ? { ...COMMENT, reply_to: { id: 3, author: null, excerpt: null, removed: true } } : COMMENT
+  const comments = new Map<number, Comment[]>([[1, [first]], [2, []]])
   const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
     const method = init?.method ?? 'GET'
     const body = init?.body ? JSON.parse(String(init.body)) : undefined
@@ -103,7 +105,9 @@ function mockApi({
       const post = posts.get(id)!
       if (match[2] === '/comments' && method === 'GET') return json(comments.get(id))
       if (match[2] === '/comments' && method === 'POST') {
-        const added = { id: 70, author: ME, body: body.body, mine: true, created_at: '2026-12-06T10:00:00Z' }
+        const quoted = body.reply_to ? comments.get(id)!.find((c) => c.id === body.reply_to) : undefined
+        const reply_to = quoted ? { id: quoted.id, author: quoted.author, excerpt: quoted.body, removed: false } : null
+        const added = { id: 70, author: ME, body: body.body, mine: true, created_at: '2026-12-06T10:00:00Z', reply_to }
         comments.set(id, [...comments.get(id)!, added])
         return json(added, 201)
       }
@@ -344,6 +348,45 @@ describe('CommunityView', () => {
     await user.click(await screen.findByRole('button', { name: 'Example Corp SWE intern: OA and two rounds' }))
     await user.click(await screen.findByRole('button', { name: 'Back to topics' }))
     expect(onActivity).toHaveBeenCalled()
+  })
+
+  it('answers one reply, quoting it, and goes to the quoted reply', async () => {
+    const fetchMock = mockApi()
+    const user = userEvent.setup()
+    render(<CommunityView />, { wrapper: account() })
+    await user.click(await screen.findByRole('button', { name: 'Example Corp SWE intern: OA and two rounds' }))
+
+    const first = await screen.findByRole('article', { name: 'Reply 1 by Anonymous' })
+    await user.click(within(first).getByRole('button', { name: 'Reply to Anonymous' }))
+    expect(screen.getByText(/^Replying to/)).toHaveTextContent('Replying to Anonymous')
+    expect(screen.getByLabelText('Reply')).toHaveFocus()
+
+    await user.type(screen.getByLabelText('Reply'), 'Glad it helped!')
+    await user.click(screen.getByRole('button', { name: 'Reply' }))
+    await waitFor(() => expect(calls(fetchMock, 'POST', '/api/community/posts/1/comments')).toHaveLength(1))
+    expect(JSON.parse(String(calls(fetchMock, 'POST', '/api/community/posts/1/comments')[0][1]?.body))).toEqual({
+      body: 'Glad it helped!',
+      reply_to: COMMENT.id,
+    })
+    expect(screen.queryByText(/^Replying to/)).not.toBeInTheDocument()
+
+    const answer = await screen.findByRole('article', { name: /^Reply 2 by/ })
+    const quote = within(answer).getByRole('button', { name: /Anonymous: “Thanks, this helps!”/ })
+    await user.click(quote)
+    expect(first).toHaveClass('highlighted')
+  })
+
+  it('can stop answering a reply, and shows a quote of a removed reply as removed', async () => {
+    mockApi({ quoteRemoved: true })
+    const user = userEvent.setup()
+    render(<CommunityView />, { wrapper: account() })
+    await user.click(await screen.findByRole('button', { name: 'Example Corp SWE intern: OA and two rounds' }))
+
+    const first = await screen.findByRole('article', { name: 'Reply 1 by Anonymous' })
+    expect(within(first).getByText('↪ In reply to a reply that was removed')).toBeInTheDocument()
+    await user.click(within(first).getByRole('button', { name: 'Reply to Anonymous' }))
+    await user.click(screen.getByRole('button', { name: "Don't reply to them" }))
+    expect(screen.queryByText(/^Replying to/)).not.toBeInTheDocument()
   })
 
   it('posts in the section that is open, with just a text box', async () => {

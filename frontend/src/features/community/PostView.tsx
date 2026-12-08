@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import * as api from '../../api'
 import { Icon } from '../../icons'
 import type { Comment, Post, ReportResult } from '../../types'
@@ -9,9 +9,23 @@ import { Category } from './PostList'
 import ReportDialog from './ReportDialog'
 
 /** One entry in the topic: the avatar beside the author, when, and what they wrote. */
-function Entry({ author, at, label, children }: { author: string; at: string; label: string; children: ReactNode }) {
+function Entry({
+  author,
+  at,
+  label,
+  id,
+  highlighted = false,
+  children,
+}: {
+  author: string
+  at: string
+  label: string
+  id?: string
+  highlighted?: boolean // just jumped to from a reply quoting it
+  children: ReactNode
+}) {
   return (
-    <article className="community-entry" aria-label={label}>
+    <article id={id} className={`community-entry${highlighted ? ' highlighted' : ''}`} aria-label={label}>
       <Avatar name={author} size={44} />
       <div className="community-entry-main">
         <header className="community-entry-head">
@@ -46,6 +60,9 @@ export default function PostView({
   const [loadError, setLoadError] = useState('')
   const [actionError, setActionError] = useState('')
   const [reply, setReply] = useState('')
+  const [replyingTo, setReplyingTo] = useState<Comment | null>(null) // the reply being answered, if any
+  const [highlighted, setHighlighted] = useState<number | null>(null)
+  const replyBox = useRef<HTMLTextAreaElement>(null)
   const [sending, setSending] = useState(false)
   const [confirmingDelete, setConfirmingDelete] = useState(false)
   const [reporting, setReporting] = useState<{ post_id: number } | { comment_id: number } | null>(null)
@@ -84,8 +101,9 @@ export default function PostView({
     setSending(true)
     setActionError('')
     try {
-      const added = await api.addComment(post.id, reply.trim())
+      const added = await api.addComment(post.id, reply.trim(), replyingTo?.id ?? null)
       setComments((c) => [...c, added])
+      setReplyingTo(null)
       setPost((p) => (p ? { ...p, comments: p.comments + 1, participants: p.participants.includes(added.author) ? p.participants : [...p.participants, added.author].slice(0, 5) } : p))
       setReply('')
     } catch (err) {
@@ -93,6 +111,20 @@ export default function PostView({
     } finally {
       setSending(false)
     }
+  }
+
+  // Reply to one reply: the box says whom it answers, and the reply will quote it.
+  async function answer(c: Comment) {
+    if (!(await requireSignIn())) return
+    setReplyingTo(c)
+    replyBox.current?.focus()
+  }
+
+  // From a quote, go to the reply it quotes and light it up briefly.
+  function showReply(id: number) {
+    document.getElementById(`reply-${id}`)?.scrollIntoView?.({ behavior: 'smooth', block: 'center' })
+    setHighlighted(id)
+    window.setTimeout(() => setHighlighted((h) => (h === id ? null : h)), 2000)
   }
 
   async function removeReply(id: number) {
@@ -265,9 +297,27 @@ export default function PostView({
 
       <section aria-label="Replies">
         {comments.map((c, i) => (
-          <Entry key={c.id} author={c.author} at={c.created_at} label={`Reply ${i + 1} by ${c.author}`}>
+          <Entry
+            key={c.id}
+            id={`reply-${c.id}`}
+            highlighted={highlighted === c.id}
+            author={c.author}
+            at={c.created_at}
+            label={`Reply ${i + 1} by ${c.author}`}
+          >
+            {c.reply_to &&
+              (c.reply_to.removed ? (
+                <p className="community-quote removed">↪ In reply to a reply that was removed</p>
+              ) : (
+                <button type="button" className="community-quote" onClick={() => showReply(c.reply_to!.id)}>
+                  ↪ <strong>{c.reply_to.author}</strong>: “{c.reply_to.excerpt}”
+                </button>
+              ))}
             <p className="community-body">{c.body}</p>
             <div className="community-entry-actions">
+              <button type="button" className="community-text-btn" aria-label={`Reply to ${c.author}`} onClick={() => void answer(c)}>
+                Reply
+              </button>
               {c.mine ? (
                 <button type="button" className="community-text-btn" onClick={() => void removeReply(c.id)}>
                   Delete reply
@@ -289,9 +339,22 @@ export default function PostView({
 
       {user ? (
         <form className="community-reply" onSubmit={(e) => void sendReply(e)}>
+          {replyingTo && (
+            <p className="community-replying">
+              Replying to <strong>{replyingTo.author}</strong>
+              <button
+                type="button"
+                className="community-text-btn"
+                aria-label="Don't reply to them"
+                onClick={() => setReplyingTo(null)}
+              >
+                ×
+              </button>
+            </p>
+          )}
           <label className="post-field">
             Reply
-            <textarea rows={4} maxLength={2000} value={reply} onChange={(e) => setReply(e.target.value)} />
+            <textarea ref={replyBox} rows={4} maxLength={2000} value={reply} onChange={(e) => setReply(e.target.value)} />
           </label>
           <button type="submit" className="btn-filled" disabled={sending || !reply.trim()}>
             {sending ? 'Posting…' : 'Reply'}

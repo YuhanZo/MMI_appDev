@@ -856,7 +856,8 @@ with three sections. The code lives in `backend/app/community/`.
   avatars (the author first), replies, views and last activity. New topic opens
   one text box that says where it posts and as whom, with a "Post anonymously" box. A topic shows the post with
   Helpful, a summary bar, then the replies and a reply box; its author can edit or
-  delete it. Signed out, New topic, Helpful and Reply open the sign-in dialog.
+  delete it. Reply under a reply answers that one: the box says "Replying to …", and the
+  new reply starts with a quote of it (author and opening words) that jumps to it. Signed out, New topic, Helpful and Reply open the sign-in dialog.
 - **Views** count each time a topic is opened (no per-person tracking).
 - **New and unread** (`reading.py`, like Discourse's New and Unread, simplified): posts you
   wrote or replied to are tracked; replies by others since you last opened one are

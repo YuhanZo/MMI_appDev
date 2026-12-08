@@ -391,12 +391,21 @@ export interface CommunityIdentity {
   moderator: boolean
 }
 
+/** The reply a reply answers: its author and opening words, or that it was removed. */
+export interface ReplyTo {
+  id: number
+  author: string | null
+  excerpt: string | null // up to 80 characters
+  removed: boolean // deleted or hidden since
+}
+
 export interface Comment {
   id: number
   author: string
   body: string
   mine: boolean
   created_at: string
+  reply_to?: ReplyTo | null // optional here so test data can leave it out
 }
 
 export interface VoteResult {
