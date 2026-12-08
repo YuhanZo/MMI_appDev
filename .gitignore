@@ -241,3 +241,6 @@ ROADMAP.md
 
 # JSearch response cache (backend/app/job_api.py) -- regenerated on demand
 backend/.job_cache/
+
+# Standalone Scenario evaluation artifacts -- local runs may contain model replies
+backend/evaluation_runs/

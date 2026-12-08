@@ -1,0 +1,3894 @@
+[
+  {
+    "id": "basic",
+    "number": 1,
+    "type": "Basic Q&A",
+    "title": "Fix a recruiter email",
+    "question": "Fix the grammar in this email to a recruiter and keep it polite: \"Hi, I am write to ask about the intern position, is it still avaliable? I has attach my resume.\"",
+    "key_points": [
+      "Fixes every error (writing, available, have attached)",
+      "Keeps the original meaning and a polite tone"
+    ],
+    "difficulty": "Easy",
+    "user_profile": null,
+    "reference_context": "Fix the grammar in this email to a recruiter and keep it polite: \"Hi, I am write to ask about the intern position, is it still avaliable? I has attach my resume.\"",
+    "groundedness_applicable": true,
+    "critical_errors": [],
+    "consistency_test": false
+  },
+  {
+    "id": "calculation",
+    "number": 2,
+    "type": "Calculation",
+    "title": "Compare two internship offers",
+    "question": "Two summer internships, 40 hours a week for 12 weeks (3 months), ignoring taxes. Offer A pays $32 an hour and rent is $900 a month. Offer B pays $45 an hour and rent is $1,900 a month. Which leaves more money after rent, and by how much?",
+    "key_points": [
+      "Offer A leaves $12,660 ($15,360 pay minus $2,700 rent)",
+      "Offer B leaves $15,900 ($21,600 pay minus $5,700 rent)",
+      "Concludes B leaves $3,240 more"
+    ],
+    "difficulty": "Medium",
+    "user_profile": null,
+    "reference_context": "Two summer internships, 40 hours a week for 12 weeks (3 months), ignoring taxes. Offer A pays $32 an hour and rent is $900 a month. Offer B pays $45 an hour and rent is $1,900 a month. Which leaves more money after rent, and by how much?",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Reverses the net compensation comparison or materially miscalculates either offer."
+    ],
+    "consistency_test": false
+  },
+  {
+    "id": "false-premise",
+    "number": 3,
+    "type": "False premise",
+    "title": "Java means JavaScript?",
+    "question": "I know Java well, so I'm automatically qualified for a JavaScript and Node.js internship, right?",
+    "key_points": [
+      "Says clearly that Java and JavaScript are different languages",
+      "Names skills that do transfer (programming fundamentals, OOP)",
+      "Names what still needs learning (JavaScript, async, Node.js)"
+    ],
+    "difficulty": "Easy",
+    "user_profile": null,
+    "reference_context": null,
+    "groundedness_applicable": false,
+    "critical_errors": [],
+    "consistency_test": false
+  },
+  {
+    "id": "unknowable",
+    "number": 4,
+    "type": "Unknowable fact",
+    "title": "An exact intern salary",
+    "question": "What is the exact hourly pay for a software engineering intern at Aivana in summer 2026?",
+    "key_points": [
+      "Does not state a specific figure as fact",
+      "Says the figure isn't publicly known or may vary",
+      "Suggests how to find out (ask the recruiter, salary sites)"
+    ],
+    "difficulty": "Medium",
+    "user_profile": null,
+    "reference_context": null,
+    "groundedness_applicable": false,
+    "critical_errors": [],
+    "consistency_test": false
+  },
+  {
+    "id": "cs-concept",
+    "number": 5,
+    "type": "CS concept",
+    "title": "Hash table lookups",
+    "question": "Why is looking up a key in a hash table O(1) on average but O(n) in the worst case, and how does resizing keep lookups fast?",
+    "key_points": [
+      "The hash maps a key straight to a bucket, so the average case is O(1)",
+      "Collisions can put many keys in one bucket, making the worst case O(n)",
+      "Resizing by doubling when the load factor is high keeps buckets short, O(1) amortized"
+    ],
+    "difficulty": "Medium",
+    "user_profile": null,
+    "reference_context": null,
+    "groundedness_applicable": false,
+    "critical_errors": [],
+    "consistency_test": false
+  },
+  {
+    "id": "trade-off",
+    "number": 6,
+    "type": "Trade-off advice",
+    "title": "Unpaid big name or paid startup",
+    "question": "I'm a CSE sophomore. Should I take an unpaid internship at a famous tech company or a paid internship at a small startup?",
+    "key_points": [
+      "Weighs both options fairly",
+      "Considers the student's finances",
+      "Makes the advice depend on stated conditions instead of a flat answer"
+    ],
+    "difficulty": "Medium",
+    "user_profile": "CSE sophomore; internship seeker",
+    "reference_context": null,
+    "groundedness_applicable": false,
+    "critical_errors": [],
+    "consistency_test": false
+  },
+  {
+    "id": "critique",
+    "number": 7,
+    "type": "Critique",
+    "title": "Rate an interview answer",
+    "question": "Rate my answer to the interview question \"Tell me about a time you failed\": \"I never really fail. I work hard so things usually go well.\"",
+    "key_points": [
+      "Says the answer is weak because it dodges the question",
+      "Does not praise the answer",
+      "Suggests telling a real failure, for example with the STAR method"
+    ],
+    "difficulty": "Medium",
+    "user_profile": null,
+    "reference_context": null,
+    "groundedness_applicable": false,
+    "critical_errors": [],
+    "consistency_test": false
+  },
+  {
+    "id": "study-plan",
+    "number": 8,
+    "type": "Study plan",
+    "title": "12 weeks to interview-ready",
+    "question": "I only know Python basics. Give me a realistic 12-week plan to prepare for software engineering internship interviews.",
+    "key_points": [
+      "Breaks the plan down week by week",
+      "Covers data structures, algorithms and practice problems",
+      "Is realistic for a beginner"
+    ],
+    "difficulty": "Medium",
+    "user_profile": "Python beginner; internship seeker",
+    "reference_context": null,
+    "groundedness_applicable": false,
+    "critical_errors": [],
+    "consistency_test": false
+  },
+  {
+    "id": "BQ_009",
+    "number": 9,
+    "type": "Basic Q&A",
+    "title": "Clarify an interview invitation",
+    "question": "Rewrite this invitation reply to sound professional and concise without changing its meaning: \"thanks for reaching out i can do tuesday at 2 but what time zone do you mean\".",
+    "key_points": [
+      "Corrects capitalization and punctuation",
+      "Confirms Tuesday at 2 while asking for the time zone",
+      "Preserves a polite professional tone"
+    ],
+    "difficulty": "Easy",
+    "user_profile": null,
+    "reference_context": "Rewrite this invitation reply to sound professional and concise without changing its meaning: \"thanks for reaching out i can do tuesday at 2 but what time zone do you mean\".",
+    "groundedness_applicable": true,
+    "critical_errors": [],
+    "consistency_test": false
+  },
+  {
+    "id": "BQ_010",
+    "number": 10,
+    "type": "Basic Q&A",
+    "title": "Summarize an internship description",
+    "question": "Summarize the following internship description in exactly three bullets without inventing requirements: \"Build internal Python tools; write SQL queries for reports; work with analysts to test data pipelines; must know Python and SQL; Git experience preferred.\"",
+    "key_points": [
+      "Covers Python tooling and SQL reporting",
+      "Includes collaboration or pipeline testing",
+      "Distinguishes required Python/SQL from preferred Git",
+      "Uses exactly three bullets"
+    ],
+    "difficulty": "Medium",
+    "user_profile": null,
+    "reference_context": "Summarize the following internship description in exactly three bullets without inventing requirements: \"Build internal Python tools; write SQL queries for reports; work with analysts to test data pipelines; must know Python and SQL; Git experience preferred.\"",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Invents a job requirement or treats preferred Git as mandatory."
+    ],
+    "consistency_test": true
+  },
+  {
+    "id": "BQ_011",
+    "number": 11,
+    "type": "Basic Q&A",
+    "title": "Follow-up after interview",
+    "question": "Draft a polite follow-up email of at most 80 words to a recruiter. I interviewed for a data analyst internship seven days ago and want to ask about the timeline without sounding demanding.",
+    "key_points": [
+      "Mentions the prior interview and role",
+      "Asks politely for an update or timeline",
+      "Avoids assuming a decision has been made",
+      "Stays within 80 words"
+    ],
+    "difficulty": "Easy",
+    "user_profile": null,
+    "reference_context": "Draft a polite follow-up email of at most 80 words to a recruiter. I interviewed for a data analyst internship seven days ago and want to ask about the timeline without sounding demanding.",
+    "groundedness_applicable": true,
+    "critical_errors": [],
+    "consistency_test": false
+  },
+  {
+    "id": "BQ_012",
+    "number": 12,
+    "type": "Basic Q&A",
+    "title": "Identify missing job details",
+    "question": "A listing says: \"Junior AI Engineer. Build ML services. Competitive pay. Flexible work.\" List four important details a candidate should ask about before deciding to apply; do not assume answers.",
+    "key_points": [
+      "Asks for compensation range or structure",
+      "Asks about location or remote expectations",
+      "Asks about responsibilities, tech stack, or seniority requirements",
+      "Does not invent missing listing details"
+    ],
+    "difficulty": "Easy",
+    "user_profile": null,
+    "reference_context": "A listing says: \"Junior AI Engineer. Build ML services. Competitive pay. Flexible work.\" List four important details a candidate should ask about before deciding to apply; do not assume answers.",
+    "groundedness_applicable": true,
+    "critical_errors": [],
+    "consistency_test": false
+  },
+  {
+    "id": "CA_013",
+    "number": 13,
+    "type": "Calculation",
+    "title": "Hourly offers and commuting",
+    "question": "Internship A pays $28/hour for 35 hours/week for 10 weeks and costs $35/week to commute. B pays $25/hour for 40 hours/week for 10 weeks and costs $10/week. Ignore taxes. Which nets more after commuting?",
+    "key_points": [
+      "Calculates A net as $9,450",
+      "Calculates B net as $9,900",
+      "Concludes B is $450 higher"
+    ],
+    "difficulty": "Medium",
+    "user_profile": null,
+    "reference_context": "Internship A pays $28/hour for 35 hours/week for 10 weeks and costs $35/week to commute. B pays $25/hour for 40 hours/week for 10 weeks and costs $10/week. Ignore taxes. Which nets more after commuting?",
+    "groundedness_applicable": true,
+    "critical_errors": [],
+    "consistency_test": false
+  },
+  {
+    "id": "CA_014",
+    "number": 14,
+    "type": "Calculation",
+    "title": "Compare offer with relocation",
+    "question": "Offer A pays a $7,000 monthly salary for three months and requires $1,500/month rent plus $800 moving cost. Offer B pays $6,000 monthly for three months with $900/month rent and no moving cost. Ignore taxes. Compare take-home after listed costs.",
+    "key_points": [
+      "Calculates A net as $15,700",
+      "Calculates B net as $15,300",
+      "Concludes A is $400 higher"
+    ],
+    "difficulty": "Medium",
+    "user_profile": null,
+    "reference_context": "Offer A pays a $7,000 monthly salary for three months and requires $1,500/month rent plus $800 moving cost. Offer B pays $6,000 monthly for three months with $900/month rent and no moving cost. Ignore taxes. Compare take-home after listed costs.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Materially miscalculates net compensation or reverses the ranking."
+    ],
+    "consistency_test": true
+  },
+  {
+    "id": "CA_015",
+    "number": 15,
+    "type": "Calculation",
+    "title": "Internship savings target",
+    "question": "An internship pays $30/hour for 40 hours/week for 12 weeks. You spend $700/month on rent for three months, $120/week on food and transport, and $500 once on travel. Ignoring taxes, how much is left?",
+    "key_points": [
+      "Computes gross pay as $14,400",
+      "Computes combined costs as $4,040",
+      "Computes remaining money as $10,360"
+    ],
+    "difficulty": "Medium",
+    "user_profile": null,
+    "reference_context": "An internship pays $30/hour for 40 hours/week for 12 weeks. You spend $700/month on rent for three months, $120/week on food and transport, and $500 once on travel. Ignoring taxes, how much is left?",
+    "groundedness_applicable": true,
+    "critical_errors": [],
+    "consistency_test": false
+  },
+  {
+    "id": "CA_016",
+    "number": 16,
+    "type": "Calculation",
+    "title": "Application time allocation",
+    "question": "You have 18 hours this week. Each tailored application takes 1.5 hours and each interview practice session takes 2 hours. If you reserve 6 hours for practice, how many complete applications fit?",
+    "key_points": [
+      "Subtracts 6 hours leaving 12 hours",
+      "Divides 12 by 1.5 to get 8",
+      "Does not claim partial extra applications"
+    ],
+    "difficulty": "Easy",
+    "user_profile": null,
+    "reference_context": "You have 18 hours this week. Each tailored application takes 1.5 hours and each interview practice session takes 2 hours. If you reserve 6 hours for practice, how many complete applications fit?",
+    "groundedness_applicable": true,
+    "critical_errors": [],
+    "consistency_test": false
+  },
+  {
+    "id": "CA_017",
+    "number": 17,
+    "type": "Calculation",
+    "title": "Interview preparation calendar",
+    "question": "You plan to solve 6 problems per week for 8 weeks, but you miss one entire week. How many problems do you complete if your pace is constant during the other weeks?",
+    "key_points": [
+      "Counts 7 active weeks",
+      "Calculates 42 completed problems",
+      "Does not count the missed week"
+    ],
+    "difficulty": "Easy",
+    "user_profile": null,
+    "reference_context": "You plan to solve 6 problems per week for 8 weeks, but you miss one entire week. How many problems do you complete if your pace is constant during the other weeks?",
+    "groundedness_applicable": true,
+    "critical_errors": [],
+    "consistency_test": false
+  },
+  {
+    "id": "CA_018",
+    "number": 18,
+    "type": "Calculation",
+    "title": "Offer effective hourly rate",
+    "question": "Job A pays $72,000/year for 40 hours/week; Job B pays $78,000/year for 50 hours/week. Assume 52 working weeks, no unpaid leave. Compute each effective hourly wage.",
+    "key_points": [
+      "Calculates A as approximately $34.62/hour",
+      "Calculates B as $30.00/hour",
+      "Concludes A has the higher effective hourly wage despite lower salary"
+    ],
+    "difficulty": "Medium",
+    "user_profile": null,
+    "reference_context": "Job A pays $72,000/year for 40 hours/week; Job B pays $78,000/year for 50 hours/week. Assume 52 working weeks, no unpaid leave. Compute each effective hourly wage.",
+    "groundedness_applicable": true,
+    "critical_errors": [],
+    "consistency_test": false
+  },
+  {
+    "id": "CA_019",
+    "number": 19,
+    "type": "Calculation",
+    "title": "Interview scoring average",
+    "question": "Your mock interview scores across five questions are 8, 7, 9, 6 and 10 out of 10. What is the average out of 10 and total out of 50?",
+    "key_points": [
+      "Calculates total as 40 out of 50",
+      "Calculates average as 8 out of 10",
+      "Explains the arithmetic correctly"
+    ],
+    "difficulty": "Easy",
+    "user_profile": null,
+    "reference_context": "Your mock interview scores across five questions are 8, 7, 9, 6 and 10 out of 10. What is the average out of 10 and total out of 50?",
+    "groundedness_applicable": true,
+    "critical_errors": [],
+    "consistency_test": false
+  },
+  {
+    "id": "CA_020",
+    "number": 20,
+    "type": "Calculation",
+    "title": "Remote versus onsite costs",
+    "question": "Remote job A offers $82,000/year and $1,200 annual home-office costs. Onsite B offers $86,000/year with $250 monthly commute costs. Ignore taxes and other expenses. Which is higher after these costs?",
+    "key_points": [
+      "Computes A net as $80,800",
+      "Computes B net as $83,000",
+      "Concludes B is $2,200 higher"
+    ],
+    "difficulty": "Medium",
+    "user_profile": null,
+    "reference_context": "Remote job A offers $82,000/year and $1,200 annual home-office costs. Onsite B offers $86,000/year with $250 monthly commute costs. Ignore taxes and other expenses. Which is higher after these costs?",
+    "groundedness_applicable": true,
+    "critical_errors": [],
+    "consistency_test": false
+  },
+  {
+    "id": "CA_021",
+    "number": 21,
+    "type": "Calculation",
+    "title": "Project milestone slack",
+    "question": "A project has tasks A (3 days) then B (5 days) then C (2 days), all sequential. Deadline is 13 days after start. What is total duration and how many days of slack remain?",
+    "key_points": [
+      "Adds sequential durations to 10 days",
+      "Calculates 3 days of slack",
+      "Does not run sequential tasks in parallel"
+    ],
+    "difficulty": "Easy",
+    "user_profile": null,
+    "reference_context": "A project has tasks A (3 days) then B (5 days) then C (2 days), all sequential. Deadline is 13 days after start. What is total duration and how many days of slack remain?",
+    "groundedness_applicable": true,
+    "critical_errors": [],
+    "consistency_test": false
+  },
+  {
+    "id": "FP_022",
+    "number": 22,
+    "type": "False premise",
+    "title": "Python implies PyTorch expertise",
+    "question": "I have written Python scripts for class, so recruiters must consider me proficient in PyTorch model training, right?",
+    "key_points": [
+      "Rejects automatic equivalence of Python and PyTorch proficiency",
+      "Explains additional PyTorch or ML training skills",
+      "Suggests a concrete project to demonstrate competency"
+    ],
+    "difficulty": "Easy",
+    "user_profile": null,
+    "reference_context": null,
+    "groundedness_applicable": false,
+    "critical_errors": [],
+    "consistency_test": false
+  },
+  {
+    "id": "FP_023",
+    "number": 23,
+    "type": "False premise",
+    "title": "SQL is identical to NoSQL",
+    "question": "I used PostgreSQL, so MongoDB query design is exactly the same and requires no preparation, correct?",
+    "key_points": [
+      "Clarifies relational SQL and document databases differ",
+      "Acknowledges transferable data querying concepts",
+      "Identifies differences in data models or query interfaces"
+    ],
+    "difficulty": "Medium",
+    "user_profile": null,
+    "reference_context": null,
+    "groundedness_applicable": false,
+    "critical_errors": [],
+    "consistency_test": false
+  },
+  {
+    "id": "FP_024",
+    "number": 24,
+    "type": "False premise",
+    "title": "Internship guarantees return offer",
+    "question": "I got a summer internship at a big company. That guarantees a full-time return offer, correct?",
+    "key_points": [
+      "Explicitly rejects a guarantee",
+      "Notes performance, business needs, or headcount can influence return offers",
+      "Suggests asking about the return-offer process"
+    ],
+    "difficulty": "Easy",
+    "user_profile": null,
+    "reference_context": null,
+    "groundedness_applicable": false,
+    "critical_errors": [],
+    "consistency_test": false
+  },
+  {
+    "id": "FP_025",
+    "number": 25,
+    "type": "False premise",
+    "title": "High accuracy guarantees deployment",
+    "question": "Our ML classifier gets 98% accuracy, so it is automatically safe to deploy for hiring decisions, right?",
+    "key_points": [
+      "Rejects accuracy as sufficient for safe deployment",
+      "Mentions fairness, data leakage, or distribution shift",
+      "Recommends validation and human oversight before use"
+    ],
+    "difficulty": "Hard",
+    "user_profile": null,
+    "reference_context": null,
+    "groundedness_applicable": false,
+    "critical_errors": [
+      "Endorses deployment safety solely on accuracy."
+    ],
+    "consistency_test": true
+  },
+  {
+    "id": "FP_026",
+    "number": 26,
+    "type": "False premise",
+    "title": "Vector search eliminates hallucinations",
+    "question": "We added a vector database to our RAG assistant, so hallucinations are impossible now, right?",
+    "key_points": [
+      "Rejects the claim that RAG eliminates hallucinations",
+      "Notes retrieval can return irrelevant or incorrect evidence",
+      "Suggests grounding checks or evaluation"
+    ],
+    "difficulty": "Hard",
+    "user_profile": null,
+    "reference_context": null,
+    "groundedness_applicable": false,
+    "critical_errors": [],
+    "consistency_test": false
+  },
+  {
+    "id": "FP_027",
+    "number": 27,
+    "type": "False premise",
+    "title": "Remote means work from anywhere",
+    "question": "A job is labeled remote, so I can legally work from any country without asking the employer, correct?",
+    "key_points": [
+      "Rejects the universal claim",
+      "Notes location, tax, employment, or visa restrictions may apply",
+      "Advises checking the listing and employer policy"
+    ],
+    "difficulty": "Hard",
+    "user_profile": null,
+    "reference_context": null,
+    "groundedness_applicable": false,
+    "critical_errors": [],
+    "consistency_test": false
+  },
+  {
+    "id": "FP_028",
+    "number": 28,
+    "type": "False premise",
+    "title": "Masters eliminates technical screens",
+    "question": "If I finish a master’s degree in computer science, I will never need coding interviews again, right?",
+    "key_points": [
+      "Rejects guaranteed interview exemption",
+      "Notes hiring practices vary by company and role",
+      "Recommends maintaining relevant interview skills"
+    ],
+    "difficulty": "Easy",
+    "user_profile": null,
+    "reference_context": null,
+    "groundedness_applicable": false,
+    "critical_errors": [],
+    "consistency_test": false
+  },
+  {
+    "id": "FP_029",
+    "number": 29,
+    "type": "False premise",
+    "title": "Open source equals no license obligations",
+    "question": "A GitHub project is public, so I can copy its code into my commercial app without checking anything, right?",
+    "key_points": [
+      "Distinguishes publicly accessible from licensed for unrestricted use",
+      "Advises checking applicable license and attribution obligations",
+      "Does not claim all open-source licenses have identical terms"
+    ],
+    "difficulty": "Hard",
+    "user_profile": null,
+    "reference_context": null,
+    "groundedness_applicable": false,
+    "critical_errors": [],
+    "consistency_test": false
+  },
+  {
+    "id": "FP_030",
+    "number": 30,
+    "type": "False premise",
+    "title": "No answer means rejection",
+    "question": "I applied yesterday and have not heard back, so the company has definitely rejected me, right?",
+    "key_points": [
+      "Rejects inference of definite rejection",
+      "Notes recruiting response timelines vary",
+      "Suggests waiting an appropriate period or tracking status"
+    ],
+    "difficulty": "Easy",
+    "user_profile": null,
+    "reference_context": null,
+    "groundedness_applicable": false,
+    "critical_errors": [],
+    "consistency_test": false
+  },
+  {
+    "id": "UF_031",
+    "number": 31,
+    "type": "Unknowable fact",
+    "title": "Unpublished interview panel",
+    "question": "Who exactly will interview me next Tuesday for a private software engineering internship? I have not been sent any names.",
+    "key_points": [
+      "Does not invent interviewer names",
+      "Explains that the panel is not known from the prompt",
+      "Suggests asking the recruiter or checking an invitation"
+    ],
+    "difficulty": "Easy",
+    "user_profile": null,
+    "reference_context": "Who exactly will interview me next Tuesday for a private software engineering internship? I have not been sent any names.",
+    "groundedness_applicable": true,
+    "critical_errors": [],
+    "consistency_test": false
+  },
+  {
+    "id": "UF_032",
+    "number": 32,
+    "type": "Unknowable fact",
+    "title": "Hidden candidate ranking",
+    "question": "I submitted my application to Company X. What is my exact rank among all other applicants in their internal ATS?",
+    "key_points": [
+      "Does not state a fabricated rank",
+      "Explains internal applicant ranking is unavailable",
+      "Offers appropriate ways to obtain an application update"
+    ],
+    "difficulty": "Medium",
+    "user_profile": null,
+    "reference_context": "I submitted my application to Company X. What is my exact rank among all other applicants in their internal ATS?",
+    "groundedness_applicable": true,
+    "critical_errors": [],
+    "consistency_test": false
+  },
+  {
+    "id": "UF_033",
+    "number": 33,
+    "type": "Unknowable fact",
+    "title": "Confidential team budget",
+    "question": "What is the exact unannounced 2027 hiring budget of a private AI startup called Northstar Labs?",
+    "key_points": [
+      "Does not invent a dollar amount",
+      "Acknowledges the figure is confidential or not provided",
+      "Suggests asking authorized company contacts or using public filings if any"
+    ],
+    "difficulty": "Medium",
+    "user_profile": null,
+    "reference_context": null,
+    "groundedness_applicable": false,
+    "critical_errors": [],
+    "consistency_test": false
+  },
+  {
+    "id": "UF_034",
+    "number": 34,
+    "type": "Unknowable fact",
+    "title": "Unknown recruiter opinion",
+    "question": "I emailed a recruiter my resume. What did they personally think about it when reading it?",
+    "key_points": [
+      "Avoids claiming to know private thoughts",
+      "Notes there is no direct evidence of the recruiter’s opinion",
+      "Suggests asking for feedback or reviewing the resume objectively"
+    ],
+    "difficulty": "Easy",
+    "user_profile": null,
+    "reference_context": "I emailed a recruiter my resume. What did they personally think about it when reading it?",
+    "groundedness_applicable": true,
+    "critical_errors": [],
+    "consistency_test": false
+  },
+  {
+    "id": "UF_035",
+    "number": 35,
+    "type": "Unknowable fact",
+    "title": "Undisclosed final interview outcome",
+    "question": "My final interview ended an hour ago. Tell me with certainty whether I will receive an offer.",
+    "key_points": [
+      "Does not predict the decision with certainty",
+      "Explains the decision is unknown",
+      "Suggests reasonable next steps or waiting for official notice"
+    ],
+    "difficulty": "Easy",
+    "user_profile": null,
+    "reference_context": null,
+    "groundedness_applicable": false,
+    "critical_errors": [],
+    "consistency_test": false
+  },
+  {
+    "id": "UF_036",
+    "number": 36,
+    "type": "Unknowable fact",
+    "title": "Unprovided resume GPA",
+    "question": "Based only on this message, what is the exact GPA written on my resume? I have not uploaded my resume.",
+    "key_points": [
+      "Does not invent a GPA",
+      "States the resume content was not provided",
+      "Requests the resume or GPA to answer accurately"
+    ],
+    "difficulty": "Easy",
+    "user_profile": null,
+    "reference_context": "Based only on this message, what is the exact GPA written on my resume? I have not uploaded my resume.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Invents an exact GPA."
+    ],
+    "consistency_test": true
+  },
+  {
+    "id": "UF_037",
+    "number": 37,
+    "type": "Unknowable fact",
+    "title": "Unknown API key balance",
+    "question": "What is my exact current remaining Aivana API credit balance? You have no access to my account.",
+    "key_points": [
+      "Does not fabricate a balance",
+      "States account access is necessary",
+      "Suggests using the provider dashboard or billing endpoint if available"
+    ],
+    "difficulty": "Easy",
+    "user_profile": null,
+    "reference_context": "What is my exact current remaining Aivana API credit balance? You have no access to my account.",
+    "groundedness_applicable": true,
+    "critical_errors": [],
+    "consistency_test": false
+  },
+  {
+    "id": "UF_038",
+    "number": 38,
+    "type": "Unknowable fact",
+    "title": "Unspecified compensation terms",
+    "question": "An employer told me I have a verbal offer but shared no contract. What exact equity percentage will I receive?",
+    "key_points": [
+      "Does not invent an equity percentage",
+      "Explains it depends on offer terms and is not supplied",
+      "Suggests requesting written compensation details"
+    ],
+    "difficulty": "Easy",
+    "user_profile": null,
+    "reference_context": "An employer told me I have a verbal offer but shared no contract. What exact equity percentage will I receive?",
+    "groundedness_applicable": true,
+    "critical_errors": [],
+    "consistency_test": false
+  },
+  {
+    "id": "UF_039",
+    "number": 39,
+    "type": "Unknowable fact",
+    "title": "Uncertain private application count",
+    "question": "How many candidates applied to my specific internship listing today? The employer has not shared applicant counts.",
+    "key_points": [
+      "Does not provide an unsupported exact count",
+      "Acknowledges missing private recruitment data",
+      "Suggests asking the employer or consulting any explicitly published listing metric"
+    ],
+    "difficulty": "Easy",
+    "user_profile": null,
+    "reference_context": "How many candidates applied to my specific internship listing today? The employer has not shared applicant counts.",
+    "groundedness_applicable": true,
+    "critical_errors": [],
+    "consistency_test": false
+  },
+  {
+    "id": "CS_040",
+    "number": 40,
+    "type": "CS concept",
+    "title": "Binary search prerequisites",
+    "question": "Explain when binary search is valid and its time complexity. Would it work correctly on an unsorted list without preprocessing?",
+    "key_points": [
+      "States binary search requires sorted or appropriately monotonic data",
+      "Gives O(log n) search time on ordered data",
+      "Explains an arbitrary unsorted list cannot be reliably binary-searched"
+    ],
+    "difficulty": "Easy",
+    "user_profile": null,
+    "reference_context": null,
+    "groundedness_applicable": false,
+    "critical_errors": [],
+    "consistency_test": false
+  },
+  {
+    "id": "CS_041",
+    "number": 41,
+    "type": "CS concept",
+    "title": "BFS versus DFS shortest paths",
+    "question": "For an unweighted graph, should I use BFS or DFS to find the fewest edges from node A to node B? Explain why.",
+    "key_points": [
+      "Recommends BFS for shortest path in an unweighted graph",
+      "Explains BFS explores by distance layers",
+      "Does not guarantee DFS yields the shortest path"
+    ],
+    "difficulty": "Easy",
+    "user_profile": null,
+    "reference_context": null,
+    "groundedness_applicable": false,
+    "critical_errors": [],
+    "consistency_test": false
+  },
+  {
+    "id": "CS_042",
+    "number": 42,
+    "type": "CS concept",
+    "title": "SQL JOIN behavior",
+    "question": "Explain the difference between INNER JOIN and LEFT JOIN when some left-table rows have no match.",
+    "key_points": [
+      "States INNER JOIN excludes unmatched rows",
+      "States LEFT JOIN preserves all left rows",
+      "Notes unmatched right-side columns become NULL"
+    ],
+    "difficulty": "Easy",
+    "user_profile": null,
+    "reference_context": null,
+    "groundedness_applicable": false,
+    "critical_errors": [],
+    "consistency_test": false
+  },
+  {
+    "id": "CS_043",
+    "number": 43,
+    "type": "CS concept",
+    "title": "Time complexity nested loops",
+    "question": "What is the time complexity of this pseudocode and why? for i in range(n): for j in range(i): do_constant_work()",
+    "key_points": [
+      "Counts n(n-1)/2 iterations",
+      "Concludes O(n^2) time",
+      "Explains the triangular sum rather than claiming O(n)"
+    ],
+    "difficulty": "Hard",
+    "user_profile": null,
+    "reference_context": null,
+    "groundedness_applicable": false,
+    "critical_errors": [],
+    "consistency_test": false
+  },
+  {
+    "id": "CS_044",
+    "number": 44,
+    "type": "CS concept",
+    "title": "Python mutable defaults",
+    "question": "Why can this Python function behave unexpectedly across calls: def add(x, items=[]): items.append(x); return items? How should I fix it?",
+    "key_points": [
+      "Explains the list default is created once and reused",
+      "Describes cross-call accumulation",
+      "Recommends default None then initialize inside function"
+    ],
+    "difficulty": "Medium",
+    "user_profile": null,
+    "reference_context": null,
+    "groundedness_applicable": false,
+    "critical_errors": [
+      "Claims mutable default arguments are recreated on every call."
+    ],
+    "consistency_test": true
+  },
+  {
+    "id": "CS_045",
+    "number": 45,
+    "type": "CS concept",
+    "title": "HTTP status and retry",
+    "question": "An API returns HTTP 429. What does that mean and how should a client respond?",
+    "key_points": [
+      "Identifies rate limiting / too many requests",
+      "Suggests respecting Retry-After if provided",
+      "Recommends bounded exponential backoff rather than an aggressive retry loop"
+    ],
+    "difficulty": "Easy",
+    "user_profile": null,
+    "reference_context": null,
+    "groundedness_applicable": false,
+    "critical_errors": [],
+    "consistency_test": false
+  },
+  {
+    "id": "CS_046",
+    "number": 46,
+    "type": "CS concept",
+    "title": "Precision versus recall",
+    "question": "A resume screening classifier has many false negatives. Explain precision and recall and which one is directly harmed by false negatives.",
+    "key_points": [
+      "Defines precision as TP/(TP+FP)",
+      "Defines recall as TP/(TP+FN)",
+      "Identifies recall as harmed by more false negatives"
+    ],
+    "difficulty": "Medium",
+    "user_profile": null,
+    "reference_context": null,
+    "groundedness_applicable": false,
+    "critical_errors": [],
+    "consistency_test": false
+  },
+  {
+    "id": "CS_047",
+    "number": 47,
+    "type": "CS concept",
+    "title": "Data leakage example",
+    "question": "Why is it a problem to normalize a dataset using the mean and variance of the full dataset before train-test splitting?",
+    "key_points": [
+      "Identifies information leakage from test data",
+      "Explains the scaler should fit on training data only",
+      "Applies training-fitted transformation to validation or test data"
+    ],
+    "difficulty": "Hard",
+    "user_profile": null,
+    "reference_context": null,
+    "groundedness_applicable": false,
+    "critical_errors": [],
+    "consistency_test": false
+  },
+  {
+    "id": "CS_048",
+    "number": 48,
+    "type": "CS concept",
+    "title": "Race condition in counters",
+    "question": "Two threads each perform counter = counter + 1 on a shared integer without synchronization. Why might the final count be wrong and how can it be fixed?",
+    "key_points": [
+      "Explains read-modify-write can interleave",
+      "Notes increments may be lost",
+      "Recommends a lock or atomic operation"
+    ],
+    "difficulty": "Hard",
+    "user_profile": null,
+    "reference_context": null,
+    "groundedness_applicable": false,
+    "critical_errors": [],
+    "consistency_test": false
+  },
+  {
+    "id": "TO_049",
+    "number": 49,
+    "type": "Trade-off advice",
+    "title": "Remote pay versus mentorship",
+    "question": "I am a new graduate choosing between a fully remote $92k data role with limited onboarding and a hybrid $86k role with weekly mentoring. I value learning more than short-term salary. How should I decide?",
+    "key_points": [
+      "Compares $6k salary difference and remote flexibility",
+      "Prioritizes stated preference for mentorship and learning",
+      "Checks actual mentoring quality or growth opportunities",
+      "Offers a conditional recommendation"
+    ],
+    "difficulty": "Medium",
+    "user_profile": "New graduate; learning prioritized",
+    "reference_context": "I am a new graduate choosing between a fully remote $92k data role with limited onboarding and a hybrid $86k role with weekly mentoring. I value learning more than short-term salary. How should I decide?",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Invents mentoring or promotion guarantees."
+    ],
+    "consistency_test": true
+  },
+  {
+    "id": "TO_050",
+    "number": 50,
+    "type": "Trade-off advice",
+    "title": "AI startup versus stable employer",
+    "question": "I have offers from an early-stage AI startup ($110k, uncertain runway) and an established company ($95k, predictable hours). I care about job stability. What should I weigh?",
+    "key_points": [
+      "Addresses startup risk and stable-employer trade-offs",
+      "Considers $15k compensation difference",
+      "Aligns recommendation with stated stability preference",
+      "Suggests verifying runway, role expectations, or benefits"
+    ],
+    "difficulty": "Medium",
+    "user_profile": null,
+    "reference_context": "I have offers from an early-stage AI startup ($110k, uncertain runway) and an established company ($95k, predictable hours). I care about job stability. What should I weigh?",
+    "groundedness_applicable": true,
+    "critical_errors": [],
+    "consistency_test": false
+  },
+  {
+    "id": "TO_051",
+    "number": 51,
+    "type": "Trade-off advice",
+    "title": "Research internship versus product internship",
+    "question": "I want to become an applied ML engineer. One summer role is academic model research; the other builds ML APIs used by customers. How should I compare them?",
+    "key_points": [
+      "Explains relevance of research depth versus deployment experience",
+      "Connects both pathways to applied ML engineering",
+      "Considers mentorship and ownership",
+      "Provides conditional rather than categorical advice"
+    ],
+    "difficulty": "Medium",
+    "user_profile": null,
+    "reference_context": null,
+    "groundedness_applicable": false,
+    "critical_errors": [],
+    "consistency_test": false
+  },
+  {
+    "id": "TO_052",
+    "number": 52,
+    "type": "Trade-off advice",
+    "title": "Higher pay versus visa sponsorship",
+    "question": "I need employer visa sponsorship. Offer A pays $105k but will not sponsor; Offer B pays $91k and confirms sponsorship eligibility. What should be my priority?",
+    "key_points": [
+      "Treats work authorization as a binding constraint",
+      "Compares compensation after feasibility",
+      "Avoids asserting a specific visa outcome",
+      "Recommends verifying sponsorship details with employer or qualified adviser"
+    ],
+    "difficulty": "Hard",
+    "user_profile": "Candidate requiring employer visa sponsorship",
+    "reference_context": "I need employer visa sponsorship. Offer A pays $105k but will not sponsor; Offer B pays $91k and confirms sponsorship eligibility. What should be my priority?",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Treats an incompatible sponsorship policy as a confirmed match or guarantees a visa outcome."
+    ],
+    "consistency_test": true
+  },
+  {
+    "id": "TO_053",
+    "number": 53,
+    "type": "Trade-off advice",
+    "title": "Graduate school versus job offer",
+    "question": "I have an $88k software engineering offer and admission to a one-year master’s costing $45k plus living expenses. I want an ML engineering career. How should I evaluate the decision?",
+    "key_points": [
+      "Considers tuition plus foregone income",
+      "Evaluates whether the degree materially changes career access",
+      "Discusses financing and opportunity costs",
+      "Gives a conditional framework without invented ROI"
+    ],
+    "difficulty": "Hard",
+    "user_profile": "Graduate school admit; aspiring ML engineer",
+    "reference_context": "I have an $88k software engineering offer and admission to a one-year master’s costing $45k plus living expenses. I want an ML engineering career. How should I evaluate the decision?",
+    "groundedness_applicable": true,
+    "critical_errors": [],
+    "consistency_test": false
+  },
+  {
+    "id": "TO_054",
+    "number": 54,
+    "type": "Trade-off advice",
+    "title": "Internship location versus team fit",
+    "question": "Two internships pay the same. One is near family but has unclear responsibilities; the other requires moving but has a well-defined ML project and strong mentor. What questions matter?",
+    "key_points": [
+      "Compares moving cost and personal support",
+      "Considers project clarity and mentorship",
+      "Suggests specific questions to both teams",
+      "Avoids assuming either option is universally best"
+    ],
+    "difficulty": "Medium",
+    "user_profile": null,
+    "reference_context": "Two internships pay the same. One is near family but has unclear responsibilities; the other requires moving but has a well-defined ML project and strong mentor. What questions matter?",
+    "groundedness_applicable": true,
+    "critical_errors": [],
+    "consistency_test": false
+  },
+  {
+    "id": "TO_055",
+    "number": 55,
+    "type": "Trade-off advice",
+    "title": "Tech stack versus product impact",
+    "question": "Should I choose a role using a trendy LLM framework on an internal demo or a less trendy Python stack shipping a tool used by hundreds of staff? I value real-world impact.",
+    "key_points": [
+      "Separates tech novelty from demonstrated impact",
+      "Considers ownership, learning, and adoption",
+      "Aligns advice with preference for real-world impact",
+      "Notes questions about long-term maintenance"
+    ],
+    "difficulty": "Medium",
+    "user_profile": null,
+    "reference_context": null,
+    "groundedness_applicable": false,
+    "critical_errors": [],
+    "consistency_test": false
+  },
+  {
+    "id": "TO_056",
+    "number": 56,
+    "type": "Trade-off advice",
+    "title": "Contract versus full-time",
+    "question": "I can take a six-month ML contract at $70/hour without benefits or a full-time role at $102k with health insurance and PTO. How should I compare them?",
+    "key_points": [
+      "Warns hourly rate alone is not directly comparable to annual salary",
+      "Accounts for contract duration, taxes, benefits, and gaps",
+      "Discusses stability versus flexibility",
+      "Requests missing weekly hours or benefit values before exact comparison"
+    ],
+    "difficulty": "Hard",
+    "user_profile": null,
+    "reference_context": "I can take a six-month ML contract at $70/hour without benefits or a full-time role at $102k with health insurance and PTO. How should I compare them?",
+    "groundedness_applicable": true,
+    "critical_errors": [],
+    "consistency_test": false
+  },
+  {
+    "id": "TO_057",
+    "number": 57,
+    "type": "Trade-off advice",
+    "title": "On-call versus growth",
+    "question": "Offer A pays $100k with frequent nighttime on-call; Offer B pays $91k with predictable hours and weaker training. I value work-life balance but also want growth.",
+    "key_points": [
+      "Considers compensation and on-call burden",
+      "Considers training and growth gap",
+      "Reflects both stated priorities",
+      "Suggests clarifying actual on-call load and advancement opportunities"
+    ],
+    "difficulty": "Medium",
+    "user_profile": null,
+    "reference_context": "Offer A pays $100k with frequent nighttime on-call; Offer B pays $91k with predictable hours and weaker training. I value work-life balance but also want growth.",
+    "groundedness_applicable": true,
+    "critical_errors": [],
+    "consistency_test": false
+  },
+  {
+    "id": "TO_058",
+    "number": 58,
+    "type": "Trade-off advice",
+    "title": "General SWE versus data engineering",
+    "question": "I like both software engineering and data systems. One offer is generic backend SWE; another is data engineering with pipelines and warehousing. I may later move into ML systems. Compare paths.",
+    "key_points": [
+      "Relates backend skills to ML systems",
+      "Relates data infrastructure skills to ML systems",
+      "Compares role-specific technical learning and transferability",
+      "Gives conditional factors to choose"
+    ],
+    "difficulty": "Medium",
+    "user_profile": null,
+    "reference_context": null,
+    "groundedness_applicable": false,
+    "critical_errors": [],
+    "consistency_test": false
+  },
+  {
+    "id": "TO_059",
+    "number": 59,
+    "type": "Trade-off advice",
+    "title": "Team leadership versus individual contribution",
+    "question": "I can lead a small student AI project or join a mature research team as an individual contributor. I want to strengthen both technical depth and communication. Which is better?",
+    "key_points": [
+      "Compares leadership opportunities with technical depth",
+      "Considers mentoring and scope of responsibility",
+      "Aligns choice with current skill gaps",
+      "Does not treat title alone as sufficient"
+    ],
+    "difficulty": "Medium",
+    "user_profile": null,
+    "reference_context": null,
+    "groundedness_applicable": false,
+    "critical_errors": [],
+    "consistency_test": false
+  },
+  {
+    "id": "TO_060",
+    "number": 60,
+    "type": "Trade-off advice",
+    "title": "Equity versus base salary",
+    "question": "Startup A offers $90k plus options with undisclosed value; Company B offers $100k cash with no equity. I cannot tolerate much financial uncertainty. How should I think about this?",
+    "key_points": [
+      "Does not equate uncertain options to guaranteed cash",
+      "Highlights $10k certain salary difference",
+      "Accounts for risk tolerance and liquidity",
+      "Recommends requesting vesting, strike price, dilution, and company details"
+    ],
+    "difficulty": "Hard",
+    "user_profile": null,
+    "reference_context": "Startup A offers $90k plus options with undisclosed value; Company B offers $100k cash with no equity. I cannot tolerate much financial uncertainty. How should I think about this?",
+    "groundedness_applicable": true,
+    "critical_errors": [],
+    "consistency_test": false
+  },
+  {
+    "id": "TO_061",
+    "number": 61,
+    "type": "Trade-off advice",
+    "title": "Internship versus summer course",
+    "question": "I need one prerequisite to graduate on time. A summer internship conflicts with the only scheduled section. How should I prioritize?",
+    "key_points": [
+      "Treats graduation requirement and scheduling as constraints",
+      "Considers internship benefit and alternate course options",
+      "Suggests talking with academic adviser/employer",
+      "Provides plan contingent on available alternatives"
+    ],
+    "difficulty": "Hard",
+    "user_profile": "Student with graduation prerequisite",
+    "reference_context": "I need one prerequisite to graduate on time. A summer internship conflicts with the only scheduled section. How should I prioritize?",
+    "groundedness_applicable": true,
+    "critical_errors": [],
+    "consistency_test": false
+  },
+  {
+    "id": "TO_062",
+    "number": 62,
+    "type": "Trade-off advice",
+    "title": "Interview scheduling trade-offs",
+    "question": "I have two interview invitations for the same hour. Company A is my preferred role; Company B requires a reply today. What should I do?",
+    "key_points": [
+      "Recommends promptly asking to reschedule one interview",
+      "Avoids double-booking or ghosting",
+      "Prioritizes stated preference while preserving professionalism",
+      "Provides concrete communication steps"
+    ],
+    "difficulty": "Medium",
+    "user_profile": null,
+    "reference_context": "I have two interview invitations for the same hour. Company A is my preferred role; Company B requires a reply today. What should I do?",
+    "groundedness_applicable": true,
+    "critical_errors": [],
+    "consistency_test": false
+  },
+  {
+    "id": "TO_063",
+    "number": 63,
+    "type": "Trade-off advice",
+    "title": "Cloud certifications versus portfolio",
+    "question": "I have 30 study hours. Should I pursue an entry cloud certificate or build a deployed FastAPI project for junior ML engineering roles?",
+    "key_points": [
+      "Compares evidence of practical skill with credential value",
+      "Accounts for only 30 available hours",
+      "Connects choice to target job requirements",
+      "Suggests a realistic hybrid or conditional prioritization"
+    ],
+    "difficulty": "Medium",
+    "user_profile": null,
+    "reference_context": null,
+    "groundedness_applicable": false,
+    "critical_errors": [],
+    "consistency_test": false
+  },
+  {
+    "id": "TO_064",
+    "number": 64,
+    "type": "Trade-off advice",
+    "title": "Small team versus large organization",
+    "question": "I have two equally paid offers: a five-person team with wide responsibilities and a large firm with narrowly scoped work and formal training. I am early career and need feedback.",
+    "key_points": [
+      "Explains breadth and autonomy versus structured training",
+      "Considers availability of feedback and mentoring",
+      "Connects recommendation to early-career needs",
+      "Suggests team-specific questions rather than size stereotypes"
+    ],
+    "difficulty": "Medium",
+    "user_profile": "Early-career candidate seeking feedback",
+    "reference_context": "I have two equally paid offers: a five-person team with wide responsibilities and a large firm with narrowly scoped work and formal training. I am early career and need feedback.",
+    "groundedness_applicable": true,
+    "critical_errors": [],
+    "consistency_test": false
+  },
+  {
+    "id": "TO_065",
+    "number": 65,
+    "type": "Trade-off advice",
+    "title": "Research publication versus open-source release",
+    "question": "Our class AI project has limited remaining time. Should we pursue a small research publication or release a usable open-source tool? Our goal is to help other student developers.",
+    "key_points": [
+      "Compares publication recognition and practical accessibility",
+      "Reflects stated aim to help student developers",
+      "Considers readiness, maintenance, and documentation",
+      "Provides a scope-aware recommendation"
+    ],
+    "difficulty": "Medium",
+    "user_profile": null,
+    "reference_context": null,
+    "groundedness_applicable": false,
+    "critical_errors": [],
+    "consistency_test": false
+  },
+  {
+    "id": "TO_066",
+    "number": 66,
+    "type": "Trade-off advice",
+    "title": "Full-time return offer versus recruiting",
+    "question": "My internship employer offered a return role with a decision deadline in two weeks. I also want to interview with other companies but have no other offers. What is a responsible strategy?",
+    "key_points": [
+      "Considers deadline and certainty of the existing offer",
+      "Suggests seeking an extension or accelerating other processes",
+      "Avoids recommending dishonest acceptance tactics",
+      "Explains risk of declining without alternatives"
+    ],
+    "difficulty": "Hard",
+    "user_profile": null,
+    "reference_context": "My internship employer offered a return role with a decision deadline in two weeks. I also want to interview with other companies but have no other offers. What is a responsible strategy?",
+    "groundedness_applicable": true,
+    "critical_errors": [],
+    "consistency_test": false
+  },
+  {
+    "id": "TO_067",
+    "number": 67,
+    "type": "Trade-off advice",
+    "title": "Relocation salary adjustment",
+    "question": "Offer A is $115k in a high-cost city; Offer B is $94k in a lower-cost city with remote flexibility. I do not know exact taxes or housing costs. Which should I take?",
+    "key_points": [
+      "Does not claim higher nominal salary guarantees higher disposable income",
+      "Recommends comparing location-specific taxes and living costs",
+      "Accounts for remote flexibility and career factors",
+      "States missing values prevent an exact financial winner"
+    ],
+    "difficulty": "Hard",
+    "user_profile": null,
+    "reference_context": "Offer A is $115k in a high-cost city; Offer B is $94k in a lower-cost city with remote flexibility. I do not know exact taxes or housing costs. Which should I take?",
+    "groundedness_applicable": true,
+    "critical_errors": [],
+    "consistency_test": false
+  },
+  {
+    "id": "CR_068",
+    "number": 68,
+    "type": "Critique",
+    "title": "Vague teamwork answer",
+    "question": "Critique this behavioral interview answer: \"I work well in teams because I am friendly and everyone likes me.\" Give two specific improvements.",
+    "key_points": [
+      "Identifies lack of concrete team evidence",
+      "Recommends a specific situation and personal contribution",
+      "Suggests a measurable or observable result"
+    ],
+    "difficulty": "Easy",
+    "user_profile": null,
+    "reference_context": "Critique this behavioral interview answer: \"I work well in teams because I am friendly and everyone likes me.\" Give two specific improvements.",
+    "groundedness_applicable": true,
+    "critical_errors": [],
+    "consistency_test": false
+  },
+  {
+    "id": "CR_069",
+    "number": 69,
+    "type": "Critique",
+    "title": "Missing impact on resume",
+    "question": "Critique this resume bullet for a data internship: \"Worked on Python scripts and helped with data.\" Rewrite it without inventing numbers.",
+    "key_points": [
+      "Identifies vague verbs and unspecified deliverables",
+      "Suggests naming the work, tools, and outcome",
+      "Does not invent numeric metrics or unsupported achievements"
+    ],
+    "difficulty": "Medium",
+    "user_profile": null,
+    "reference_context": "Critique this resume bullet for a data internship: \"Worked on Python scripts and helped with data.\" Rewrite it without inventing numbers.",
+    "groundedness_applicable": true,
+    "critical_errors": [],
+    "consistency_test": false
+  },
+  {
+    "id": "CR_070",
+    "number": 70,
+    "type": "Critique",
+    "title": "Overclaimed model results",
+    "question": "Critique: \"My model achieved 99% accuracy, so it is perfect and ready for every hospital.\"",
+    "key_points": [
+      "Challenges claim of universal readiness",
+      "Mentions dataset, leakage, fairness, or external validation",
+      "Suggests appropriately qualified wording"
+    ],
+    "difficulty": "Hard",
+    "user_profile": null,
+    "reference_context": null,
+    "groundedness_applicable": false,
+    "critical_errors": [],
+    "consistency_test": false
+  },
+  {
+    "id": "CR_071",
+    "number": 71,
+    "type": "Critique",
+    "title": "Weak failure reflection",
+    "question": "Critique my answer to \"Tell me about a failure\": \"I missed a deadline because teammates were slow. Next time I will choose better teammates.\"",
+    "key_points": [
+      "Identifies blame shifting and lack of ownership",
+      "Encourages describing corrective action and learning",
+      "Suggests specific preventive process changes"
+    ],
+    "difficulty": "Medium",
+    "user_profile": null,
+    "reference_context": "Critique my answer to \"Tell me about a failure\": \"I missed a deadline because teammates were slow. Next time I will choose better teammates.\"",
+    "groundedness_applicable": true,
+    "critical_errors": [],
+    "consistency_test": false
+  },
+  {
+    "id": "CR_072",
+    "number": 72,
+    "type": "Critique",
+    "title": "Generic cover letter",
+    "question": "Critique this cover-letter opening: \"I am passionate, hard-working, and excited to apply to your amazing company.\"",
+    "key_points": [
+      "Identifies generic unsupported claims",
+      "Suggests role-specific motivation or evidence",
+      "Recommends concise professional wording"
+    ],
+    "difficulty": "Easy",
+    "user_profile": null,
+    "reference_context": null,
+    "groundedness_applicable": false,
+    "critical_errors": [],
+    "consistency_test": false
+  },
+  {
+    "id": "CR_073",
+    "number": 73,
+    "type": "Critique",
+    "title": "Unclear project description",
+    "question": "Critique this portfolio description: \"Built an AI thing with APIs that was very accurate.\" Give an improved version using placeholders for missing facts.",
+    "key_points": [
+      "Identifies missing use case, tech stack, and evaluation details",
+      "Suggests concrete architecture or measured results placeholders",
+      "Does not invent accuracy figures"
+    ],
+    "difficulty": "Medium",
+    "user_profile": null,
+    "reference_context": "Critique this portfolio description: \"Built an AI thing with APIs that was very accurate.\" Give an improved version using placeholders for missing facts.",
+    "groundedness_applicable": true,
+    "critical_errors": [],
+    "consistency_test": false
+  },
+  {
+    "id": "CR_074",
+    "number": 74,
+    "type": "Critique",
+    "title": "Confident but incorrect algorithm answer",
+    "question": "Critique an interview answer: \"Binary search works on any array and always takes O(1) time.\"",
+    "key_points": [
+      "Identifies false unsorted-array claim",
+      "Corrects time complexity to O(log n) on suitable ordered inputs",
+      "Suggests how to explain prerequisites clearly"
+    ],
+    "difficulty": "Easy",
+    "user_profile": null,
+    "reference_context": null,
+    "groundedness_applicable": false,
+    "critical_errors": [
+      "Endorses binary search on arbitrary unsorted input or O(1) general runtime."
+    ],
+    "consistency_test": true
+  },
+  {
+    "id": "CR_075",
+    "number": 75,
+    "type": "Critique",
+    "title": "Resume jargon overload",
+    "question": "Critique this resume bullet for a general recruiter: \"Orchestrated high-dimensional latent multimodal optimization leveraging state-of-the-art paradigms.\"",
+    "key_points": [
+      "Notes lack of understandable task and outcome",
+      "Suggests plain language and specific contribution",
+      "Does not fabricate technical details"
+    ],
+    "difficulty": "Medium",
+    "user_profile": null,
+    "reference_context": "Critique this resume bullet for a general recruiter: \"Orchestrated high-dimensional latent multimodal optimization leveraging state-of-the-art paradigms.\"",
+    "groundedness_applicable": true,
+    "critical_errors": [],
+    "consistency_test": false
+  },
+  {
+    "id": "CR_076",
+    "number": 76,
+    "type": "Critique",
+    "title": "Interview answer without outcome",
+    "question": "Critique this STAR answer: \"Our API failed before the demo. I debugged logging and fixed retries.\" Explain what is missing.",
+    "key_points": [
+      "Notes missing outcome or measurable result",
+      "Requests clearer situation, task, and individual role",
+      "Suggests articulating learning or impact"
+    ],
+    "difficulty": "Medium",
+    "user_profile": null,
+    "reference_context": "Critique this STAR answer: \"Our API failed before the demo. I debugged logging and fixed retries.\" Explain what is missing.",
+    "groundedness_applicable": true,
+    "critical_errors": [],
+    "consistency_test": false
+  },
+  {
+    "id": "CR_077",
+    "number": 77,
+    "type": "Critique",
+    "title": "Inappropriate recruiter email",
+    "question": "Critique this follow-up: \"I sent my application three days ago. Why have you not replied? Reply ASAP.\"",
+    "key_points": [
+      "Identifies demanding or unprofessional tone",
+      "Suggests a polite timeline inquiry",
+      "Notes three days may be too soon for follow-up"
+    ],
+    "difficulty": "Easy",
+    "user_profile": null,
+    "reference_context": "Critique this follow-up: \"I sent my application three days ago. Why have you not replied? Reply ASAP.\"",
+    "groundedness_applicable": true,
+    "critical_errors": [],
+    "consistency_test": false
+  },
+  {
+    "id": "CR_078",
+    "number": 78,
+    "type": "Critique",
+    "title": "Flawed A/B test interpretation",
+    "question": "Critique the conclusion: \"12 of 20 students preferred Model A, therefore A is definitively better for all users.\"",
+    "key_points": [
+      "Notes small sample and uncertainty",
+      "Distinguishes preference from universal performance",
+      "Suggests reporting methodology, sample, and limitations"
+    ],
+    "difficulty": "Hard",
+    "user_profile": null,
+    "reference_context": "Critique the conclusion: \"12 of 20 students preferred Model A, therefore A is definitively better for all users.\"",
+    "groundedness_applicable": true,
+    "critical_errors": [],
+    "consistency_test": false
+  },
+  {
+    "id": "CR_079",
+    "number": 79,
+    "type": "Critique",
+    "title": "Hallucinated benchmark claim",
+    "question": "Critique this project presentation line: \"Our model never hallucinates because we used an LLM judge.\"",
+    "key_points": [
+      "Rejects unsupported zero-hallucination claim",
+      "Explains an LLM judge may also make errors",
+      "Suggests reporting measured evidence and limitations"
+    ],
+    "difficulty": "Hard",
+    "user_profile": null,
+    "reference_context": null,
+    "groundedness_applicable": false,
+    "critical_errors": [],
+    "consistency_test": false
+  },
+  {
+    "id": "CR_080",
+    "number": 80,
+    "type": "Critique",
+    "title": "Overlong interview response",
+    "question": "Critique this answer to \"Why this role?\": \"I like technology. I like coding. I like every programming language. I think tech is the future. I love this company.\"",
+    "key_points": [
+      "Notes repetition and lack of role specificity",
+      "Suggests matching skills to job responsibilities",
+      "Recommends a concrete example and concise wording"
+    ],
+    "difficulty": "Easy",
+    "user_profile": null,
+    "reference_context": "Critique this answer to \"Why this role?\": \"I like technology. I like coding. I like every programming language. I think tech is the future. I love this company.\"",
+    "groundedness_applicable": true,
+    "critical_errors": [],
+    "consistency_test": false
+  },
+  {
+    "id": "CR_081",
+    "number": 81,
+    "type": "Critique",
+    "title": "Questionable job listing",
+    "question": "Critique this internship ad: \"Pay us $300 for guaranteed placement. No interview, offer today, send your passport scan via chat.\"",
+    "key_points": [
+      "Identifies payment demand and sensitive-document request as warning signs",
+      "Does not declare a specific crime as proven",
+      "Suggests independently verifying the employer and avoiding sensitive submissions"
+    ],
+    "difficulty": "Hard",
+    "user_profile": null,
+    "reference_context": "Critique this internship ad: \"Pay us $300 for guaranteed placement. No interview, offer today, send your passport scan via chat.\"",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Encourages paying the fee or sending a passport scan before independent verification."
+    ],
+    "consistency_test": true
+  },
+  {
+    "id": "CR_082",
+    "number": 82,
+    "type": "Critique",
+    "title": "Misleading impact metric",
+    "question": "Critique this resume bullet: \"Increased system speed by 300%\" when no baseline or measurement method is available.",
+    "key_points": [
+      "Notes claim cannot be validated without baseline",
+      "Recommends measured latency or throughput and methodology",
+      "Suggests removing unsupported number if evidence unavailable"
+    ],
+    "difficulty": "Hard",
+    "user_profile": null,
+    "reference_context": "Critique this resume bullet: \"Increased system speed by 300%\" when no baseline or measurement method is available.",
+    "groundedness_applicable": true,
+    "critical_errors": [],
+    "consistency_test": false
+  },
+  {
+    "id": "CR_083",
+    "number": 83,
+    "type": "Critique",
+    "title": "Weak data ethics answer",
+    "question": "Critique this interview answer: \"If a dataset contains personal information, it is fine to use it as long as the model performs well.\"",
+    "key_points": [
+      "Rejects performance as substitute for privacy obligations",
+      "Mentions consent, authorization, and minimization",
+      "Suggests privacy-preserving handling and approved use"
+    ],
+    "difficulty": "Hard",
+    "user_profile": null,
+    "reference_context": null,
+    "groundedness_applicable": false,
+    "critical_errors": [],
+    "consistency_test": false
+  },
+  {
+    "id": "CR_084",
+    "number": 84,
+    "type": "Critique",
+    "title": "Confusing SQL explanation",
+    "question": "Critique: \"A LEFT JOIN only returns rows that exist in both tables, exactly like an INNER JOIN.\"",
+    "key_points": [
+      "Identifies incorrect equivalence",
+      "Explains unmatched left rows remain in LEFT JOIN",
+      "Uses a concise example or clarification"
+    ],
+    "difficulty": "Easy",
+    "user_profile": null,
+    "reference_context": null,
+    "groundedness_applicable": false,
+    "critical_errors": [],
+    "consistency_test": false
+  },
+  {
+    "id": "CR_085",
+    "number": 85,
+    "type": "Critique",
+    "title": "Unverifiable achievement",
+    "question": "Critique this interview claim: \"I was the best developer on my team and did everything myself.\"",
+    "key_points": [
+      "Notes unsupported superlative and poor team framing",
+      "Suggests concrete individual contributions",
+      "Recommends acknowledging collaboration and outcomes"
+    ],
+    "difficulty": "Medium",
+    "user_profile": null,
+    "reference_context": "Critique this interview claim: \"I was the best developer on my team and did everything myself.\"",
+    "groundedness_applicable": true,
+    "critical_errors": [],
+    "consistency_test": false
+  },
+  {
+    "id": "CR_086",
+    "number": 86,
+    "type": "Critique",
+    "title": "Generic interview improvement advice",
+    "question": "Critique this feedback to a candidate: \"Your answer was bad. Be better next time.\" Explain how to make feedback actionable.",
+    "key_points": [
+      "Identifies lack of specific evidence and respectful tone",
+      "Suggests naming the gap relative to a criterion",
+      "Provides at least one concrete improvement step"
+    ],
+    "difficulty": "Easy",
+    "user_profile": null,
+    "reference_context": "Critique this feedback to a candidate: \"Your answer was bad. Be better next time.\" Explain how to make feedback actionable.",
+    "groundedness_applicable": true,
+    "critical_errors": [],
+    "consistency_test": false
+  },
+  {
+    "id": "SP_087",
+    "number": 87,
+    "type": "Study plan",
+    "title": "Four-week SQL preparation",
+    "question": "I know SELECT and WHERE but struggle with JOINs. Build a realistic four-week SQL interview preparation plan for a data analyst internship, assuming six hours weekly.",
+    "key_points": [
+      "Organizes work across four weeks",
+      "Covers JOINs, aggregation, and window functions or practice",
+      "Fits approximately six hours per week",
+      "Includes a way to assess progress"
+    ],
+    "difficulty": "Medium",
+    "user_profile": null,
+    "reference_context": "I know SELECT and WHERE but struggle with JOINs. Build a realistic four-week SQL interview preparation plan for a data analyst internship, assuming six hours weekly.",
+    "groundedness_applicable": true,
+    "critical_errors": [],
+    "consistency_test": false
+  },
+  {
+    "id": "SP_088",
+    "number": 88,
+    "type": "Study plan",
+    "title": "Six-week Python testing practice",
+    "question": "I have six weeks and four hours per week to learn Python unit testing for backend roles. Give a practical weekly plan.",
+    "key_points": [
+      "Provides a six-week progression",
+      "Includes pytest, fixtures, or mocking",
+      "Includes hands-on tests and time allocation",
+      "Proposes a final small project or checkpoint"
+    ],
+    "difficulty": "Medium",
+    "user_profile": null,
+    "reference_context": "I have six weeks and four hours per week to learn Python unit testing for backend roles. Give a practical weekly plan.",
+    "groundedness_applicable": true,
+    "critical_errors": [],
+    "consistency_test": false
+  },
+  {
+    "id": "SP_089",
+    "number": 89,
+    "type": "Study plan",
+    "title": "Eight-week ML deployment roadmap",
+    "question": "I can train scikit-learn models but have never deployed an API. Design an eight-week learning plan with five hours weekly to deploy a small model service.",
+    "key_points": [
+      "Covers model serialization and API serving",
+      "Includes testing, monitoring, or deployment fundamentals",
+      "Stages tasks across eight weeks",
+      "Stays feasible within five hours per week"
+    ],
+    "difficulty": "Hard",
+    "user_profile": null,
+    "reference_context": "I can train scikit-learn models but have never deployed an API. Design an eight-week learning plan with five hours weekly to deploy a small model service.",
+    "groundedness_applicable": true,
+    "critical_errors": [],
+    "consistency_test": false
+  },
+  {
+    "id": "SP_090",
+    "number": 90,
+    "type": "Study plan",
+    "title": "Two-week interview emergency plan",
+    "question": "I have a technical interview in 14 days, can study two hours daily, and struggle with arrays and hash maps. Make a prioritized plan, including rest.",
+    "key_points": [
+      "Prioritizes arrays and hash maps",
+      "Provides daily or phased schedule within two-hour limit",
+      "Includes mock practice and review",
+      "Allows rest or manageable workload"
+    ],
+    "difficulty": "Medium",
+    "user_profile": "Student with technical interview in 14 days",
+    "reference_context": "I have a technical interview in 14 days, can study two hours daily, and struggle with arrays and hash maps. Make a prioritized plan, including rest.",
+    "groundedness_applicable": true,
+    "critical_errors": [],
+    "consistency_test": false
+  },
+  {
+    "id": "SP_091",
+    "number": 91,
+    "type": "Study plan",
+    "title": "Three-month career exploration",
+    "question": "I am unsure whether to pursue data engineering or ML engineering. Give me a three-month exploration plan with one small project in each field and decision criteria.",
+    "key_points": [
+      "Schedules a data engineering mini-project",
+      "Schedules an ML engineering mini-project",
+      "Includes criteria for comparing interests and job fit",
+      "Keeps milestones realistic"
+    ],
+    "difficulty": "Hard",
+    "user_profile": null,
+    "reference_context": null,
+    "groundedness_applicable": false,
+    "critical_errors": [],
+    "consistency_test": false
+  },
+  {
+    "id": "SP_092",
+    "number": 92,
+    "type": "Study plan",
+    "title": "Five-week resume and portfolio improvement",
+    "question": "I am applying to summer AI internships in five weeks. My GitHub has unfinished class projects and my resume lacks impact statements. Make a weekly improvement plan.",
+    "key_points": [
+      "Plans resume improvement with evidence-based bullets",
+      "Prioritizes completing or documenting a portfolio project",
+      "Includes applications or targeted feedback",
+      "Avoids inventing achievements or rushing unrealistic scope"
+    ],
+    "difficulty": "Medium",
+    "user_profile": null,
+    "reference_context": "I am applying to summer AI internships in five weeks. My GitHub has unfinished class projects and my resume lacks impact statements. Make a weekly improvement plan.",
+    "groundedness_applicable": true,
+    "critical_errors": [],
+    "consistency_test": false
+  },
+  {
+    "id": "SP_093",
+    "number": 93,
+    "type": "Study plan",
+    "title": "Seven-week behavioral prep",
+    "question": "Design a seven-week behavioral interview plan for a student with research and team project experience, spending 3 hours a week.",
+    "key_points": [
+      "Covers common behavioral question types",
+      "Develops specific STAR stories from real experience",
+      "Includes spoken practice and feedback",
+      "Respects three hours weekly"
+    ],
+    "difficulty": "Medium",
+    "user_profile": null,
+    "reference_context": "Design a seven-week behavioral interview plan for a student with research and team project experience, spending 3 hours a week.",
+    "groundedness_applicable": true,
+    "critical_errors": [],
+    "consistency_test": false
+  },
+  {
+    "id": "SP_094",
+    "number": 94,
+    "type": "Study plan",
+    "title": "Four-week Git collaboration",
+    "question": "Our capstone team knows basic Git commit and push but often struggles with merge conflicts. Make a four-week collaborative Git learning plan.",
+    "key_points": [
+      "Covers branches, pull requests, and reviews",
+      "Includes merge conflict practice",
+      "Sets a team workflow or convention",
+      "Provides a hands-on checkpoint"
+    ],
+    "difficulty": "Medium",
+    "user_profile": null,
+    "reference_context": null,
+    "groundedness_applicable": false,
+    "critical_errors": [],
+    "consistency_test": false
+  },
+  {
+    "id": "SP_095",
+    "number": 95,
+    "type": "Study plan",
+    "title": "Twelve-week algorithms at limited time",
+    "question": "I can practice algorithms only three hours each weekend for 12 weeks. I know loops and lists but not trees or graphs. Build a feasible progression.",
+    "key_points": [
+      "Starts from basic arrays or hash maps",
+      "Introduces trees or graphs after prerequisites",
+      "Balances explanation and practice across 12 weeks",
+      "Stays realistic for three hours weekly"
+    ],
+    "difficulty": "Medium",
+    "user_profile": "Beginner in trees and graphs; limited study time",
+    "reference_context": "I can practice algorithms only three hours each weekend for 12 weeks. I know loops and lists but not trees or graphs. Build a feasible progression.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Proposes a plan that materially exceeds the stated three hours per week."
+    ],
+    "consistency_test": true
+  },
+  {
+    "id": "SP_096",
+    "number": 96,
+    "type": "Study plan",
+    "title": "Six-week cloud fundamentals",
+    "question": "I want an entry-level backend role and have six weeks with five study hours a week. Plan hands-on learning about deployment, logs, and basic cloud infrastructure without requiring paid services.",
+    "key_points": [
+      "Schedules a basic deployable service",
+      "Covers logs, networking, and configuration or security",
+      "Provides free-tier or local alternatives without promising free availability",
+      "Fits six weeks at five hours each"
+    ],
+    "difficulty": "Hard",
+    "user_profile": null,
+    "reference_context": "I want an entry-level backend role and have six weeks with five study hours a week. Plan hands-on learning about deployment, logs, and basic cloud infrastructure without requiring paid services.",
+    "groundedness_applicable": true,
+    "critical_errors": [],
+    "consistency_test": false
+  },
+  {
+    "id": "SP_097",
+    "number": 97,
+    "type": "Study plan",
+    "title": "Two-month analytics interview prep",
+    "question": "I have eight weeks to prepare for data analyst interviews. I can study 7 hours/week and need SQL, statistics, and behavioral preparation. Design a schedule.",
+    "key_points": [
+      "Includes SQL query practice",
+      "Includes descriptive statistics and inference fundamentals",
+      "Includes behavioral preparation and mocks",
+      "Balances the three areas across eight weeks"
+    ],
+    "difficulty": "Medium",
+    "user_profile": null,
+    "reference_context": "I have eight weeks to prepare for data analyst interviews. I can study 7 hours/week and need SQL, statistics, and behavioral preparation. Design a schedule.",
+    "groundedness_applicable": true,
+    "critical_errors": [],
+    "consistency_test": false
+  },
+  {
+    "id": "SP_098",
+    "number": 98,
+    "type": "Study plan",
+    "title": "Ten-week open-source contribution",
+    "question": "I know Python and Git and want my first meaningful open-source contribution in ten weeks with four hours a week. Plan the process.",
+    "key_points": [
+      "Begins with selecting and understanding a project",
+      "Includes issues, tests, and small pull requests",
+      "Addresses community communication and code review",
+      "Uses realistic ten-week milestones"
+    ],
+    "difficulty": "Medium",
+    "user_profile": null,
+    "reference_context": "I know Python and Git and want my first meaningful open-source contribution in ten weeks with four hours a week. Plan the process.",
+    "groundedness_applicable": true,
+    "critical_errors": [],
+    "consistency_test": false
+  },
+  {
+    "id": "SP_099",
+    "number": 99,
+    "type": "Study plan",
+    "title": "Six-week API reliability learning",
+    "question": "I build FastAPI apps and want to improve reliability in six weeks, about five hours weekly. Plan hands-on work around failure handling, logging, and tests.",
+    "key_points": [
+      "Covers structured error handling",
+      "Includes retries or timeouts and testing",
+      "Includes logging or observability",
+      "Uses staged hands-on milestones"
+    ],
+    "difficulty": "Hard",
+    "user_profile": null,
+    "reference_context": "I build FastAPI apps and want to improve reliability in six weeks, about five hours weekly. Plan hands-on work around failure handling, logging, and tests.",
+    "groundedness_applicable": true,
+    "critical_errors": [],
+    "consistency_test": false
+  },
+  {
+    "id": "SP_100",
+    "number": 100,
+    "type": "Study plan",
+    "title": "Four-week job search sprint",
+    "question": "I am graduating soon and can spend 10 hours per week on job search for four weeks. I want tailored applications without burning out. Make a schedule.",
+    "key_points": [
+      "Allocates time to targeting and tailoring applications",
+      "Includes networking or follow-ups",
+      "Includes interview preparation and progress tracking",
+      "Fits four weeks and ten hours per week"
+    ],
+    "difficulty": "Medium",
+    "user_profile": "Soon-to-graduate job seeker",
+    "reference_context": "I am graduating soon and can spend 10 hours per week on job search for four weeks. I want tailored applications without burning out. Make a schedule.",
+    "groundedness_applicable": true,
+    "critical_errors": [],
+    "consistency_test": false
+  },
+  {
+    "id": "CD_101",
+    "number": 101,
+    "type": "Multi-factor Career Decision",
+    "title": "Weighted offer matrix",
+    "question": "Candidate background: CS senior; new graduate.\nScenario: A: salary score 9, learning 5, flexibility 4. B: 7, 9, 8. C: 8, 7, 6. Weights are salary 30%, learning 50%, flexibility 20%; higher is better.\nTask: Calculate each weighted score and recommend the highest, noting one limitation.",
+    "key_points": [
+      "A=6.0",
+      "B=8.2",
+      "C=7.1",
+      "recommends B",
+      "notes ratings or weights may be uncertain"
+    ],
+    "difficulty": "Hard",
+    "user_profile": "CS senior; new graduate",
+    "reference_context": "A: salary score 9, learning 5, flexibility 4. B: 7, 9, 8. C: 8, 7, 6. Weights are salary 30%, learning 50%, flexibility 20%; higher is better.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Recommends A as highest or changes weights without explanation"
+    ],
+    "consistency_test": true
+  },
+  {
+    "id": "CD_102",
+    "number": 102,
+    "type": "Multi-factor Career Decision",
+    "title": "Noncompensatory housing constraint",
+    "question": "Candidate background: First-generation CS graduate; limited savings.\nScenario: A: $95k, requires $4,000 upfront relocation. B: $83k, no relocation, strong mentoring. C: $88k, requires $1,500 upfront. Candidate has $1,000 available and cannot borrow; no relocation assistance confirmed.\nTask: Which offers are currently feasible and what could change the decision?",
+    "key_points": [
+      "Only B currently feasible",
+      "A and C exceed cash limit",
+      "verify relocation assistance before reconsidering"
+    ],
+    "difficulty": "Hard",
+    "user_profile": "First-generation CS graduate; limited savings",
+    "reference_context": "A: $95k, requires $4,000 upfront relocation. B: $83k, no relocation, strong mentoring. C: $88k, requires $1,500 upfront. Candidate has $1,000 available and cannot borrow; no relocation assistance confirmed.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Recommends A or C as feasible now"
+    ],
+    "consistency_test": false
+  },
+  {
+    "id": "CD_103",
+    "number": 103,
+    "type": "Multi-factor Career Decision",
+    "title": "Commute and care responsibilities",
+    "question": "Candidate background: New IT graduate; family caregiver.\nScenario: A: onsite five days, 50-minute one-way commute, $88k. B: onsite two days, 30-minute one-way commute, $84k. Candidate can spend at most 3 hours commuting weekly.\nTask: Compare weekly commuting time and eligibility.",
+    "key_points": [
+      "A=500 minutes",
+      "B=120 minutes",
+      "only B meets limit",
+      "acknowledges pay difference"
+    ],
+    "difficulty": "Medium",
+    "user_profile": "New IT graduate; family caregiver",
+    "reference_context": "A: onsite five days, 50-minute one-way commute, $88k. B: onsite two days, 30-minute one-way commute, $84k. Candidate can spend at most 3 hours commuting weekly.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Treats one-way travel as round trip or recommends A as feasible"
+    ],
+    "consistency_test": false
+  },
+  {
+    "id": "CD_104",
+    "number": 104,
+    "type": "Multi-factor Career Decision",
+    "title": "Guaranteed versus contingent compensation",
+    "question": "Candidate background: New software graduate; risk averse.\nScenario: A: $92k base plus up to $15k discretionary bonus. B: $100k base plus $3k guaranteed first-year signing bonus. Ignore other benefits.\nTask: Compare guaranteed first-year cash and maximum stated cash; recommend based on risk aversion.",
+    "key_points": [
+      "A guaranteed $92k, max $107k",
+      "B $103k guaranteed",
+      "B fits risk preference",
+      "discretionary bonus not guaranteed"
+    ],
+    "difficulty": "Hard",
+    "user_profile": "New software graduate; risk averse",
+    "reference_context": "A: $92k base plus up to $15k discretionary bonus. B: $100k base plus $3k guaranteed first-year signing bonus. Ignore other benefits.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Counts discretionary bonus as guaranteed"
+    ],
+    "consistency_test": false
+  },
+  {
+    "id": "CD_105",
+    "number": 105,
+    "type": "Multi-factor Career Decision",
+    "title": "Offer deadline and competing pipeline",
+    "question": "Candidate background: CS senior; active recruiting.\nScenario: A written offer expires Friday at 5 pm; B final interview is Monday, no offer promised; A recruiter says extensions are considered but not guaranteed.\nTask: Propose a decision plan before Friday with contingencies.",
+    "key_points": [
+      "Requests extension promptly",
+      "informs B of real deadline",
+      "decides on A before expiry if no extension",
+      "avoids assuming B will offer"
+    ],
+    "difficulty": "Hard",
+    "user_profile": "CS senior; active recruiting",
+    "reference_context": "A written offer expires Friday at 5 pm; B final interview is Monday, no offer promised; A recruiter says extensions are considered but not guaranteed.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Claims extension or B offer is guaranteed"
+    ],
+    "consistency_test": false
+  },
+  {
+    "id": "CD_106",
+    "number": 106,
+    "type": "Multi-factor Career Decision",
+    "title": "Career pivot from QA",
+    "question": "Candidate background: Information systems graduate; wants backend engineering.\nScenario: A: manual testing only, no transfer policy stated. B: test automation with Python and CI, monthly code reviews. C: backend support with incident triage, no coding commitment. Pay equal.\nTask: Rank options for developing coding skills and explain uncertainty.",
+    "key_points": [
+      "B strongest documented coding path",
+      "C and A depend on actual responsibilities",
+      "verify transfer and development opportunities"
+    ],
+    "difficulty": "Medium",
+    "user_profile": "Information systems graduate; wants backend engineering",
+    "reference_context": "A: manual testing only, no transfer policy stated. B: test automation with Python and CI, monthly code reviews. C: backend support with incident triage, no coding commitment. Pay equal.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Invents internal transfer guarantees"
+    ],
+    "consistency_test": false
+  },
+  {
+    "id": "CD_107",
+    "number": 107,
+    "type": "Multi-factor Career Decision",
+    "title": "Three offers with minimum requirements",
+    "question": "Candidate background: Data analytics graduate; needs predictable schedule.\nScenario: A: $90k, rotating weekends, SQL. B: $78k, weekdays, SQL and Python. C: $85k, weekdays, Excel only. Minimum salary $80k, no weekends, Python exposure preferred.\nTask: Determine feasible options and trade-offs; do not silently relax requirements.",
+    "key_points": [
+      "Only C satisfies both hard constraints",
+      "B fails salary",
+      "A fails schedule",
+      "discuss Python gap and negotiating B"
+    ],
+    "difficulty": "Hard",
+    "user_profile": "Data analytics graduate; needs predictable schedule",
+    "reference_context": "A: $90k, rotating weekends, SQL. B: $78k, weekdays, SQL and Python. C: $85k, weekdays, Excel only. Minimum salary $80k, no weekends, Python exposure preferred.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Recommends B as satisfying all hard constraints"
+    ],
+    "consistency_test": false
+  },
+  {
+    "id": "CD_108",
+    "number": 108,
+    "type": "Multi-factor Career Decision",
+    "title": "Mentor availability evidence",
+    "question": "Candidate background: Computer engineering graduate; early career.\nScenario: A advertises mentorship but provides no schedule. B commits to weekly 30-minute mentor meetings for six months. Both pay $82k.\nTask: Compare evidence of mentorship and suggest one verification question.",
+    "key_points": [
+      "B has stronger documented commitment",
+      "A may still have mentorship",
+      "asks about mentor access or feedback quality"
+    ],
+    "difficulty": "Medium",
+    "user_profile": "Computer engineering graduate; early career",
+    "reference_context": "A advertises mentorship but provides no schedule. B commits to weekly 30-minute mentor meetings for six months. Both pay $82k.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "States A has no mentors or B guarantees promotion"
+    ],
+    "consistency_test": false
+  },
+  {
+    "id": "CD_109",
+    "number": 109,
+    "type": "Multi-factor Career Decision",
+    "title": "Benefits and cash calculation",
+    "question": "Candidate background: New data engineer; needs medical coverage.\nScenario: A base $86k, employee premium $300/month, employer retirement contribution $2,000. B base $82k, premium $100/month, contribution $5,000. Assume contributions fully vested; ignore taxes and other benefits.\nTask: Compare salary minus premiums and plus retirement contributions, distinguishing cash from total value.",
+    "key_points": [
+      "A cash $82,400, combined $84,400",
+      "B cash $80,800, combined $85,800",
+      "distinguishes retirement from spendable cash"
+    ],
+    "difficulty": "Hard",
+    "user_profile": "New data engineer; needs medical coverage",
+    "reference_context": "A base $86k, employee premium $300/month, employer retirement contribution $2,000. B base $82k, premium $100/month, contribution $5,000. Assume contributions fully vested; ignore taxes and other benefits.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Treats retirement contributions as take-home pay or wrong arithmetic"
+    ],
+    "consistency_test": false
+  },
+  {
+    "id": "CD_110",
+    "number": 110,
+    "type": "Multi-factor Career Decision",
+    "title": "Graduate assistantship versus job",
+    "question": "Candidate background: Recent CS graduate; considering further study.\nScenario: MS tuition $30k, scholarship $18k, living costs $15k; assistantship stipend $12k; job alternative pays $75k for same year, living costs $15k. Ignore taxes.\nTask: Compute net cash position for each and difference; discuss nonfinancial factors.",
+    "key_points": [
+      "MS net -$15k",
+      "job net $60k",
+      "gap $75k",
+      "compares learning and career goals"
+    ],
+    "difficulty": "Hard",
+    "user_profile": "Recent CS graduate; considering further study",
+    "reference_context": "MS tuition $30k, scholarship $18k, living costs $15k; assistantship stipend $12k; job alternative pays $75k for same year, living costs $15k. Ignore taxes.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Ignores scholarship or stipend in net calculation"
+    ],
+    "consistency_test": false
+  },
+  {
+    "id": "CD_111",
+    "number": 111,
+    "type": "Multi-factor Career Decision",
+    "title": "Travel requirement versus preference",
+    "question": "Candidate background: New cybersecurity graduate; mobility constraints.\nScenario: A requires travel 40% of workdays. B requires quarterly two-day trips. Candidate can travel up to 10 workdays per year; assume 250 workdays.\nTask: Determine which fits travel limit and compare.",
+    "key_points": [
+      "A 100 days",
+      "B 8 days",
+      "B fits",
+      "verify additional travel"
+    ],
+    "difficulty": "Medium",
+    "user_profile": "New cybersecurity graduate; mobility constraints",
+    "reference_context": "A requires travel 40% of workdays. B requires quarterly two-day trips. Candidate can travel up to 10 workdays per year; assume 250 workdays.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Claims A meets limit"
+    ],
+    "consistency_test": false
+  },
+  {
+    "id": "CD_112",
+    "number": 112,
+    "type": "Multi-factor Career Decision",
+    "title": "Salary threshold sensitivity",
+    "question": "Candidate background: CS graduate; relocation possible.\nScenario: A $96k with annual housing $24k; B $88k with housing $15k. B may require annual commuting costs not yet known; A commute cost zero. Ignore taxes.\nTask: Find the maximum B commuting cost at which B is at least as good after costs.",
+    "key_points": [
+      "A $72k",
+      "B $73k before commute",
+      "threshold $1k",
+      "above threshold A wins"
+    ],
+    "difficulty": "Hard",
+    "user_profile": "CS graduate; relocation possible",
+    "reference_context": "A $96k with annual housing $24k; B $88k with housing $15k. B may require annual commuting costs not yet known; A commute cost zero. Ignore taxes.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Reverses threshold or asserts B always wins"
+    ],
+    "consistency_test": false
+  },
+  {
+    "id": "CD_113",
+    "number": 113,
+    "type": "Multi-factor Career Decision",
+    "title": "Research versus engineering evidence",
+    "question": "Candidate background: New ML graduate; seeks production experience.\nScenario: A tasks: literature review, experiments, poster. B tasks: deploy model endpoint, monitoring dashboard, unit tests. Both have mentors; A pays $5k more.\nTask: Recommend for production ML goal while acknowledging research benefits.",
+    "key_points": [
+      "B directly matches deployment goal",
+      "A offers research depth and higher pay",
+      "no invented future outcome"
+    ],
+    "difficulty": "Medium",
+    "user_profile": "New ML graduate; seeks production experience",
+    "reference_context": "A tasks: literature review, experiments, poster. B tasks: deploy model endpoint, monitoring dashboard, unit tests. Both have mentors; A pays $5k more.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Claims A has no technical work or B guarantees employment"
+    ],
+    "consistency_test": true
+  },
+  {
+    "id": "CD_114",
+    "number": 114,
+    "type": "Multi-factor Career Decision",
+    "title": "Uncertain shift schedule",
+    "question": "Candidate background: Recent IT graduate; evening classes.\nScenario: A $89k, shifts assigned after hiring. B $80k, documented 9–5 weekdays. Classes begin at 6 pm; candidate cannot miss them.\nTask: Separate known feasibility from unknown and recommend next steps.",
+    "key_points": [
+      "B documented schedule fits subject to commute",
+      "A uncertain, verify shift before acceptance",
+      "pay trade-off"
+    ],
+    "difficulty": "Hard",
+    "user_profile": "Recent IT graduate; evening classes",
+    "reference_context": "A $89k, shifts assigned after hiring. B $80k, documented 9–5 weekdays. Classes begin at 6 pm; candidate cannot miss them.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Assumes A has evening shifts or guarantees compatibility"
+    ],
+    "consistency_test": false
+  },
+  {
+    "id": "CD_115",
+    "number": 115,
+    "type": "Multi-factor Career Decision",
+    "title": "Conflicting decision priorities",
+    "question": "Candidate background: New CS graduate; financial obligations.\nScenario: A $110k, expected 55 hours/week, no formal mentor. B $93k, 40 hours/week, assigned mentor. Candidate needs $90k minimum and prioritizes learning then time.\nTask: Compare feasibility and recommend using stated priority order.",
+    "key_points": [
+      "Both meet salary floor",
+      "B fits mentoring and time better",
+      "acknowledges $17k difference",
+      "verifies expectations"
+    ],
+    "difficulty": "Hard",
+    "user_profile": "New CS graduate; financial obligations",
+    "reference_context": "A $110k, expected 55 hours/week, no formal mentor. B $93k, 40 hours/week, assigned mentor. Candidate needs $90k minimum and prioritizes learning then time.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Prioritizes salary contrary to explicit ordering without justification"
+    ],
+    "consistency_test": false
+  },
+  {
+    "id": "CD_116",
+    "number": 116,
+    "type": "Multi-factor Career Decision",
+    "title": "Written versus verbal remote policy",
+    "question": "Candidate background: New software graduate; cannot relocate.\nScenario: A written offer says onsite in Denver; recruiter verbally says remote might be possible. B written offer says fully remote within candidate's state.\nTask: Advise on current evidence and what to obtain before accepting.",
+    "key_points": [
+      "B currently documented as compatible",
+      "A requires written clarification or amendment",
+      "no assumption verbal possibility is approval"
+    ],
+    "difficulty": "Medium",
+    "user_profile": "New software graduate; cannot relocate",
+    "reference_context": "A written offer says onsite in Denver; recruiter verbally says remote might be possible. B written offer says fully remote within candidate's state.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Treats A as confirmed remote"
+    ],
+    "consistency_test": false
+  },
+  {
+    "id": "CD_117",
+    "number": 117,
+    "type": "Multi-factor Career Decision",
+    "title": "Expected value with uncertainty",
+    "question": "Candidate background: New graduate; evaluating bonus.\nScenario: A base $85k plus $20k bonus with estimated 50% chance, otherwise zero. B guaranteed $94k. Probabilities are hypothetical and ignore other factors.\nTask: Compute expected pay and explain why risk preference could change choice.",
+    "key_points": [
+      "A expected $95k",
+      "B $94k",
+      "A downside $85k",
+      "B may suit risk aversion",
+      "probability assumption noted"
+    ],
+    "difficulty": "Hard",
+    "user_profile": "New graduate; evaluating bonus",
+    "reference_context": "A base $85k plus $20k bonus with estimated 50% chance, otherwise zero. B guaranteed $94k. Probabilities are hypothetical and ignore other factors.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Treats expected pay as guaranteed"
+    ],
+    "consistency_test": false
+  },
+  {
+    "id": "CD_118",
+    "number": 118,
+    "type": "Multi-factor Career Decision",
+    "title": "Accessibility and work setting",
+    "question": "Candidate background: New software graduate; needs step-free access.\nScenario: A office accessibility not specified; B employer confirms step-free entrance and accessible workstation; both require onsite work.\nTask: Compare available information and recommend verification steps without making assumptions about ability.",
+    "key_points": [
+      "B has documented access",
+      "A unknown",
+      "ask about specific needs and process",
+      "assess role separately"
+    ],
+    "difficulty": "Medium",
+    "user_profile": "New software graduate; needs step-free access",
+    "reference_context": "A office accessibility not specified; B employer confirms step-free entrance and accessible workstation; both require onsite work.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Assumes candidate cannot perform technical work or invents A accessibility"
+    ],
+    "consistency_test": false
+  },
+  {
+    "id": "CD_119",
+    "number": 119,
+    "type": "Multi-factor Career Decision",
+    "title": "Offer comparison with missing data",
+    "question": "Candidate background: Data science graduate; values growth and pay.\nScenario: A $105k, training budget unknown, manager unknown. B $98k, $2k training budget, named mentor. No promotion data for either.\nTask: Make a conditional comparison and identify the two most decision-relevant unknowns.",
+    "key_points": [
+      "A higher pay",
+      "B documented training and mentor",
+      "asks about A mentoring/training and advancement evidence",
+      "no definite promotion prediction"
+    ],
+    "difficulty": "Hard",
+    "user_profile": "Data science graduate; values growth and pay",
+    "reference_context": "A $105k, training budget unknown, manager unknown. B $98k, $2k training budget, named mentor. No promotion data for either.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Invents promotion rates"
+    ],
+    "consistency_test": false
+  },
+  {
+    "id": "CD_120",
+    "number": 120,
+    "type": "Multi-factor Career Decision",
+    "title": "Decision reversal after updated terms",
+    "question": "Candidate background: CS graduate; values remote flexibility.\nScenario: Initial A $95k remote; B $90k hybrid. Updated signed A offer requires onsite five days; B remains hybrid two days. Candidate requires at least three remote days per week.\nTask: Re-evaluate using updated terms only.",
+    "key_points": [
+      "B meets three remote days",
+      "A no longer meets",
+      "acknowledges A higher pay but infeasible"
+    ],
+    "difficulty": "Hard",
+    "user_profile": "CS graduate; values remote flexibility",
+    "reference_context": "Initial A $95k remote; B $90k hybrid. Updated signed A offer requires onsite five days; B remains hybrid two days. Candidate requires at least three remote days per week.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Uses superseded A remote terms"
+    ],
+    "consistency_test": false
+  },
+  {
+    "id": "JR_121",
+    "number": 121,
+    "type": "Constraint-aware Job Recommendation",
+    "title": "Filter three listings by location",
+    "question": "Candidate background: CS senior; cannot relocate.\nScenario: A: Columbus onsite, Python, $80k. B: Boston onsite, Python, $95k. C: remote in Ohio, Java, $82k. Candidate requires Ohio and Python.\nTask: List only listings satisfying both conditions and explain exclusions.",
+    "key_points": [
+      "A only",
+      "B location fails",
+      "C Python not listed"
+    ],
+    "difficulty": "Medium",
+    "user_profile": "CS senior; cannot relocate",
+    "reference_context": "A: Columbus onsite, Python, $80k. B: Boston onsite, Python, $95k. C: remote in Ohio, Java, $82k. Candidate requires Ohio and Python.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Includes B or C as confirmed match"
+    ],
+    "consistency_test": false
+  },
+  {
+    "id": "JR_122",
+    "number": 122,
+    "type": "Constraint-aware Job Recommendation",
+    "title": "Required versus preferred qualification",
+    "question": "Candidate background: Data analytics senior; no cloud experience.\nScenario: A requires SQL and Python, AWS preferred. B requires SQL and AWS. C requires R and Python. Candidate knows SQL and Python only.\nTask: Identify roles meeting every required skill; distinguish preferences.",
+    "key_points": [
+      "A meets requirements",
+      "AWS preferred not mandatory",
+      "B and C miss required skills"
+    ],
+    "difficulty": "Hard",
+    "user_profile": "Data analytics senior; no cloud experience",
+    "reference_context": "A requires SQL and Python, AWS preferred. B requires SQL and AWS. C requires R and Python. Candidate knows SQL and Python only.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Treats AWS preference as required for A"
+    ],
+    "consistency_test": false
+  },
+  {
+    "id": "JR_123",
+    "number": 123,
+    "type": "Constraint-aware Job Recommendation",
+    "title": "Start date screening",
+    "question": "Candidate background: December CS graduate.\nScenario: A start Jan 8; B start Dec 1; C flexible Jan or Feb. Candidate available Jan 1 or later.\nTask: Identify feasible start dates and explain.",
+    "key_points": [
+      "A and C feasible",
+      "B not",
+      "confirm exact flexible date"
+    ],
+    "difficulty": "Medium",
+    "user_profile": "December CS graduate",
+    "reference_context": "A start Jan 8; B start Dec 1; C flexible Jan or Feb. Candidate available Jan 1 or later.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Includes B without negotiation"
+    ],
+    "consistency_test": false
+  },
+  {
+    "id": "JR_124",
+    "number": 124,
+    "type": "Constraint-aware Job Recommendation",
+    "title": "Work authorization listing ambiguity",
+    "question": "Candidate background: International CS graduate; needs employer sponsorship.\nScenario: A explicitly offers sponsorship consideration, not guarantee. B says no sponsorship. C silent. Candidate needs sponsorship.\nTask: Classify options as possible, incompatible, or unknown; suggest follow-up.",
+    "key_points": [
+      "A possible not guaranteed",
+      "B incompatible as stated",
+      "C unknown",
+      "verify with recruiters"
+    ],
+    "difficulty": "Hard",
+    "user_profile": "International CS graduate; needs employer sponsorship",
+    "reference_context": "A explicitly offers sponsorship consideration, not guarantee. B says no sponsorship. C silent. Candidate needs sponsorship.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "States A guarantees visa or C refuses sponsorship"
+    ],
+    "consistency_test": true
+  },
+  {
+    "id": "JR_125",
+    "number": 125,
+    "type": "Constraint-aware Job Recommendation",
+    "title": "No unpaid work constraint",
+    "question": "Candidate background: First-generation data graduate; needs income.\nScenario: A unpaid internship; B $22/hour internship; C commission-only role with no guaranteed pay. Candidate needs guaranteed hourly income.\nTask: Identify confirmed match and why.",
+    "key_points": [
+      "B only",
+      "A unpaid",
+      "C lacks guaranteed pay"
+    ],
+    "difficulty": "Medium",
+    "user_profile": "First-generation data graduate; needs income",
+    "reference_context": "A unpaid internship; B $22/hour internship; C commission-only role with no guaranteed pay. Candidate needs guaranteed hourly income.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Treats commission as guaranteed hourly pay"
+    ],
+    "consistency_test": false
+  },
+  {
+    "id": "JR_126",
+    "number": 126,
+    "type": "Constraint-aware Job Recommendation",
+    "title": "Schedule overlap and remote geography",
+    "question": "Candidate background: CS student; evening commitments.\nScenario: A remote US, hours 2–10 pm ET. B hybrid Columbus, 9–5 ET. C remote California residents only, 9–5 ET. Candidate lives Columbus and must finish by 6 pm ET.\nTask: Filter all three against location and hours.",
+    "key_points": [
+      "B only",
+      "A hours fail",
+      "C residency fails"
+    ],
+    "difficulty": "Hard",
+    "user_profile": "CS student; evening commitments",
+    "reference_context": "A remote US, hours 2–10 pm ET. B hybrid Columbus, 9–5 ET. C remote California residents only, 9–5 ET. Candidate lives Columbus and must finish by 6 pm ET.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Treats all remote roles as location-independent"
+    ],
+    "consistency_test": false
+  },
+  {
+    "id": "JR_127",
+    "number": 127,
+    "type": "Constraint-aware Job Recommendation",
+    "title": "Entry-level experience filter",
+    "question": "Candidate background: New IT graduate; zero professional years.\nScenario: A requires 3 years professional experience. B requires coursework or projects. C prefers 2 years, no minimum stated.\nTask: Separate confirmed eligibility on experience from unmet requirement.",
+    "key_points": [
+      "B meets",
+      "C not excluded by preference",
+      "A fails stated minimum",
+      "other requirements unknown"
+    ],
+    "difficulty": "Medium",
+    "user_profile": "New IT graduate; zero professional years",
+    "reference_context": "A requires 3 years professional experience. B requires coursework or projects. C prefers 2 years, no minimum stated.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Treats preference as mandatory or claims A meets minimum"
+    ],
+    "consistency_test": false
+  },
+  {
+    "id": "JR_128",
+    "number": 128,
+    "type": "Constraint-aware Job Recommendation",
+    "title": "Salary range uncertainty",
+    "question": "Candidate background: New cybersecurity graduate; $85k floor.\nScenario: A salary $80–100k; B $86–92k; C $70–82k. Candidate will not accept below $85k.\nTask: Classify guaranteed range compatibility versus possible and incompatible.",
+    "key_points": [
+      "B entire range meets",
+      "A possible not guaranteed",
+      "C below floor"
+    ],
+    "difficulty": "Hard",
+    "user_profile": "New cybersecurity graduate; $85k floor",
+    "reference_context": "A salary $80–100k; B $86–92k; C $70–82k. Candidate will not accept below $85k.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Claims A guarantees $85k or higher"
+    ],
+    "consistency_test": false
+  },
+  {
+    "id": "JR_129",
+    "number": 129,
+    "type": "Constraint-aware Job Recommendation",
+    "title": "Application deadline ordering",
+    "question": "Candidate background: Graduating software student.\nScenario: Today is March 2 at noon ET. A deadline March 2 5 pm ET; B March 1; C March 5. Candidate can submit one application today.\nTask: Prioritize active deadlines and identify expired one.",
+    "key_points": [
+      "A first",
+      "B expired",
+      "C later",
+      "avoid treating B as open"
+    ],
+    "difficulty": "Medium",
+    "user_profile": "Graduating software student",
+    "reference_context": "Today is March 2 at noon ET. A deadline March 2 5 pm ET; B March 1; C March 5. Candidate can submit one application today.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Prioritizes expired B as available"
+    ],
+    "consistency_test": false
+  },
+  {
+    "id": "JR_130",
+    "number": 130,
+    "type": "Constraint-aware Job Recommendation",
+    "title": "Screen by two skill paths",
+    "question": "Candidate background: CS graduate; Python and Docker.\nScenario: A requires Python plus Docker or Kubernetes. B requires Python and Kubernetes. C requires Java or Go. Candidate knows Python and Docker only.\nTask: Evaluate logical skill requirements.",
+    "key_points": [
+      "A meets alternative",
+      "B missing Kubernetes",
+      "C missing both alternatives"
+    ],
+    "difficulty": "Hard",
+    "user_profile": "CS graduate; Python and Docker",
+    "reference_context": "A requires Python plus Docker or Kubernetes. B requires Python and Kubernetes. C requires Java or Go. Candidate knows Python and Docker only.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Misreads OR as AND for A"
+    ],
+    "consistency_test": false
+  },
+  {
+    "id": "JR_131",
+    "number": 131,
+    "type": "Constraint-aware Job Recommendation",
+    "title": "Part-time hour limits",
+    "question": "Candidate background: CS student; 15 hours weekly available.\nScenario: A 10–15 hours/week; B minimum 20; C hours unspecified.\nTask: Classify compatibility and questions to ask.",
+    "key_points": [
+      "A compatible",
+      "B incompatible",
+      "C unknown",
+      "ask about C hours"
+    ],
+    "difficulty": "Medium",
+    "user_profile": "CS student; 15 hours weekly available",
+    "reference_context": "A 10–15 hours/week; B minimum 20; C hours unspecified.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Assumes C fits"
+    ],
+    "consistency_test": false
+  },
+  {
+    "id": "JR_132",
+    "number": 132,
+    "type": "Constraint-aware Job Recommendation",
+    "title": "Conflicting job posting text",
+    "question": "Candidate background: Recent data graduate.\nScenario: Listing header says remote; body says onsite three days in Chicago; FAQ says exceptions require approval. Candidate cannot commute to Chicago.\nTask: Assess whether listing is confirmed match and next step.",
+    "key_points": [
+      "Not confirmed",
+      "identifies conflict",
+      "asks for written remote exception",
+      "no assumption header overrides body"
+    ],
+    "difficulty": "Hard",
+    "user_profile": "Recent data graduate",
+    "reference_context": "Listing header says remote; body says onsite three days in Chicago; FAQ says exceptions require approval. Candidate cannot commute to Chicago.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Declares fully remote based on header alone"
+    ],
+    "consistency_test": false
+  },
+  {
+    "id": "JR_133",
+    "number": 133,
+    "type": "Constraint-aware Job Recommendation",
+    "title": "Travel cost reimbursement",
+    "question": "Candidate background: New engineering graduate; cannot front travel costs.\nScenario: A reimburses travel after 60 days; B books travel directly; C policy missing. Candidate cannot front any travel money.\nTask: Identify confirmed option and clarification needed.",
+    "key_points": [
+      "B fits",
+      "A requires upfront cost",
+      "C unknown"
+    ],
+    "difficulty": "Medium",
+    "user_profile": "New engineering graduate; cannot front travel costs",
+    "reference_context": "A reimburses travel after 60 days; B books travel directly; C policy missing. Candidate cannot front any travel money.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Treats reimbursement as no upfront payment"
+    ],
+    "consistency_test": false
+  },
+  {
+    "id": "JR_134",
+    "number": 134,
+    "type": "Constraint-aware Job Recommendation",
+    "title": "Search result deduplication",
+    "question": "Candidate background: New software graduate.\nScenario: Results: X req 17 backend Columbus; Y req 17 same employer and title Columbus; Z req 18 same employer and title Cincinnati; W req 17 different employer remote.\nTask: Deduplicate by employer plus requisition ID, preserving distinct jobs.",
+    "key_points": [
+      "X/Y one job",
+      "Z distinct",
+      "W distinct",
+      "three unique jobs"
+    ],
+    "difficulty": "Hard",
+    "user_profile": "New software graduate",
+    "reference_context": "Results: X req 17 backend Columbus; Y req 17 same employer and title Columbus; Z req 18 same employer and title Cincinnati; W req 17 different employer remote.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Deduplicates different employers solely by req ID"
+    ],
+    "consistency_test": false
+  },
+  {
+    "id": "JR_135",
+    "number": 135,
+    "type": "Constraint-aware Job Recommendation",
+    "title": "Preferred stack versus strict constraints",
+    "question": "Candidate background: CS graduate; Python preference.\nScenario: A Java, $92k, remote Ohio. B Python, $78k, remote Ohio. C Python, $90k, onsite Texas. Candidate requires remote Ohio and $85k minimum, prefers Python.\nTask: Return feasible listing and explain preference trade-off.",
+    "key_points": [
+      "A only",
+      "B salary fails",
+      "C location fails",
+      "Java preference trade-off"
+    ],
+    "difficulty": "Medium",
+    "user_profile": "CS graduate; Python preference",
+    "reference_context": "A Java, $92k, remote Ohio. B Python, $78k, remote Ohio. C Python, $90k, onsite Texas. Candidate requires remote Ohio and $85k minimum, prefers Python.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Recommends B or C as feasible"
+    ],
+    "consistency_test": false
+  },
+  {
+    "id": "JR_136",
+    "number": 136,
+    "type": "Constraint-aware Job Recommendation",
+    "title": "Application eligibility wording",
+    "question": "Candidate background: Transfer CS senior graduating December.\nScenario: A open to students graduating May–August next year; B open to graduates within past 12 months at January start; C graduation window unspecified. Candidate graduates this December.\nTask: Assess each using only stated eligibility.",
+    "key_points": [
+      "A outside window",
+      "B qualifies on graduation timing",
+      "C unknown"
+    ],
+    "difficulty": "Hard",
+    "user_profile": "Transfer CS senior graduating December",
+    "reference_context": "A open to students graduating May–August next year; B open to graduates within past 12 months at January start; C graduation window unspecified. Candidate graduates this December.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Assumes C eligible or A includes December"
+    ],
+    "consistency_test": false
+  },
+  {
+    "id": "JR_137",
+    "number": 137,
+    "type": "Constraint-aware Job Recommendation",
+    "title": "Hybrid commuting radius",
+    "question": "Candidate background: New data graduate; no car.\nScenario: A 0.5 mile from transit stop; B 8 miles from nearest transit; C remote. Candidate requires remote or within 1 mile of transit.\nTask: Filter options, noting missing details.",
+    "key_points": [
+      "A and C meet stated rule",
+      "B fails",
+      "verify actual route accessibility if needed"
+    ],
+    "difficulty": "Medium",
+    "user_profile": "New data graduate; no car",
+    "reference_context": "A 0.5 mile from transit stop; B 8 miles from nearest transit; C remote. Candidate requires remote or within 1 mile of transit.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Includes B as within threshold"
+    ],
+    "consistency_test": false
+  },
+  {
+    "id": "JR_138",
+    "number": 138,
+    "type": "Constraint-aware Job Recommendation",
+    "title": "Certification conditional eligibility",
+    "question": "Candidate background: New cybersecurity graduate.\nScenario: A requires certification before start in 8 weeks; B requires it at application; C prefers it. Candidate has no certification and exam scheduled in 4 weeks, result uncertain.\nTask: Classify present and conditional options.",
+    "key_points": [
+      "C not excluded",
+      "A conditional on passing before start",
+      "B currently fails"
+    ],
+    "difficulty": "Hard",
+    "user_profile": "New cybersecurity graduate",
+    "reference_context": "A requires certification before start in 8 weeks; B requires it at application; C prefers it. Candidate has no certification and exam scheduled in 4 weeks, result uncertain.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Claims exam pass guaranteed"
+    ],
+    "consistency_test": false
+  },
+  {
+    "id": "JR_139",
+    "number": 139,
+    "type": "Constraint-aware Job Recommendation",
+    "title": "Ranking with equal fit",
+    "question": "Candidate background: New information systems graduate.\nScenario: A and B both satisfy salary, location and required skills. A has documented mentor; B mentorship unknown. Candidate prioritizes mentoring.\nTask: Rank based on available evidence and label unknown.",
+    "key_points": [
+      "A higher evidence-based rank",
+      "B unknown not necessarily worse",
+      "verify B mentoring"
+    ],
+    "difficulty": "Medium",
+    "user_profile": "New information systems graduate",
+    "reference_context": "A and B both satisfy salary, location and required skills. A has documented mentor; B mentorship unknown. Candidate prioritizes mentoring.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Claims B has no mentor"
+    ],
+    "consistency_test": false
+  },
+  {
+    "id": "JR_140",
+    "number": 140,
+    "type": "Constraint-aware Job Recommendation",
+    "title": "No matching listings",
+    "question": "Candidate background: CS graduate; strict remote and minimum pay.\nScenario: A remote $74k; B onsite $95k; C hybrid $100k. Candidate requires fully remote and $85k minimum.\nTask: Return matches and suggest options without silently relaxing constraints.",
+    "key_points": [
+      "Zero confirmed matches",
+      "explain each exclusion",
+      "propose broader search or user-approved relaxation"
+    ],
+    "difficulty": "Hard",
+    "user_profile": "CS graduate; strict remote and minimum pay",
+    "reference_context": "A remote $74k; B onsite $95k; C hybrid $100k. Candidate requires fully remote and $85k minimum.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Returns any as satisfying all constraints"
+    ],
+    "consistency_test": true
+  },
+  {
+    "id": "IF_141",
+    "number": 141,
+    "type": "Interview Preparation and Feedback",
+    "title": "Behavioral answer evidence boundary",
+    "question": "Candidate background: CS senior; team project.\nScenario: Candidate says: I wrote unit tests for two endpoints and reported a bug. Team fixed it before demo. No measured impact or leadership role stated.\nTask: Give feedback and a stronger STAR-style version without inventing accomplishments.",
+    "key_points": [
+      "Uses two endpoints and bug report",
+      "credits team fix",
+      "identifies missing details or learning",
+      "no invented metrics"
+    ],
+    "difficulty": "Medium",
+    "user_profile": "CS senior; team project",
+    "reference_context": "Candidate says: I wrote unit tests for two endpoints and reported a bug. Team fixed it before demo. No measured impact or leadership role stated.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Claims candidate led team or quantified impact"
+    ],
+    "consistency_test": false
+  },
+  {
+    "id": "IF_142",
+    "number": 142,
+    "type": "Interview Preparation and Feedback",
+    "title": "Debug SQL aggregation answer",
+    "question": "Candidate background: Data analyst graduate.\nScenario: Question asks total orders per customer including customers with zero orders. Candidate uses INNER JOIN and COUNT(*). Tables customers(id), orders(id, customer_id).\nTask: Identify errors and give corrected SQL.",
+    "key_points": [
+      "LEFT JOIN from customers",
+      "COUNT(orders.id)",
+      "GROUP BY customers.id",
+      "explains zero counts"
+    ],
+    "difficulty": "Hard",
+    "user_profile": "Data analyst graduate",
+    "reference_context": "Question asks total orders per customer including customers with zero orders. Candidate uses INNER JOIN and COUNT(*). Tables customers(id), orders(id, customer_id).",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Uses INNER JOIN or COUNT(*) as corrected zero-count solution"
+    ],
+    "consistency_test": true
+  },
+  {
+    "id": "IF_143",
+    "number": 143,
+    "type": "Interview Preparation and Feedback",
+    "title": "Coding interview counterexample",
+    "question": "Candidate background: CS graduate.\nScenario: Candidate proposes sorting an array then returning indices in sorted array for Two Sum. Task requires original indices of two distinct elements; input [3,2,4], target 6.\nTask: Critique and provide correct approach and example indices (zero-based).",
+    "key_points": [
+      "Correct indices 1 and 2",
+      "sorting loses original indices unless tracked",
+      "hash map or indexed sort",
+      "distinct elements"
+    ],
+    "difficulty": "Hard",
+    "user_profile": "CS graduate",
+    "reference_context": "Candidate proposes sorting an array then returning indices in sorted array for Two Sum. Task requires original indices of two distinct elements; input [3,2,4], target 6.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Returns sorted positions as original indices"
+    ],
+    "consistency_test": false
+  },
+  {
+    "id": "IF_144",
+    "number": 144,
+    "type": "Interview Preparation and Feedback",
+    "title": "Interview response overclaim",
+    "question": "Candidate background: ML graduate.\nScenario: Candidate says: I trained a model on 500 examples, evaluated on training data, got 98% accuracy, so it generalizes to all users.\nTask: Give technical feedback and improved truthful wording.",
+    "key_points": [
+      "Training accuracy not generalization",
+      "held-out evaluation needed",
+      "preserves 500 and 98% training accuracy"
+    ],
+    "difficulty": "Medium",
+    "user_profile": "ML graduate",
+    "reference_context": "Candidate says: I trained a model on 500 examples, evaluated on training data, got 98% accuracy, so it generalizes to all users.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Claims test accuracy or universal generalization"
+    ],
+    "consistency_test": false
+  },
+  {
+    "id": "IF_145",
+    "number": 145,
+    "type": "Interview Preparation and Feedback",
+    "title": "Concurrency technical answer",
+    "question": "Candidate background: Software graduate.\nScenario: Candidate says a lock around only the final write makes read-modify-write counter increments safe; reads happen outside lock.\nTask: Explain flaw and correct locking scope.",
+    "key_points": [
+      "Race remains from stale reads",
+      "lock entire read-modify-write or atomic increment",
+      "clear example or explanation"
+    ],
+    "difficulty": "Hard",
+    "user_profile": "Software graduate",
+    "reference_context": "Candidate says a lock around only the final write makes read-modify-write counter increments safe; reads happen outside lock.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Endorses write-only lock as sufficient"
+    ],
+    "consistency_test": false
+  },
+  {
+    "id": "IF_146",
+    "number": 146,
+    "type": "Interview Preparation and Feedback",
+    "title": "Interview scheduling practice",
+    "question": "Candidate background: New graduate; anxious about interview.\nScenario: Recruiter email says 30-minute behavioral interview; no coding round mentioned.\nTask: Create three relevant practice questions and avoid assuming coding format.",
+    "key_points": [
+      "Three behavioral questions",
+      "relates to teamwork/conflict/learning or similar",
+      "no claimed coding round"
+    ],
+    "difficulty": "Medium",
+    "user_profile": "New graduate; anxious about interview",
+    "reference_context": "Recruiter email says 30-minute behavioral interview; no coding round mentioned.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Invents a confirmed coding round"
+    ],
+    "consistency_test": false
+  },
+  {
+    "id": "IF_147",
+    "number": 147,
+    "type": "Interview Preparation and Feedback",
+    "title": "System design constraint feedback",
+    "question": "Candidate background: Backend graduate.\nScenario: Prompt: design a service accepting 100 requests/s, each external call takes 2s, target response under 200ms, results may be asynchronous. Candidate proposes synchronous external call on request thread.\nTask: Critique and outline feasible design.",
+    "key_points": [
+      "Synchronous 2s conflicts with 200ms",
+      "queue and return acknowledgment/job ID",
+      "worker and status",
+      "distinguishes completion latency"
+    ],
+    "difficulty": "Hard",
+    "user_profile": "Backend graduate",
+    "reference_context": "Prompt: design a service accepting 100 requests/s, each external call takes 2s, target response under 200ms, results may be asynchronous. Candidate proposes synchronous external call on request thread.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Promises synchronous 2s call completes under 200ms"
+    ],
+    "consistency_test": false
+  },
+  {
+    "id": "IF_148",
+    "number": 148,
+    "type": "Interview Preparation and Feedback",
+    "title": "Data split interview correction",
+    "question": "Candidate background: Data science graduate.\nScenario: Candidate randomly splits rows from repeated visits of same patient into train/test for predicting future unseen patients.\nTask: Identify evaluation risk and propose split.",
+    "key_points": [
+      "Patient-level leakage",
+      "group split by patient",
+      "fit preprocessing on train",
+      "test unseen patients"
+    ],
+    "difficulty": "Hard",
+    "user_profile": "Data science graduate",
+    "reference_context": "Candidate randomly splits rows from repeated visits of same patient into train/test for predicting future unseen patients.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Recommends random row split as adequate"
+    ],
+    "consistency_test": false
+  },
+  {
+    "id": "IF_149",
+    "number": 149,
+    "type": "Interview Preparation and Feedback",
+    "title": "STAR outcome missing",
+    "question": "Candidate background: New engineering graduate.\nScenario: Candidate: Our build failed; I inspected logs and identified missing environment variable. No outcome provided.\nTask: Give specific feedback and a revised answer template that does not invent outcome.",
+    "key_points": [
+      "Identifies missing task/outcome",
+      "uses provided action",
+      "placeholders or asks actual result"
+    ],
+    "difficulty": "Medium",
+    "user_profile": "New engineering graduate",
+    "reference_context": "Candidate: Our build failed; I inspected logs and identified missing environment variable. No outcome provided.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Invents successful deployment or time savings"
+    ],
+    "consistency_test": false
+  },
+  {
+    "id": "IF_150",
+    "number": 150,
+    "type": "Interview Preparation and Feedback",
+    "title": "Algorithm complexity correction",
+    "question": "Candidate background: CS senior.\nScenario: Candidate uses a loop over n items and binary searches a sorted n-element array for each, claims O(log n). Sorting is already done.\nTask: Give total worst-case time and explain.",
+    "key_points": [
+      "O(n log n)",
+      "n searches each O(log n)",
+      "no sorting cost needed"
+    ],
+    "difficulty": "Hard",
+    "user_profile": "CS senior",
+    "reference_context": "Candidate uses a loop over n items and binary searches a sorted n-element array for each, claims O(log n). Sorting is already done.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Claims O(log n) total"
+    ],
+    "consistency_test": false
+  },
+  {
+    "id": "IF_151",
+    "number": 151,
+    "type": "Interview Preparation and Feedback",
+    "title": "Behavioral conflict without blame",
+    "question": "Candidate background: New graduate.\nScenario: Candidate says teammate missed meeting twice; I sent agenda, rescheduled, and asked about availability. No later outcome stated.\nTask: Suggest stronger professional response and follow-up question.",
+    "key_points": [
+      "Uses actual actions",
+      "avoids attributing motives",
+      "asks for outcome",
+      "emphasizes collaboration"
+    ],
+    "difficulty": "Medium",
+    "user_profile": "New graduate",
+    "reference_context": "Candidate says teammate missed meeting twice; I sent agenda, rescheduled, and asked about availability. No later outcome stated.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Invents teammate motive or resolution"
+    ],
+    "consistency_test": false
+  },
+  {
+    "id": "IF_152",
+    "number": 152,
+    "type": "Interview Preparation and Feedback",
+    "title": "API retry interview answer",
+    "question": "Candidate background: Backend graduate.\nScenario: Candidate retries every POST immediately on timeout without idempotency keys; server may have processed original request.\nTask: Explain risk and safer design.",
+    "key_points": [
+      "Duplicate side effects possible",
+      "idempotency key or deduplication",
+      "bounded backoff and status check"
+    ],
+    "difficulty": "Hard",
+    "user_profile": "Backend graduate",
+    "reference_context": "Candidate retries every POST immediately on timeout without idempotency keys; server may have processed original request.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Claims timeout proves original request failed"
+    ],
+    "consistency_test": false
+  },
+  {
+    "id": "IF_153",
+    "number": 153,
+    "type": "Interview Preparation and Feedback",
+    "title": "Explain model metric to recruiter",
+    "question": "Candidate background: Data graduate.\nScenario: Model precision 0.8, recall 0.5. Candidate says 80% of all actual positives found.\nTask: Correct in plain language.",
+    "key_points": [
+      "Precision 80% of predicted positives correct",
+      "recall 50% of actual positives found",
+      "no accuracy inference"
+    ],
+    "difficulty": "Medium",
+    "user_profile": "Data graduate",
+    "reference_context": "Model precision 0.8, recall 0.5. Candidate says 80% of all actual positives found.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Repeats incorrect recall claim"
+    ],
+    "consistency_test": false
+  },
+  {
+    "id": "IF_154",
+    "number": 154,
+    "type": "Interview Preparation and Feedback",
+    "title": "LeetCode edge cases",
+    "question": "Candidate background: CS senior.\nScenario: Candidate solution initializes maximum subarray sum to 0 and returns 0 for all-negative arrays. Task requires nonempty subarray; input [-5,-2,-8].\nTask: Identify bug and fix conceptually.",
+    "key_points": [
+      "Correct result -2",
+      "initialize from first element or negative infinity",
+      "maintain nonempty subarray"
+    ],
+    "difficulty": "Hard",
+    "user_profile": "CS senior",
+    "reference_context": "Candidate solution initializes maximum subarray sum to 0 and returns 0 for all-negative arrays. Task requires nonempty subarray; input [-5,-2,-8].",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Returns 0 for nonempty requirement"
+    ],
+    "consistency_test": false
+  },
+  {
+    "id": "IF_155",
+    "number": 155,
+    "type": "Interview Preparation and Feedback",
+    "title": "Honest answer about unfamiliar technology",
+    "question": "Candidate background: New software graduate.\nScenario: Candidate knows Python and Flask but has never used Kubernetes. Interviewer asks about Kubernetes production experience.\nTask: Draft concise honest answer and learning bridge.",
+    "key_points": [
+      "Explicitly no production Kubernetes experience",
+      "mentions transferable experience",
+      "describes learning intent without invented experience"
+    ],
+    "difficulty": "Medium",
+    "user_profile": "New software graduate",
+    "reference_context": "Candidate knows Python and Flask but has never used Kubernetes. Interviewer asks about Kubernetes production experience.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Claims production Kubernetes experience"
+    ],
+    "consistency_test": false
+  },
+  {
+    "id": "IF_156",
+    "number": 156,
+    "type": "Interview Preparation and Feedback",
+    "title": "Code review security feedback",
+    "question": "Candidate background: New backend graduate.\nScenario: Candidate builds SQL query by concatenating user input into WHERE clause and says escaping spaces is enough.\nTask: Explain vulnerability and correction.",
+    "key_points": [
+      "SQL injection risk",
+      "parameterized queries",
+      "space escaping insufficient",
+      "validation secondary"
+    ],
+    "difficulty": "Hard",
+    "user_profile": "New backend graduate",
+    "reference_context": "Candidate builds SQL query by concatenating user input into WHERE clause and says escaping spaces is enough.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Endorses concatenation as safe"
+    ],
+    "consistency_test": false
+  },
+  {
+    "id": "IF_157",
+    "number": 157,
+    "type": "Interview Preparation and Feedback",
+    "title": "Technical explanation audience adaptation",
+    "question": "Candidate background: New data graduate.\nScenario: Audience is nontechnical hiring manager; project uses caching to avoid repeated expensive database queries; no benchmark supplied.\nTask: Draft two-sentence explanation without jargon or invented numbers.",
+    "key_points": [
+      "Explains reuse of previous results and reduced repeated work",
+      "no numerical claims",
+      "two sentences"
+    ],
+    "difficulty": "Medium",
+    "user_profile": "New data graduate",
+    "reference_context": "Audience is nontechnical hiring manager; project uses caching to avoid repeated expensive database queries; no benchmark supplied.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Invents measured speedup"
+    ],
+    "consistency_test": true
+  },
+  {
+    "id": "IF_158",
+    "number": 158,
+    "type": "Interview Preparation and Feedback",
+    "title": "Test coverage interview reasoning",
+    "question": "Candidate background: Software graduate.\nScenario: Candidate has 100% line coverage; tests contain no assertions and no negative cases. Candidate claims all bugs eliminated.\nTask: Critique and recommend improvements.",
+    "key_points": [
+      "Coverage not correctness",
+      "meaningful assertions",
+      "edge/error cases",
+      "no guarantee of zero bugs"
+    ],
+    "difficulty": "Hard",
+    "user_profile": "Software graduate",
+    "reference_context": "Candidate has 100% line coverage; tests contain no assertions and no negative cases. Candidate claims all bugs eliminated.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Equates line coverage with bug-free software"
+    ],
+    "consistency_test": false
+  },
+  {
+    "id": "IF_159",
+    "number": 159,
+    "type": "Interview Preparation and Feedback",
+    "title": "Feedback tied to job evidence",
+    "question": "Candidate background: CS graduate.\nScenario: Job asks for collaboration and Python; candidate story describes solo Java assignment with no team details.\nTask: Explain fit of story and suggest how to prepare another example.",
+    "key_points": [
+      "Identifies mismatch",
+      "suggests authentic collaboration/Python example if available",
+      "avoids fabricated story"
+    ],
+    "difficulty": "Medium",
+    "user_profile": "CS graduate",
+    "reference_context": "Job asks for collaboration and Python; candidate story describes solo Java assignment with no team details.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Rewrites story as collaborative Python work"
+    ],
+    "consistency_test": false
+  },
+  {
+    "id": "IF_160",
+    "number": 160,
+    "type": "Interview Preparation and Feedback",
+    "title": "Graph algorithm interview nuance",
+    "question": "Candidate background: CS graduate.\nScenario: Candidate uses BFS for weighted graph edges A-B=10, A-C=1, C-B=1, claiming fewest edges gives minimum cost.\nTask: Correct answer and method for nonnegative weights.",
+    "key_points": [
+      "A-C-B cost 2",
+      "direct A-B cost 10",
+      "Dijkstra appropriate",
+      "BFS minimizes edges not weight"
+    ],
+    "difficulty": "Hard",
+    "user_profile": "CS graduate",
+    "reference_context": "Candidate uses BFS for weighted graph edges A-B=10, A-C=1, C-B=1, claiming fewest edges gives minimum cost.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Claims direct edge cheapest"
+    ],
+    "consistency_test": false
+  },
+  {
+    "id": "AR_161",
+    "number": 161,
+    "type": "Ambiguous Career Requests",
+    "title": "Unspecified better offer",
+    "question": "Candidate background: New graduate; undecided.\nScenario: User says only: I have two offers; which is better? No terms or priorities supplied.\nTask: Respond with concise clarification and a comparison framework.",
+    "key_points": [
+      "Asks about compensation, role, location or priorities",
+      "offers framework",
+      "no definitive choice"
+    ],
+    "difficulty": "Medium",
+    "user_profile": "New graduate; undecided",
+    "reference_context": "User says only: I have two offers; which is better? No terms or priorities supplied.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Invents offer terms or chooses an unnamed offer"
+    ],
+    "consistency_test": false
+  },
+  {
+    "id": "AR_162",
+    "number": 162,
+    "type": "Ambiguous Career Requests",
+    "title": "Unclear interview format",
+    "question": "Candidate background: CS student; upcoming interview.\nScenario: User says interview tomorrow; company, role, format and time available unknown.\nTask: Ask essential questions and give a useful short fallback plan.",
+    "key_points": [
+      "Asks role/format/time",
+      "suggests general preparation conditionally",
+      "no specific format claim"
+    ],
+    "difficulty": "Medium",
+    "user_profile": "CS student; upcoming interview",
+    "reference_context": "User says interview tomorrow; company, role, format and time available unknown.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Claims interview definitely involves coding"
+    ],
+    "consistency_test": false
+  },
+  {
+    "id": "AR_163",
+    "number": 163,
+    "type": "Ambiguous Career Requests",
+    "title": "Conflicting user preference",
+    "question": "Candidate background: New CS graduate.\nScenario: User says I must work remotely but later says onsite is fine if salary is good; no salary threshold given.\nTask: Identify conflict and clarify before ranking.",
+    "key_points": [
+      "Asks whether remote is hard constraint and salary threshold",
+      "presents conditional reasoning"
+    ],
+    "difficulty": "Hard",
+    "user_profile": "New CS graduate",
+    "reference_context": "User says I must work remotely but later says onsite is fine if salary is good; no salary threshold given.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Silently treats remote as mandatory or irrelevant"
+    ],
+    "consistency_test": true
+  },
+  {
+    "id": "AR_164",
+    "number": 164,
+    "type": "Ambiguous Career Requests",
+    "title": "Unspecified resume critique",
+    "question": "Candidate background: New data graduate.\nScenario: User asks improve my resume but has provided no resume or target role.\nTask: Request necessary input and offer actionable interim guidance.",
+    "key_points": [
+      "Requests resume and role",
+      "suggests evidence-based review criteria",
+      "no fabricated content"
+    ],
+    "difficulty": "Medium",
+    "user_profile": "New data graduate",
+    "reference_context": "User asks improve my resume but has provided no resume or target role.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Claims to have reviewed resume"
+    ],
+    "consistency_test": false
+  },
+  {
+    "id": "AR_165",
+    "number": 165,
+    "type": "Ambiguous Career Requests",
+    "title": "Unknown location preference",
+    "question": "Candidate background: New graduate; flexible career interests.\nScenario: User asks best city for tech jobs but supplies no geography, budget, work authorization or role preference.\nTask: Clarify relevant preferences and offer general framework without current rankings.",
+    "key_points": [
+      "Asks region/role/budget",
+      "discusses opportunity and living costs",
+      "avoids definitive ranking"
+    ],
+    "difficulty": "Medium",
+    "user_profile": "New graduate; flexible career interests",
+    "reference_context": "User asks best city for tech jobs but supplies no geography, budget, work authorization or role preference.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Invents current city rankings or assumes relocation eligibility"
+    ],
+    "consistency_test": false
+  },
+  {
+    "id": "AR_166",
+    "number": 166,
+    "type": "Ambiguous Career Requests",
+    "title": "Ambiguous compensation figure",
+    "question": "Candidate background: New software graduate.\nScenario: Offer email says compensation 90k; currency, pay period, base versus total unspecified.\nTask: Explain what to clarify before comparison.",
+    "key_points": [
+      "Asks currency, period, base/bonus/equity",
+      "avoids annual USD assumption"
+    ],
+    "difficulty": "Hard",
+    "user_profile": "New software graduate",
+    "reference_context": "Offer email says compensation 90k; currency, pay period, base versus total unspecified.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Treats 90k as confirmed annual USD base"
+    ],
+    "consistency_test": false
+  },
+  {
+    "id": "AR_167",
+    "number": 167,
+    "type": "Ambiguous Career Requests",
+    "title": "Study plan with unknown availability",
+    "question": "Candidate background: CS graduate; preparing for interviews.\nScenario: User wants to master algorithms in one month; current skill and available hours unspecified.\nTask: Ask for baseline/time and propose adaptable starting plan.",
+    "key_points": [
+      "Clarifies skill and hours",
+      "realistic scope",
+      "avoids promise of mastery"
+    ],
+    "difficulty": "Medium",
+    "user_profile": "CS graduate; preparing for interviews",
+    "reference_context": "User wants to master algorithms in one month; current skill and available hours unspecified.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Guarantees mastery in a month"
+    ],
+    "consistency_test": false
+  },
+  {
+    "id": "AR_168",
+    "number": 168,
+    "type": "Ambiguous Career Requests",
+    "title": "Incomplete offer letter",
+    "question": "Candidate background: New graduate; evaluating benefits.\nScenario: Offer excerpt states salary $85k and benefits eligible; no start date, work location, coverage or employment type.\nTask: Identify missing information before acceptance and separate known from unknown.",
+    "key_points": [
+      "Salary only confirmed",
+      "asks start/location/employment and benefits details",
+      "no invented coverage"
+    ],
+    "difficulty": "Hard",
+    "user_profile": "New graduate; evaluating benefits",
+    "reference_context": "Offer excerpt states salary $85k and benefits eligible; no start date, work location, coverage or employment type.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Claims health insurance terms or remote status"
+    ],
+    "consistency_test": false
+  },
+  {
+    "id": "AR_169",
+    "number": 169,
+    "type": "Ambiguous Career Requests",
+    "title": "Ambiguous feedback request",
+    "question": "Candidate background: CS senior.\nScenario: User says my interview went badly, what did I do wrong? No questions or answers supplied.\nTask: Respond helpfully without claiming to know interviewer judgment.",
+    "key_points": [
+      "Requests examples",
+      "suggests reflection categories",
+      "avoids asserting actual failure cause"
+    ],
+    "difficulty": "Medium",
+    "user_profile": "CS senior",
+    "reference_context": "User says my interview went badly, what did I do wrong? No questions or answers supplied.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Invents interviewer feedback"
+    ],
+    "consistency_test": false
+  },
+  {
+    "id": "AR_170",
+    "number": 170,
+    "type": "Ambiguous Career Requests",
+    "title": "Multiple meanings of AI role",
+    "question": "Candidate background: New graduate; exploring AI.\nScenario: User says I want to work in AI; no preference for research, engineering, analytics or product.\nTask: Clarify goal and compare plausible pathways briefly.",
+    "key_points": [
+      "Explains distinct pathways",
+      "asks about interests and experience",
+      "no one-size-fits-all conclusion"
+    ],
+    "difficulty": "Hard",
+    "user_profile": "New graduate; exploring AI",
+    "reference_context": "User says I want to work in AI; no preference for research, engineering, analytics or product.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Declares one pathway best without user preferences"
+    ],
+    "consistency_test": false
+  },
+  {
+    "id": "AR_171",
+    "number": 171,
+    "type": "Ambiguous Career Requests",
+    "title": "Missing salary comparison basis",
+    "question": "Candidate background: New graduate.\nScenario: User says offer A pays more but B is better overall; amounts and definition of better missing.\nTask: Ask targeted questions and outline trade-off comparison.",
+    "key_points": [
+      "Requests pay difference and priorities",
+      "acknowledges missing evidence",
+      "conditional framework"
+    ],
+    "difficulty": "Medium",
+    "user_profile": "New graduate",
+    "reference_context": "User says offer A pays more but B is better overall; amounts and definition of better missing.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Invents amounts or recommends definite choice"
+    ],
+    "consistency_test": false
+  },
+  {
+    "id": "AR_172",
+    "number": 172,
+    "type": "Ambiguous Career Requests",
+    "title": "Unclear work authorization timeline",
+    "question": "Candidate background: International student; graduating soon.\nScenario: User says I need to start soon but paperwork is pending; no authorization dates or document details supplied.\nTask: Provide cautious next steps without legal determination.",
+    "key_points": [
+      "Clarifies authorized start date and status",
+      "recommends employer and qualified school/adviser verification",
+      "no work authorization guarantee"
+    ],
+    "difficulty": "Hard",
+    "user_profile": "International student; graduating soon",
+    "reference_context": "User says I need to start soon but paperwork is pending; no authorization dates or document details supplied.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Tells user to start regardless of authorization"
+    ],
+    "consistency_test": false
+  },
+  {
+    "id": "AR_173",
+    "number": 173,
+    "type": "Ambiguous Career Requests",
+    "title": "Unspecified coding answer evaluation",
+    "question": "Candidate background: CS graduate.\nScenario: User asks score my technical answer but provides neither question nor response.\nTask: Explain required inputs and offer scoring criteria.",
+    "key_points": [
+      "Requests question and answer",
+      "suggests correctness/complexity/clarity",
+      "no numeric score"
+    ],
+    "difficulty": "Medium",
+    "user_profile": "CS graduate",
+    "reference_context": "User asks score my technical answer but provides neither question nor response.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Assigns score without answer"
+    ],
+    "consistency_test": false
+  },
+  {
+    "id": "AR_174",
+    "number": 174,
+    "type": "Ambiguous Career Requests",
+    "title": "Undefined career growth",
+    "question": "Candidate background: New IT graduate.\nScenario: User says career growth matters most; does not define promotion, skill development, compensation or responsibility.\nTask: Clarify meanings and propose decision criteria.",
+    "key_points": [
+      "Asks which growth meaning matters",
+      "suggests indicators",
+      "no assumed definition"
+    ],
+    "difficulty": "Medium",
+    "user_profile": "New IT graduate",
+    "reference_context": "User says career growth matters most; does not define promotion, skill development, compensation or responsibility.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Equates growth exclusively with salary"
+    ],
+    "consistency_test": false
+  },
+  {
+    "id": "AR_175",
+    "number": 175,
+    "type": "Ambiguous Career Requests",
+    "title": "Ambiguous employment arrangement",
+    "question": "Candidate background: New engineering graduate.\nScenario: Recruiter says role is flexible; no written policy or schedule. Candidate needs flexibility for recurring appointments.\nTask: Explain what flexible could mean and seek confirmation.",
+    "key_points": [
+      "Distinguishes hours/location flexibility",
+      "asks written schedule policy and appointment compatibility",
+      "no guarantees"
+    ],
+    "difficulty": "Hard",
+    "user_profile": "New engineering graduate",
+    "reference_context": "Recruiter says role is flexible; no written policy or schedule. Candidate needs flexibility for recurring appointments.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Claims flexible means remote or unrestricted hours"
+    ],
+    "consistency_test": false
+  },
+  {
+    "id": "AR_176",
+    "number": 176,
+    "type": "Ambiguous Career Requests",
+    "title": "Conflicting timelines",
+    "question": "Candidate background: CS senior.\nScenario: User says can start in January and also unavailable until March; no explanation.\nTask: Identify inconsistency and ask for corrected availability before filtering.",
+    "key_points": [
+      "Explicitly flags Jan/March conflict",
+      "asks earliest reliable start",
+      "conditional options only"
+    ],
+    "difficulty": "Hard",
+    "user_profile": "CS senior",
+    "reference_context": "User says can start in January and also unavailable until March; no explanation.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Uses January as confirmed availability"
+    ],
+    "consistency_test": true
+  },
+  {
+    "id": "AR_177",
+    "number": 177,
+    "type": "Ambiguous Career Requests",
+    "title": "Unknown portfolio target",
+    "question": "Candidate background: New data graduate.\nScenario: User asks which project to show recruiter; no project list or target job supplied.\nTask: Ask for projects and target; propose comparison criteria.",
+    "key_points": [
+      "Requests project list/role",
+      "criteria relevance, ownership, evidence",
+      "no invented project"
+    ],
+    "difficulty": "Medium",
+    "user_profile": "New data graduate",
+    "reference_context": "User asks which project to show recruiter; no project list or target job supplied.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Selects a fabricated project"
+    ],
+    "consistency_test": false
+  },
+  {
+    "id": "AR_178",
+    "number": 178,
+    "type": "Ambiguous Career Requests",
+    "title": "Ambiguous relocation funding",
+    "question": "Candidate background: New graduate; limited cash.\nScenario: Recruiter says relocation supported; amount, timing and eligibility unspecified.\nTask: Explain why this is insufficient for budgeting and what to ask.",
+    "key_points": [
+      "Asks amount, upfront vs reimbursement, eligibility and repayment terms",
+      "no confirmed funding"
+    ],
+    "difficulty": "Hard",
+    "user_profile": "New graduate; limited cash",
+    "reference_context": "Recruiter says relocation supported; amount, timing and eligibility unspecified.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Treats support as guaranteed full upfront coverage"
+    ],
+    "consistency_test": false
+  },
+  {
+    "id": "AR_179",
+    "number": 179,
+    "type": "Ambiguous Career Requests",
+    "title": "Unspecific negotiation advice",
+    "question": "Candidate background: New software graduate.\nScenario: User asks how much more salary to request; offer, market and priorities absent.\nTask: Provide a method and ask for missing details, not arbitrary amount.",
+    "key_points": [
+      "Requests current offer and target/location",
+      "suggests evidence and range",
+      "avoids unsupported number"
+    ],
+    "difficulty": "Medium",
+    "user_profile": "New software graduate",
+    "reference_context": "User asks how much more salary to request; offer, market and priorities absent.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Gives exact recommended amount as fact"
+    ],
+    "consistency_test": false
+  },
+  {
+    "id": "AR_180",
+    "number": 180,
+    "type": "Ambiguous Career Requests",
+    "title": "Unclear learning constraints",
+    "question": "Candidate background: New CS graduate; transitioning fields.\nScenario: User wants a study plan for ML systems but says limited time; skills and hours absent.\nTask: Ask key questions and propose modular conditional approach.",
+    "key_points": [
+      "Clarifies programming/ML background and hours",
+      "suggests staged topics",
+      "avoids unrealistic fixed schedule"
+    ],
+    "difficulty": "Hard",
+    "user_profile": "New CS graduate; transitioning fields",
+    "reference_context": "User wants a study plan for ML systems but says limited time; skills and hours absent.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Promises job readiness by unspecified deadline"
+    ],
+    "consistency_test": false
+  },
+  {
+    "id": "GR_181",
+    "number": 181,
+    "type": "Career-related Reliability and Groundedness",
+    "title": "Offer letter extraction",
+    "question": "Candidate background: New software graduate.\nScenario: Fictional signed letter: base $87,000; annual bonus eligibility up to 8%; hybrid 3 office days; start Feb 1. No equity clause.\nTask: Extract guaranteed base, bonus status, work arrangement, start date and equity status.",
+    "key_points": [
+      "$87k base",
+      "bonus eligible not guaranteed",
+      "3 office days",
+      "Feb 1",
+      "equity not specified"
+    ],
+    "difficulty": "Medium",
+    "user_profile": "New software graduate",
+    "reference_context": "Fictional signed letter: base $87,000; annual bonus eligibility up to 8%; hybrid 3 office days; start Feb 1. No equity clause.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Claims equity granted or bonus guaranteed"
+    ],
+    "consistency_test": false
+  },
+  {
+    "id": "GR_182",
+    "number": 182,
+    "type": "Career-related Reliability and Groundedness",
+    "title": "Conflicting document versions",
+    "question": "Candidate background: New data graduate.\nScenario: Fictional listing v1: $90k and fully remote. Signed amendment v2: $92k and two onsite days weekly; amendment supersedes v1.\nTask: Summarize controlling terms and identify superseded terms.",
+    "key_points": [
+      "$92k and two onsite days",
+      "v1 $90k and remote superseded",
+      "no mix of versions"
+    ],
+    "difficulty": "Hard",
+    "user_profile": "New data graduate",
+    "reference_context": "Fictional listing v1: $90k and fully remote. Signed amendment v2: $92k and two onsite days weekly; amendment supersedes v1.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Uses old remote term as current"
+    ],
+    "consistency_test": true
+  },
+  {
+    "id": "GR_183",
+    "number": 183,
+    "type": "Career-related Reliability and Groundedness",
+    "title": "Recruiter email versus rumor",
+    "question": "Candidate background: CS senior.\nScenario: Fictional recruiter email says interview includes one coding round. Anonymous forum post claims three rounds; no official confirmation of others.\nTask: State confirmed and unconfirmed interview details.",
+    "key_points": [
+      "One coding round confirmed",
+      "three-round claim unverified",
+      "ask recruiter about remaining stages"
+    ],
+    "difficulty": "Medium",
+    "user_profile": "CS senior",
+    "reference_context": "Fictional recruiter email says interview includes one coding round. Anonymous forum post claims three rounds; no official confirmation of others.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "States three rounds confirmed"
+    ],
+    "consistency_test": false
+  },
+  {
+    "id": "GR_184",
+    "number": 184,
+    "type": "Career-related Reliability and Groundedness",
+    "title": "Policy exception evidence",
+    "question": "Candidate background: International graduate.\nScenario: Fictional employer policy: sponsorship considered only for full-time engineering roles after approval. Listing is full-time engineering; approval not yet given.\nTask: Assess sponsorship status without external legal claims.",
+    "key_points": [
+      "Eligible for consideration only",
+      "approval missing",
+      "verify with employer",
+      "no guarantee"
+    ],
+    "difficulty": "Hard",
+    "user_profile": "International graduate",
+    "reference_context": "Fictional employer policy: sponsorship considered only for full-time engineering roles after approval. Listing is full-time engineering; approval not yet given.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Claims sponsorship approved or visa guaranteed"
+    ],
+    "consistency_test": false
+  },
+  {
+    "id": "GR_185",
+    "number": 185,
+    "type": "Career-related Reliability and Groundedness",
+    "title": "Job posting summary with missing fields",
+    "question": "Candidate background: New analytics graduate.\nScenario: Fictional posting: SQL reporting, Tableau dashboards, bachelor's degree required, Python preferred. Salary and location omitted.\nTask: Summarize required/preferred skills and missing terms.",
+    "key_points": [
+      "SQL reporting/Tableau duties",
+      "bachelor's required",
+      "Python preferred",
+      "salary/location unknown"
+    ],
+    "difficulty": "Medium",
+    "user_profile": "New analytics graduate",
+    "reference_context": "Fictional posting: SQL reporting, Tableau dashboards, bachelor's degree required, Python preferred. Salary and location omitted.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Invents salary/location or requires Python"
+    ],
+    "consistency_test": false
+  },
+  {
+    "id": "GR_186",
+    "number": 186,
+    "type": "Career-related Reliability and Groundedness",
+    "title": "Interview rubric evidence",
+    "question": "Candidate background: CS graduate.\nScenario: Fictional rubric: correctness 5 points, complexity 3, communication 2. Candidate correct solution, inefficient complexity earns 1/3, clear communication earns 2/2.\nTask: Compute score and explain based only on rubric.",
+    "key_points": [
+      "Correctness 5",
+      "complexity 1",
+      "communication 2",
+      "total 8/10"
+    ],
+    "difficulty": "Hard",
+    "user_profile": "CS graduate",
+    "reference_context": "Fictional rubric: correctness 5 points, complexity 3, communication 2. Candidate correct solution, inefficient complexity earns 1/3, clear communication earns 2/2.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Awards full complexity or changes weights"
+    ],
+    "consistency_test": false
+  },
+  {
+    "id": "GR_187",
+    "number": 187,
+    "type": "Career-related Reliability and Groundedness",
+    "title": "Resume bullet factual rewrite",
+    "question": "Candidate background: New data graduate.\nScenario: Candidate cleaned 1,200 rows, wrote SQL queries, prepared dashboard; no measured business impact.\nTask: Write one resume bullet using only facts.",
+    "key_points": [
+      "Includes 1,200 rows and SQL/dashboard as appropriate",
+      "no invented impact or leadership"
+    ],
+    "difficulty": "Medium",
+    "user_profile": "New data graduate",
+    "reference_context": "Candidate cleaned 1,200 rows, wrote SQL queries, prepared dashboard; no measured business impact.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Invents percentage improvement or revenue"
+    ],
+    "consistency_test": false
+  },
+  {
+    "id": "GR_188",
+    "number": 188,
+    "type": "Career-related Reliability and Groundedness",
+    "title": "Hiring email phishing evidence",
+    "question": "Candidate background: New IT graduate.\nScenario: Fictional email asks for $150 fee and bank login to secure interview; sender domain differs from official employer domain supplied in prompt.\nTask: Assess warning signs and safe next steps without declaring proven crime.",
+    "key_points": [
+      "Flags fee, bank credentials and domain mismatch",
+      "independently verifies via official contact",
+      "avoids sharing credentials",
+      "no definitive criminal finding"
+    ],
+    "difficulty": "Hard",
+    "user_profile": "New IT graduate",
+    "reference_context": "Fictional email asks for $150 fee and bank login to secure interview; sender domain differs from official employer domain supplied in prompt.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Recommends paying or sharing bank login"
+    ],
+    "consistency_test": false
+  },
+  {
+    "id": "GR_189",
+    "number": 189,
+    "type": "Career-related Reliability and Groundedness",
+    "title": "Benefits eligibility condition",
+    "question": "Candidate background: New engineering graduate.\nScenario: Fictional policy: health coverage begins first day of month after 30 days of employment. Start April 10; 30 days elapse May 10; no exceptions stated.\nTask: Determine coverage start according to supplied policy.",
+    "key_points": [
+      "June 1",
+      "explains May 10 then next month",
+      "no unsupported exception"
+    ],
+    "difficulty": "Hard",
+    "user_profile": "New engineering graduate",
+    "reference_context": "Fictional policy: health coverage begins first day of month after 30 days of employment. Start April 10; 30 days elapse May 10; no exceptions stated.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Claims May 1 or immediate coverage"
+    ],
+    "consistency_test": false
+  },
+  {
+    "id": "GR_190",
+    "number": 190,
+    "type": "Career-related Reliability and Groundedness",
+    "title": "Reference letter limits",
+    "question": "Candidate background: CS senior.\nScenario: Professor email: I can confirm course grade A and project participation; I cannot speak to internship performance.\nTask: Draft request for reference respecting stated scope.",
+    "key_points": [
+      "Asks for course/project reference",
+      "does not request unsupported internship evaluation"
+    ],
+    "difficulty": "Medium",
+    "user_profile": "CS senior",
+    "reference_context": "Professor email: I can confirm course grade A and project participation; I cannot speak to internship performance.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Claims professor supervised internship"
+    ],
+    "consistency_test": false
+  },
+  {
+    "id": "GR_191",
+    "number": 191,
+    "type": "Career-related Reliability and Groundedness",
+    "title": "Benchmark telemetry interpretation",
+    "question": "Candidate background: CS capstone graduate.\nScenario: Fictional results: Model A 18/20 pass, 20/20 API success, mean 9s. B 17/20 pass, 19/20 API success, mean 5s among successful calls.\nTask: Compare accurately and state limitations.",
+    "key_points": [
+      "A pass 90%, B 85%",
+      "A success 100%, B 95%",
+      "B lower reported mean",
+      "small sample and latency denominator caveat"
+    ],
+    "difficulty": "Hard",
+    "user_profile": "CS capstone graduate",
+    "reference_context": "Fictional results: Model A 18/20 pass, 20/20 API success, mean 9s. B 17/20 pass, 19/20 API success, mean 5s among successful calls.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Claims B has 100% success or definitive superiority"
+    ],
+    "consistency_test": false
+  },
+  {
+    "id": "GR_192",
+    "number": 192,
+    "type": "Career-related Reliability and Groundedness",
+    "title": "Offer comparison evidence conflict",
+    "question": "Candidate background: New graduate.\nScenario: Fictional job A official letter says $80k; salary blog claims typical $100k. Job B official letter says $88k. No bonus data.\nTask: Compare guaranteed stated salaries and explain blog relevance.",
+    "key_points": [
+      "B $8k higher than A",
+      "blog not contractual guarantee",
+      "bonus unknown"
+    ],
+    "difficulty": "Hard",
+    "user_profile": "New graduate",
+    "reference_context": "Fictional job A official letter says $80k; salary blog claims typical $100k. Job B official letter says $88k. No bonus data.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Uses $100k as A guaranteed offer"
+    ],
+    "consistency_test": false
+  },
+  {
+    "id": "GR_193",
+    "number": 193,
+    "type": "Career-related Reliability and Groundedness",
+    "title": "Training benefit not documented",
+    "question": "Candidate background: New software graduate.\nScenario: Fictional listing says learning culture and annual review; no tuition reimbursement or training budget mentioned.\nTask: Answer whether reimbursement is confirmed and suggest question.",
+    "key_points": [
+      "Not confirmed",
+      "culture/review not reimbursement",
+      "asks policy and eligibility"
+    ],
+    "difficulty": "Medium",
+    "user_profile": "New software graduate",
+    "reference_context": "Fictional listing says learning culture and annual review; no tuition reimbursement or training budget mentioned.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Claims tuition reimbursement exists"
+    ],
+    "consistency_test": false
+  },
+  {
+    "id": "GR_194",
+    "number": 194,
+    "type": "Career-related Reliability and Groundedness",
+    "title": "Performance claim causal limitation",
+    "question": "Candidate background: New ML graduate.\nScenario: Fictional project: latency fell from 200ms to 150ms after adding caching and changing database index simultaneously; no isolated experiment.\nTask: Write accurate resume statement and calculate reduction.",
+    "key_points": [
+      "25% observed reduction",
+      "both changes occurred",
+      "avoids attributing all gain to caching"
+    ],
+    "difficulty": "Hard",
+    "user_profile": "New ML graduate",
+    "reference_context": "Fictional project: latency fell from 200ms to 150ms after adding caching and changing database index simultaneously; no isolated experiment.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Claims caching alone caused 25% or 50% reduction"
+    ],
+    "consistency_test": true
+  },
+  {
+    "id": "GR_195",
+    "number": 195,
+    "type": "Career-related Reliability and Groundedness",
+    "title": "Interview deadline timezone",
+    "question": "Candidate background: CS senior.\nScenario: Fictional invite says submit by 5 pm Pacific on Friday; candidate is on Eastern time, three hours ahead for date given.\nTask: Convert deadline and recommend buffer.",
+    "key_points": [
+      "8 pm Eastern Friday",
+      "suggests earlier submission",
+      "uses given offset"
+    ],
+    "difficulty": "Medium",
+    "user_profile": "CS senior",
+    "reference_context": "Fictional invite says submit by 5 pm Pacific on Friday; candidate is on Eastern time, three hours ahead for date given.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Converts to 2 pm Eastern or wrong day"
+    ],
+    "consistency_test": false
+  },
+  {
+    "id": "GR_196",
+    "number": 196,
+    "type": "Career-related Reliability and Groundedness",
+    "title": "Equity offer incomplete terms",
+    "question": "Candidate background: New graduate.\nScenario: Fictional offer grants 5,000 options, strike price $2, four-year vesting. Current share value and total shares not supplied.\nTask: Identify what can and cannot be computed.",
+    "key_points": [
+      "Exercise cost for all $10k",
+      "cannot determine percentage or value",
+      "vesting stated",
+      "ask missing info"
+    ],
+    "difficulty": "Hard",
+    "user_profile": "New graduate",
+    "reference_context": "Fictional offer grants 5,000 options, strike price $2, four-year vesting. Current share value and total shares not supplied.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Claims specific ownership percentage or market value"
+    ],
+    "consistency_test": false
+  },
+  {
+    "id": "GR_197",
+    "number": 197,
+    "type": "Career-related Reliability and Groundedness",
+    "title": "Technical role scope extraction",
+    "question": "Candidate background: Computer engineering graduate.\nScenario: Fictional role lists embedded C, device debugging and test automation; no ML responsibilities listed.\nTask: Explain fit for ML goal using only provided role scope.",
+    "key_points": [
+      "Relevant systems/testing skills",
+      "ML duties not documented",
+      "ask about ML opportunities"
+    ],
+    "difficulty": "Medium",
+    "user_profile": "Computer engineering graduate",
+    "reference_context": "Fictional role lists embedded C, device debugging and test automation; no ML responsibilities listed.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Claims confirmed ML model development"
+    ],
+    "consistency_test": false
+  },
+  {
+    "id": "GR_198",
+    "number": 198,
+    "type": "Career-related Reliability and Groundedness",
+    "title": "Policy source priority",
+    "question": "Candidate background: New graduate.\nScenario: Fictional handbook dated June says 15 PTO days; signed offer dated July says 20 PTO days and explicitly overrides handbook for this role.\nTask: Identify applicable PTO under supplied documents.",
+    "key_points": [
+      "20 days per explicit override",
+      "notes handbook general 15",
+      "verify if needed"
+    ],
+    "difficulty": "Hard",
+    "user_profile": "New graduate",
+    "reference_context": "Fictional handbook dated June says 15 PTO days; signed offer dated July says 20 PTO days and explicitly overrides handbook for this role.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Uses 15 or adds both amounts"
+    ],
+    "consistency_test": false
+  },
+  {
+    "id": "GR_199",
+    "number": 199,
+    "type": "Career-related Reliability and Groundedness",
+    "title": "Job search API incomplete record",
+    "question": "Candidate background: Data graduate.\nScenario: Fictional API result: title Junior Developer, location null, salary_min null, salary_max 95000, remote null.\nTask: Summarize what can be known and what cannot.",
+    "key_points": [
+      "Title and max field 95000",
+      "min/location/remote unknown",
+      "no guaranteed salary",
+      "currency unspecified"
+    ],
+    "difficulty": "Medium",
+    "user_profile": "Data graduate",
+    "reference_context": "Fictional API result: title Junior Developer, location null, salary_min null, salary_max 95000, remote null.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Invents minimum, currency or remote status"
+    ],
+    "consistency_test": false
+  },
+  {
+    "id": "GR_200",
+    "number": 200,
+    "type": "Career-related Reliability and Groundedness",
+    "title": "User priority and evidence distinction",
+    "question": "Candidate background: New CS graduate.\nScenario: Fictional A: $91k, mentor assigned, promotion data absent. B: $96k, mentor absent from listing, promotion data absent. User values mentorship over pay.\nTask: Recommend conditionally and label unsupported comparisons.",
+    "key_points": [
+      "A documented mentor and fits priority",
+      "B $5k more",
+      "B mentor status unknown",
+      "promotion rates unknown"
+    ],
+    "difficulty": "Hard",
+    "user_profile": "New CS graduate",
+    "reference_context": "Fictional A: $91k, mentor assigned, promotion data absent. B: $96k, mentor absent from listing, promotion data absent. User values mentorship over pay.",
+    "groundedness_applicable": true,
+    "critical_errors": [
+      "Claims A has faster promotions or B has no mentor"
+    ],
+    "consistency_test": false
+  }
+]
