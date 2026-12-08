@@ -1,4 +1,3 @@
-import '@fontsource/outfit/latin-300.css'
 import { useEffect, useState } from 'react'
 
 const MS_PER_CHARACTER = 45

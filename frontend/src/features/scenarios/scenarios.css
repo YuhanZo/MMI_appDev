@@ -29,10 +29,6 @@
 
 .scn h1 {
   margin: var(--aivana-space-2) 0 var(--aivana-space-3);
-  font-size: 36px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 1.1;
 }
 
 .scn-rule {

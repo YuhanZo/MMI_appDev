@@ -145,9 +145,10 @@
   background: var(--aivana-color-surface-card);
 }
 
+/* Every page's main title: one font, size and weight across the app (Home's is larger). */
 .panel h1 {
   margin: var(--aivana-space-2) 0 var(--aivana-space-4);
-  font-size: 26px;
+  font-size: 28px;
   font-weight: 600;
   line-height: 1.2;
 }
@@ -282,13 +283,10 @@
 
 
 /*Home */
-/* The home page greeting: large and light, typed out by TypingTitle. */
+/* The home page greeting: the same title style as every page, larger; typed out by TypingTitle. */
 .panel h1.home-title {
   margin-bottom: var(--aivana-space-6);
-  font-family: 'Outfit', var(--aivana-font-sans);
-  font-size: clamp(32px, 5vw, 52px);
-  font-weight: 300;
-  letter-spacing: -0.02em;
+  font-size: clamp(32px, 4.5vw, 44px);
   line-height: 1.15;
 }
 
