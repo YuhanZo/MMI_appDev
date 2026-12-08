@@ -75,11 +75,9 @@ function HomeView({ onSelect }: { onSelect: (view: View) => void }) {
 
 function ProfileMenu({
   onOpenProfile,
-  savedCount,
   onOpenSaved,
 }: {
   onOpenProfile: () => void
-  savedCount: number
   onOpenSaved: () => void
 }) {
   const { user, signOut, requireSignIn } = useAuth()
@@ -158,7 +156,7 @@ function ProfileMenu({
                 onOpenSaved()
               }}
             >
-              Saved jobs ({savedCount})
+              Saved jobs
             </button>
           )}
           {user && (
@@ -368,7 +366,6 @@ function Workspace() {
 
             <ProfileMenu
               onOpenProfile={openProfile}
-              savedCount={savedJobs.length}
               onOpenSaved={() => {
                 setShowSaved(true)
                 setSavedRequest((n) => n + 1)

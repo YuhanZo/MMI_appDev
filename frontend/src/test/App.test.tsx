@@ -306,7 +306,7 @@ describe('App', () => {
     expect(localStorage.getItem('mmi-career-profile')).toBeNull()
     expect(localStorage.getItem('mmi-saved-jobs')).toBeNull()
     await user.click(screen.getByRole('button', { name: 'Account menu' }))
-    expect(await screen.findByRole('menuitem', { name: 'Saved jobs (1)' })).toBeInTheDocument()
+    expect(await screen.findByRole('menuitem', { name: 'Saved jobs' })).toBeInTheDocument()
   })
 
   it('removes the browser copy without adding it when declined', async () => {
@@ -747,7 +747,7 @@ describe('App', () => {
     view.unmount()
     render(<App />)
     await user.click(await screen.findByRole('button', { name: 'Account menu' }))
-    await user.click(await screen.findByRole('menuitem', { name: 'Saved jobs (1)' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Saved jobs' }))
     expect(screen.getByRole('heading', { name: 'Saved jobs' })).toBeInTheDocument()
     await openJob(user) // opened from the saved list, no new search
     expect(screen.getByRole('button', { name: 'Back to saved jobs' })).toBeInTheDocument()
@@ -768,12 +768,12 @@ describe('App', () => {
     render(<App />)
 
     await user.click(screen.getByRole('button', { name: 'Account menu' }))
-    await user.click(await screen.findByRole('menuitem', { name: 'Saved jobs (1)' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Saved jobs' }))
     await openJob(user)
     expect(screen.getByRole('article', { name: 'Software Engineer Intern' })).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Account menu' }))
-    await user.click(screen.getByRole('menuitem', { name: 'Saved jobs (1)' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Saved jobs' }))
     expect(screen.queryByRole('article')).not.toBeInTheDocument()
     expect(screen.getByRole('list', { name: 'Saved jobs' })).toBeInTheDocument()
     localStorage.clear()

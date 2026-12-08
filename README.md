@@ -747,7 +747,7 @@ the fast baseline model rather than Aivana so they're ready on opening: right af
 search the results are summarized one at a time, and a job opened before its turn is
 summarized at once. Until a summary arrives, or if it can't be made, the description is
 shown as written. Anything the posting doesn't say is left
-out. Saved jobs belong to the account; the account menu's "Saved jobs (n)" opens
+out. Saved jobs belong to the account; the account menu's "Saved jobs" opens
 the list. Signed out, Save asks to sign in first and then saves the job. Share uses the
 browser's share sheet, or copies the posting link where there is none. An interview started
 with Practice interview links back to the job; opening an interview from the sidebar
