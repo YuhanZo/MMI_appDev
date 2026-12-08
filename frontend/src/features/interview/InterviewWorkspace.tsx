@@ -278,13 +278,14 @@ export default function InterviewWorkspace({
             <h1>{modeLabel} Interview</h1>
           )}
         </div>
-        <div className="interview-header-meta">
-          {session.stage !== 'setup' && (
+        {/* Nothing to show beside the setup's header card, so it gets the full width. */}
+        {session.stage !== 'setup' && (
+          <div className="interview-header-meta">
             <button type="button" className="interview-ghost-button" onClick={resetToSetup}>
               Back to Interview Setup
             </button>
-          )}
-        </div>
+          </div>
+        )}
       </header>
 
       {session.stage === 'setup' && (
