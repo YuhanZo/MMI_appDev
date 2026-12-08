@@ -117,7 +117,7 @@ export interface PostFilters {
   sort: 'latest' | 'hot' // latest activity, or the hottest of the last two weeks
   // unread: your posts with unread replies; mine: posts you wrote or replied to (signed in,
   // still narrowed by `section`). Left out means everyone's posts.
-  view?: 'unread' | 'mine'
+  view?: 'unread' | 'mine' | 'featured' // featured: moderators' picks, open to everyone
 }
 export function listPosts(filters: PostFilters, offset = 0, limit = 20) {
   const params = new URLSearchParams({ sort: filters.sort, offset: String(offset), limit: String(limit) })

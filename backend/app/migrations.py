@@ -5,12 +5,13 @@ each added column is listed here and added at startup if it's missing.
 
 from sqlalchemy import Engine, inspect, text
 
-# (table, column, SQL type and constraint). Only nullable columns, so existing rows stay valid.
+# (table, column, SQL type and constraint). Nullable or with a default, so existing rows stay valid.
 ADDED_COLUMNS = [
     ("interview_sessions", "user_id", "INTEGER REFERENCES users(id)"),
     ("coding_sessions", "user_id", "INTEGER REFERENCES users(id)"),
     ("users", "name", "VARCHAR(100)"),
     ("community_comments", "reply_to_id", "INTEGER"),
+    ("community_posts", "featured", "BOOLEAN NOT NULL DEFAULT FALSE"),
 ]
 
 

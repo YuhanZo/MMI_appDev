@@ -217,6 +217,7 @@ the audio to Google for recognition; nothing goes through our backend.
 │       ├── test_jobs.py
 │       ├── test_practice_accounts.py
 │       ├── test_coding.py
+│       ├── test_community_featured.py
 │       ├── test_community_forum.py
 │       ├── test_community_hot.py
 │       ├── test_community_limits.py
@@ -307,7 +308,7 @@ drift apart.
 | POST | `/api/community/posts/{id}/comments` | signed in; `{body, reply_to?, anonymous?}` (1-2,000 characters; `reply_to`: a visible reply in the same post, else `422 bad_reply_to`) → `201 Comment`; `429 daily_limit` past 50 replies in 24 h |
 | DELETE | `/api/community/comments/{id}` | the comment's author only → `204` |
 | GET | `/api/community/reports` | moderators only (`403 not_moderator`): `ReportedItem[]`, posts and replies with open reports, most reporters first |
-| POST | `/api/community/moderate` | moderators only: `{kind: post\|reply, id, action: hide\|dismiss\|pin\|unpin}` → `204` |
+| POST | `/api/community/moderate` | moderators only: `{kind: post\|reply, id, action: hide\|dismiss\|pin\|unpin\|feature\|unfeature}` → `204` |
 | POST | `/api/community/reports` | signed in; `{post_id \| comment_id, reason, note}` → `201 {hidden}`; once per person, not your own; three reporters hide it pending a moderator |
 | GET / PUT | `/api/profile` | the signed-in account's `CareerProfile` (`null` until first saved) / replace it; `401` signed out |
 | GET | `/api/saved-jobs` | the account's `SavedJob[]` `{job, saved_at}`, newest first |
@@ -853,9 +854,10 @@ Experience section's posts moved to Life at startup). The code lives in `backend
   sign up in the app, add your username there, and restart the backend.
   They get a Reports button: each reported post or reply with its reasons and notes, to
   Hide, or Dismiss (Restore, if reports had hidden it; what a moderator hid stays hidden). On a topic they can also Pin or
-  Unpin it and Hide it or any reply. Pinned posts come first in every section's Latest.
+  Unpin it, Feature or Unfeature it (★ Featured in lists, and the Featured tab, open to
+  everyone, lists them), and Hide it or any reply. Pinned posts come first in every section's Latest.
 - **The list** follows Discourse (and US Card Forum): one row with a category menu
-  ("All categories" or one), the Latest / Hot / Unread / My topics tabs, a search icon
+  ("All categories" or one), the Latest / Hot / Featured / Unread / My topics tabs, a search icon
   that opens a search field, and New topic. Latest is latest activity with pinned posts
   first; Hot is the last two weeks by replies x2 + Helpful x3 + views / 20. Every
   category shows together by default, each topic with its category under the title

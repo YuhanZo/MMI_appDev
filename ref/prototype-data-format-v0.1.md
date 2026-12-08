@@ -755,11 +755,12 @@ the author may edit or delete a post (`403 not_yours`). A removed or unknown pos
   daily_limit` with a message to show. Moderators have no limit. Only posts and replies
   still there count, so deleting one frees a place.
 
-`GET /api/community/posts?section=&q=&sort=latest|hot|new|top&view=all|unread|mine&offset=0&limit=20` returns a
+`GET /api/community/posts?section=&q=&sort=latest|hot|new|top&view=all|unread|mine|featured&offset=0&limit=20` returns a
 `PostPage` `{items: PostSummary[], total}`: `latest` (the default) puts pinned posts
 first (from any section, unless searching), then the most recently posted or replied to; `new` is newest posted first; `top`
 is most votes first. `q` searches the text and the author label. `limit` is 1-50.
-Without `section` the list has every section's posts. `hot` keeps posts with activity in
+Without `section` the list has every section's posts. `view=featured` keeps the posts
+moderators featured, open to everyone. `hot` keeps posts with activity in
 the last 14 days, most first by replies x2 + Helpful x3 + views / 20 (pinned posts aren't
 put first or shown in other sections). `view=unread` keeps the signed-in user's tracked
 posts with unread replies and `view=mine` the posts they wrote or replied to; `section`
@@ -774,7 +775,7 @@ replied to), and, for the signed-in user, `new` (posted in the last 2 days by so
 else and never opened), `unread` (replies by others since they last opened it, in a post
 they wrote or replied to; 0 otherwise) and `read` (opened before); signed out these are
 `false`, `0`, `false`; and `hot`: one of the three hottest topics right now (the top of
-the Hot ranking, if they have any activity). `GET /api/community/posts/{id}` counts a view, marks the post read
+the Hot ranking, if they have any activity); and `featured`: chosen by moderators. `GET /api/community/posts/{id}` counts a view, marks the post read
 up to its newest reply for the signed-in user, and returns a `Post`: a `PostSummary` plus
 `body`, `mine` and `updated_at`. Posting or replying also marks the post read.
 
@@ -854,7 +855,8 @@ and returns `201 Comment`. `DELETE /api/community/comments/{id}` deletes your ow
   `notes, last_reported_at}`.
 - `POST /api/community/moderate` `{kind, id, action}` → `204`. `hide`: gone for everyone,
   its reports resolved. `dismiss`: its reports dropped, and shown again if reports had
-  hidden it (content a moderator hid stays hidden). `pin` / `unpin`: posts only (`422 not_a_post`).
+  hidden it (content a moderator hid stays hidden). `pin` / `unpin` and `feature` /
+  `unfeature`: posts only (`422 not_a_post`).
 ---
 
 ## Development Rule

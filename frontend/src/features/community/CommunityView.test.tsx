@@ -64,7 +64,7 @@ function mockApi({
   reportHides = false,
   moderator = false,
   limited = false,
-  marks = {} as Record<number, Pick<Post, 'new' | 'unread' | 'read' | 'hot'>>,
+  marks = {} as Record<number, Pick<Post, 'new' | 'unread' | 'read' | 'hot' | 'featured'>>,
   nothingHot = false,
   quoteRemoved = false, // the first reply answers one that was since removed
 } = {}) {
@@ -84,7 +84,7 @@ function mockApi({
       const view = params.get('view')
       if (nothingHot && params.get('sort') === 'hot') return json({ items: [], total: 0 })
       const shown = [...posts.values()].filter((p) =>
-        (view === 'unread' ? !!p.unread : view === 'mine' ? p.mine : true) &&
+        (view === 'unread' ? !!p.unread : view === 'mine' ? p.mine : view === 'featured' ? !!p.featured : true) &&
         (!params.get('section') || p.section === params.get('section')),
       )
       const items = shown.map(summary)
@@ -206,6 +206,21 @@ describe('CommunityView', () => {
     await user.type(screen.getByRole('searchbox', { name: 'Search topics' }), '{Escape}')
     expect(screen.queryByRole('searchbox')).not.toBeInTheDocument()
     await waitFor(() => expect(lastList()).not.toContain('q='))
+  })
+
+  it('lists featured topics for anyone, each marked', async () => {
+    const fetchMock = mockApi({ marks: { 2: { featured: true } } })
+    const requireSignIn = vi.fn(async () => false)
+    const user = userEvent.setup()
+    render(<CommunityView />, { wrapper: account({ user: null, requireSignIn }) })
+
+    const marked = (await screen.findByRole('button', { name: 'Is a two-page resume too long?' })).closest('tr')!
+    expect(within(marked).getByText('★ Featured')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Featured' }))
+    expect(screen.getByRole('button', { name: 'Featured' })).toHaveAttribute('aria-current', 'page')
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Example Corp SWE intern: OA and two rounds' })).not.toBeInTheDocument())
+    expect(String(calls(fetchMock, 'GET', '/api/community/posts?').at(-1)?.[0])).toContain('view=featured')
+    expect(requireSignIn).not.toHaveBeenCalled() // open to everyone
   })
 
   it('shows how big the community is under the title', async () => {
@@ -664,13 +679,30 @@ describe('CommunityView', () => {
       expect(calls(fetchMock, 'POST', '/api/community/moderate')).toHaveLength(2)
     })
 
+    it('feature a topic from the topic page', async () => {
+      const fetchMock = mockApi({ moderator: true })
+      const user = userEvent.setup()
+      render(<CommunityView />, { wrapper: account() })
+      await screen.findByRole('button', { name: 'Reports' })
+      await user.click(screen.getByRole('button', { name: 'Example Corp SWE intern: OA and two rounds' }))
+
+      await user.click(await screen.findByRole('button', { name: 'Feature' }))
+      expect(await screen.findByRole('button', { name: 'Unfeature' })).toBeInTheDocument()
+      expect(screen.getByText('★ Featured')).toBeInTheDocument()
+      expect(JSON.parse(String(calls(fetchMock, 'POST', '/api/community/moderate')[0][1]?.body))).toEqual({
+        kind: 'post',
+        id: 1,
+        action: 'feature',
+      })
+    })
+
     it('are the only ones who see these controls', async () => {
       mockApi()
       const user = userEvent.setup()
       render(<CommunityView />, { wrapper: account() })
       await user.click(await screen.findByRole('button', { name: 'Example Corp SWE intern: OA and two rounds' }))
       await screen.findByRole('article', { name: 'Reply 1 by Anonymous' })
-      for (const name of ['Pin', 'Hide', 'Hide reply']) expect(screen.queryByRole('button', { name })).not.toBeInTheDocument()
+      for (const name of ['Pin', 'Feature', 'Hide', 'Hide reply']) expect(screen.queryByRole('button', { name })).not.toBeInTheDocument()
       await user.click(screen.getByRole('button', { name: 'Back to topics' }))
       await screen.findByRole('table', { name: 'Topics' })
       expect(screen.queryByRole('button', { name: 'Reports' })).not.toBeInTheDocument()

@@ -81,14 +81,20 @@ def _resolve(db: Session, kind: str, target_id: int, status: str) -> None:
 @router.post("/moderate", status_code=204)
 def moderate(req: ModerationAction, _: User = Depends(current_moderator), db: Session = Depends(get_db)) -> None:
     """hide: gone for everyone, its reports resolved. dismiss: its reports dropped, and back
-    on show if reports had hidden it (not if a moderator had). pin / unpin: posts only."""
+    on show if reports had hidden it (not if a moderator had). pin / unpin, feature /
+    unfeature: posts only."""
     target = db.get(CommunityPost if req.kind == "post" else CommunityComment, req.id)
     if target is None:
         raise HTTPException(status_code=404, detail={"message": "That doesn't exist.", "code": "not_found"})
-    if req.action in ("pin", "unpin"):
+    if req.action in ("pin", "unpin", "feature", "unfeature"):
         if req.kind != "post":
-            raise HTTPException(status_code=422, detail={"message": "Only posts can be pinned.", "code": "not_a_post"})
-        target.pinned = req.action == "pin"
+            raise HTTPException(
+                status_code=422, detail={"message": "Only posts can be pinned or featured.", "code": "not_a_post"}
+            )
+        if req.action in ("pin", "unpin"):
+            target.pinned = req.action == "pin"
+        else:
+            target.featured = req.action == "feature"
     elif req.action == "hide":
         if isinstance(target, CommunityComment):
             hide_comment(db, target)

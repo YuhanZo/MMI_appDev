@@ -888,3 +888,17 @@
   font-size: 15px;
   vertical-align: middle;
 }
+
+/* A moderators' pick: next to the title in lists and on the topic page */
+.community-featured {
+  display: inline-flex;
+  align-items: center;
+  margin-left: var(--aivana-space-2);
+  padding: 1px 8px;
+  border-radius: var(--aivana-radius-pill);
+  background: color-mix(in srgb, #d4a72c 18%, transparent);
+  color: #b7861b;
+  font-size: 13px;
+  font-weight: 600;
+  vertical-align: middle;
+}

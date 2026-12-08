@@ -139,6 +139,7 @@ def _summary(
         unread=seen.unread,
         read=seen.read,
         hot=hot,
+        featured=post.featured,
     )
 
 
@@ -180,7 +181,7 @@ def list_posts(
     section: PostSection | None = None,
     q: str = Query(default="", max_length=200),
     sort: Literal["latest", "hot", "new", "top"] = "latest",
-    view: Literal["all", "unread", "mine"] = "all",
+    view: Literal["all", "unread", "mine", "featured"] = "all",
     offset: int = Query(default=0, ge=0),
     limit: int = Query(default=20, ge=1, le=50),
     user: User | None = Depends(optional_user),
@@ -193,7 +194,9 @@ def list_posts(
     `view=unread` keeps the signed-in user's tracked posts with unread replies, `view=mine`
     the posts they wrote or replied to (401 signed out); `section` still applies."""
     query = select(CommunityPost).where(CommunityPost.hidden.is_(False))
-    if view != "all":
+    if view == "featured":  # moderators' picks, open to everyone
+        query = query.where(CommunityPost.featured.is_(True))
+    elif view != "all":
         if user is None:
             raise _bad(401, "Sign in first.", "not_signed_in")
         mine = CommunityPost.id.in_(unread_post_ids(db, user)) if view == "unread" else in_my_topics(user)

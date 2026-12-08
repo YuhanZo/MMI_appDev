@@ -540,6 +540,7 @@ class PostSummary(BaseModel):
     unread: int = 0  # replies by others since they last read it, in a post they wrote or replied to
     read: bool = False  # opened before
     hot: bool = False  # one of the three hottest topics right now (by the Hot ranking)
+    featured: bool = False  # chosen by moderators as a good post
 
 
 class Post(PostSummary):
@@ -661,8 +662,9 @@ class ReportedItem(BaseModel):
 
 
 class ModerationAction(BaseModel):
-    """hide or dismiss (resolving its reports) a post or reply; pin or unpin a post."""
+    """hide or dismiss (resolving its reports) a post or reply; pin, unpin, feature or
+    unfeature a post."""
 
     kind: Literal["post", "reply"]
     id: int
-    action: Literal["hide", "dismiss", "pin", "unpin"]
+    action: Literal["hide", "dismiss", "pin", "unpin", "feature", "unfeature"]

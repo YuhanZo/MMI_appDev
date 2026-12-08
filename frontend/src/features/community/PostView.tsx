@@ -173,7 +173,7 @@ export default function PostView({
     setNotice('Thanks for reporting it. A moderator will take a look.')
   }
 
-  async function moderateIt(kind: 'post' | 'reply', id: number, action: 'hide' | 'pin' | 'unpin') {
+  async function moderateIt(kind: 'post' | 'reply', id: number, action: 'hide' | 'pin' | 'unpin' | 'feature' | 'unfeature') {
     setActionError('')
     try {
       await api.moderate({ kind, id, action })
@@ -181,8 +181,10 @@ export default function PostView({
       if (kind === 'reply') {
         setComments((c) => c.filter((x) => x.id !== id))
         setPost((p) => (p ? { ...p, comments: p.comments - 1 } : p))
-      } else {
+      } else if (action === 'pin' || action === 'unpin') {
         setPost((p) => (p ? { ...p, pinned: action === 'pin' } : p))
+      } else {
+        setPost((p) => (p ? { ...p, featured: action === 'feature' } : p))
       }
     } catch (e) {
       setActionError(e instanceof Error ? e.message : String(e))
@@ -227,6 +229,7 @@ export default function PostView({
       <h1 id="community-topic-title">{post.title}</h1>
       <p className="community-topic-meta">
         <Category section={post.section} label={sectionName(post.section)} />
+        {post.featured && <span className="community-featured">★ Featured</span>}
       </p>
 
       <Entry author={post.author} at={post.created_at} label={post.title}>
@@ -265,6 +268,13 @@ export default function PostView({
             <>
               <button type="button" className="community-text-btn" onClick={() => void moderateIt('post', post.id, post.pinned ? 'unpin' : 'pin')}>
                 {post.pinned ? 'Unpin' : 'Pin'}
+              </button>
+              <button
+                type="button"
+                className="community-text-btn"
+                onClick={() => void moderateIt('post', post.id, post.featured ? 'unfeature' : 'feature')}
+              >
+                {post.featured ? 'Unfeature' : 'Feature'}
               </button>
               <button type="button" className="community-text-btn" onClick={() => void moderateIt('post', post.id, 'hide')}>
                 Hide

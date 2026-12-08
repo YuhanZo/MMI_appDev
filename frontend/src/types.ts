@@ -368,6 +368,7 @@ export interface PostSummary {
   unread?: number // replies by others since you last opened it, in a post you wrote or replied to
   read?: boolean // opened before
   hot?: boolean // one of the three hottest topics right now
+  featured?: boolean // chosen by moderators as a good post
 }
 
 /** GET /api/community/stats: the line under the Community title. */
@@ -467,5 +468,5 @@ export interface ReportedItem {
 export interface ModerationAction {
   kind: 'post' | 'reply'
   id: number
-  action: 'hide' | 'dismiss' | 'pin' | 'unpin'
+  action: 'hide' | 'dismiss' | 'pin' | 'unpin' | 'feature' | 'unfeature'
 }

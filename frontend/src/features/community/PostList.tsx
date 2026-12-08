@@ -8,7 +8,7 @@ import { ago, compact, sectionName } from './labels'
 
 const PAGE = 20
 
-type Tab = 'latest' | 'hot' | 'unread' | 'mine'
+type Tab = 'latest' | 'hot' | 'featured' | 'unread' | 'mine'
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 
@@ -24,6 +24,7 @@ function heat(n: number, steps: number[]): string {
 const TABS: { id: Tab; label: string }[] = [
   { id: 'latest', label: 'Latest' },
   { id: 'hot', label: 'Hot' },
+  { id: 'featured', label: 'Featured' },
   { id: 'unread', label: 'Unread' },
   { id: 'mine', label: 'My topics' },
 ]
@@ -127,7 +128,8 @@ export default function PostList({
 
   const tab: Tab = filters.view ?? filters.sort
   function openTab(next: Tab) {
-    if (next === 'unread' || next === 'mine') onView(next)
+    if (next === 'unread' || next === 'mine') onView(next) // your own topics: needs an account
+    else if (next === 'featured') onFilters({ ...filters, sort: 'latest', view: 'featured' })
     else onFilters({ ...filters, sort: next, view: undefined })
   }
 
@@ -202,6 +204,8 @@ export default function PostList({
               ? "You haven't posted or replied yet."
               : tab === 'hot'
                 ? 'Nothing hot in the last two weeks.'
+                : tab === 'featured'
+                  ? 'No featured topics yet. Moderators feature the most helpful ones.'
                 : 'No topics here yet. Start one with New topic.'}
         </p>
       )}
@@ -236,6 +240,11 @@ export default function PostList({
                       )}
                       {p.title}
                     </button>
+                    {p.featured && (
+                      <span className="community-featured" title="Featured by the moderators">
+                        ★ Featured
+                      </span>
+                    )}
                     {p.hot && (
                       <span className="community-hot" role="img" aria-label="Hot topic" title="One of the hottest topics right now">
                         🔥
