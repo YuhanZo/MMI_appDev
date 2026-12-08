@@ -137,8 +137,12 @@ export const deletePost = (id: number) => request<void>(`/api/community/posts/${
 export const votePost = (id: number) => post<VoteResult>(`/api/community/posts/${id}/vote`, {})
 export const unvotePost = (id: number) => request<VoteResult>(`/api/community/posts/${id}/vote`, { method: 'DELETE' })
 export const listComments = (postId: number) => request<Comment[]>(`/api/community/posts/${postId}/comments`)
-export const addComment = (postId: number, body: string, replyTo: number | null = null) =>
-  post<Comment>(`/api/community/posts/${postId}/comments`, replyTo === null ? { body } : { body, reply_to: replyTo })
+export const addComment = (postId: number, body: string, replyTo: number | null = null, anonymous = false) =>
+  post<Comment>(`/api/community/posts/${postId}/comments`, {
+    body,
+    ...(replyTo !== null && { reply_to: replyTo }),
+    ...(anonymous && { anonymous: true }),
+  })
 export const deleteComment = (id: number) => request<void>(`/api/community/comments/${id}`, { method: 'DELETE' })
 export const reportContent = (report: ReportWrite) => post<ReportResult>('/api/community/reports', report)
 export const openReports = () => request<ReportedItem[]>('/api/community/reports')

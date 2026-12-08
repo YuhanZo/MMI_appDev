@@ -376,6 +376,22 @@ describe('CommunityView', () => {
     expect(first).toHaveClass('highlighted')
   })
 
+  it('replies anonymously when asked to', async () => {
+    const fetchMock = mockApi()
+    const user = userEvent.setup()
+    render(<CommunityView />, { wrapper: account() })
+    await user.click(await screen.findByRole('button', { name: 'Example Corp SWE intern: OA and two rounds' }))
+
+    await user.type(await screen.findByLabelText('Reply'), 'Same thing happened to me.')
+    await user.click(screen.getByRole('checkbox', { name: 'Reply anonymously' }))
+    await user.click(screen.getByRole('button', { name: 'Reply' }))
+    await waitFor(() => expect(calls(fetchMock, 'POST', '/api/community/posts/1/comments')).toHaveLength(1))
+    expect(JSON.parse(String(calls(fetchMock, 'POST', '/api/community/posts/1/comments')[0][1]?.body))).toEqual({
+      body: 'Same thing happened to me.',
+      anonymous: true,
+    })
+  })
+
   it('can stop answering a reply, and shows a quote of a removed reply as removed', async () => {
     mockApi({ quoteRemoved: true })
     const user = userEvent.setup()

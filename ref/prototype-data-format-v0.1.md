@@ -816,8 +816,9 @@ nothing; not on your own post, `409 own_post`); `DELETE` takes it back. Both ret
 up to 80 characters), or `{"id": 7, "removed": true}` (author and excerpt null) once that
 reply was deleted or hidden; `null` for a plain reply.
 
-`POST /api/community/posts/{id}/comments` takes `{"body": "...", "reply_to": 7}` (1-2,000
-characters; `reply_to` optional, a visible reply in the same post, else `422 bad_reply_to`)
+`POST /api/community/posts/{id}/comments` takes `{"body": "...", "reply_to": 7, "anonymous":
+false}` (1-2,000 characters; `reply_to` optional, a visible reply in the same post, else
+`422 bad_reply_to`; `anonymous` optional, shows the reply as `"Anonymous"` like a post)
 and returns `201 Comment`. `DELETE /api/community/comments/{id}` deletes your own
 (`204`; someone else's is `403 not_yours`).
 

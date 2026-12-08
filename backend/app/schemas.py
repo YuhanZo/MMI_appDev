@@ -557,6 +557,7 @@ class CommentWrite(BaseModel):
 
     body: str = Field(min_length=1, max_length=2_000)
     reply_to: int | None = None  # the id of a visible reply in the same post this one answers
+    anonymous: bool = False  # shown as "Anonymous" instead of the username
 
 
 class ReplyTo(BaseModel):

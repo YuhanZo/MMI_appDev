@@ -375,7 +375,7 @@ def add_comment(
         post_id=post_id,
         user_id=user.id,
         body=req.body,
-        author_label=author_label(user),
+        author_label=ANONYMOUS if req.anonymous else author_label(user),
         reply_to_id=req.reply_to,
     )
     db.add(comment)

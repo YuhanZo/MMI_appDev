@@ -861,3 +861,13 @@
   font-size: 13px;
   white-space: nowrap;
 }
+
+/* Under the reply box: "Reply anonymously" on the left, Reply on the right */
+.community-reply-actions {
+  display: flex;
+  align-self: stretch;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--aivana-space-3);
+}

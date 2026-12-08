@@ -65,6 +65,7 @@ export default function PostView({
   const [actionError, setActionError] = useState('')
   const [reply, setReply] = useState('')
   const [replyingTo, setReplyingTo] = useState<Comment | null>(null) // the reply being answered, if any
+  const [replyAnonymously, setReplyAnonymously] = useState(false)
   const [highlighted, setHighlighted] = useState<number | null>(null)
   const replyBox = useRef<HTMLTextAreaElement>(null)
   const loaded = useRef(onLoaded)
@@ -110,7 +111,7 @@ export default function PostView({
     setSending(true)
     setActionError('')
     try {
-      const added = await api.addComment(post.id, reply.trim(), replyingTo?.id ?? null)
+      const added = await api.addComment(post.id, reply.trim(), replyingTo?.id ?? null, replyAnonymously)
       setComments((c) => [...c, added])
       setReplyingTo(null)
       setPost((p) => (p ? { ...p, comments: p.comments + 1, participants: p.participants.includes(added.author) ? p.participants : [...p.participants, added.author].slice(0, 5) } : p))
@@ -373,9 +374,15 @@ export default function PostView({
             Reply
             <textarea ref={replyBox} rows={4} maxLength={2000} value={reply} onChange={(e) => setReply(e.target.value)} />
           </label>
-          <button type="submit" className="btn-filled" disabled={sending || !reply.trim()}>
-            {sending ? 'Posting…' : 'Reply'}
-          </button>
+          <div className="community-reply-actions">
+            <label className="post-anonymous">
+              <input type="checkbox" checked={replyAnonymously} onChange={(e) => setReplyAnonymously(e.target.checked)} />
+              Reply anonymously
+            </label>
+            <button type="submit" className="btn-filled" disabled={sending || !reply.trim()}>
+              {sending ? 'Posting…' : 'Reply'}
+            </button>
+          </div>
         </form>
       ) : (
         <button type="button" className="btn-outline community-reply-signin" onClick={() => void requireSignIn()}>

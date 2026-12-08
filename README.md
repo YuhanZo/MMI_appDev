@@ -303,7 +303,7 @@ drift apart.
 | PUT / DELETE | `/api/community/posts/{id}` | the author only (`403 not_yours`): `{body}` replaces the text / `204` deletes it (with its replies and votes) |
 | POST / DELETE | `/api/community/posts/{id}/vote` | signed in; mark helpful / take it back → `VoteResult {votes, voted}`; not your own post (`409 own_post`) |
 | GET | `/api/community/posts/{id}/comments` | `Comment[]` `{id, author, body, mine, created_at, reply_to}`, oldest first; `reply_to` is the reply it answers (author and opening words, or removed); open to everyone |
-| POST | `/api/community/posts/{id}/comments` | signed in; `{body, reply_to?}` (1-2,000 characters; `reply_to`: a visible reply in the same post, else `422 bad_reply_to`) → `201 Comment`; `429 daily_limit` past 50 replies in 24 h |
+| POST | `/api/community/posts/{id}/comments` | signed in; `{body, reply_to?, anonymous?}` (1-2,000 characters; `reply_to`: a visible reply in the same post, else `422 bad_reply_to`) → `201 Comment`; `429 daily_limit` past 50 replies in 24 h |
 | DELETE | `/api/community/comments/{id}` | the comment's author only → `204` |
 | GET | `/api/community/reports` | moderators only (`403 not_moderator`): `ReportedItem[]`, posts and replies with open reports, most reporters first |
 | POST | `/api/community/moderate` | moderators only: `{kind: post\|reply, id, action: hide\|dismiss\|pin\|unpin}` → `204` |
@@ -826,7 +826,7 @@ with three sections. The code lives in `backend/app/community/`.
   Questions or Experience; under All the writer picks one): no form to fill in. The first
   line is the title.
 - **Authors are shown by their username** (`community/identity.py`), kept with each post
-  and reply. Ticking "Post anonymously" posts as "Anonymous": other members can't tell
+  and reply. Ticking "Post anonymously" (or "Reply anonymously") shows it as "Anonymous": other members can't tell
   who wrote it, but the post keeps its author's account, so the site's admins can. Sign-up
   says the username is shown on community posts. Posts and replies from before usernames
   were shown keep their old label (the author's Profile then, or "Anonymous" when it was

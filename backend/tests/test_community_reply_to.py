@@ -99,3 +99,24 @@ def test_old_databases_get_the_reply_to_column(tmp_path):
             assert conn.execute(text("SELECT body, reply_to_id FROM community_comments")).one() == ("Old reply", None)
     finally:
         engine.dispose()
+
+
+def test_a_reply_can_be_anonymous_and_its_answers_and_notifications_say_so(client):
+    sign_in_as(client, "alice")
+    post = new_post(client)
+
+    sign_in_as(client, "bob")
+    res = client.post(f"/api/community/posts/{post}/comments", json={"body": "My OA was similar.", "anonymous": True})
+    assert res.status_code == 201
+    anon = res.json()
+    assert anon["author"] == "Anonymous" and anon["mine"] is True
+    assert reply(client, post, "Named reply.").json()["author"] == "bob"  # the default is the username
+
+    sign_in_as(client, "carol")
+    answer = reply(client, post, "Which company?", reply_to=anon["id"]).json()
+    assert answer["reply_to"]["author"] == "Anonymous"
+    assert "bob" not in str(comments(client, post)[0])
+
+    sign_in_as(client, "alice")
+    actors = [n["actor"] for n in client.get("/api/community/notifications").json()]
+    assert actors == ["carol"]  # merged: the latest replier; bob's anonymous reply never named him
