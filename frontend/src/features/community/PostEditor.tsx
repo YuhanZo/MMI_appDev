@@ -3,16 +3,17 @@ import * as api from '../../api'
 import type { Post, PostSection } from '../../types'
 import { SECTIONS, sectionName } from './labels'
 
-/** Writes a topic in `section` (fixed: it's the section the writer was in), or edits one.
- * Just one text box: the first line becomes the title. The author is shown by their
- * Profile, never their name, so there's nothing else to fill in. */
+/** Writes a topic in `section` (the section the writer was in), or edits one. Opened from
+ * every section together (`section` null), the writer picks one first. Just one text box:
+ * the first line becomes the title. The author is shown by their Profile, never their
+ * name, so there's nothing else to fill in. */
 export default function PostEditor({
   section,
   editing = null,
   onSaved,
   onCancel,
 }: {
-  section: PostSection
+  section: PostSection | null
   editing?: Post | null
   onSaved: (post: Post) => void
   onCancel: () => void
@@ -22,7 +23,8 @@ export default function PostEditor({
   const [saving, setSaving] = useState(false)
   const [postingAs, setPostingAs] = useState<string | null>(editing?.author ?? null)
   const [anonymous, setAnonymous] = useState(false)
-  const where = editing?.section ?? section
+  const [picked, setPicked] = useState<PostSection | null>(null) // when opened from all sections
+  const where = editing?.section ?? section ?? picked
 
   useEffect(() => {
     if (editing) return // an edit keeps how the post was signed
@@ -39,6 +41,10 @@ export default function PostEditor({
   async function submit(e: FormEvent) {
     e.preventDefault()
     const text = body.trim()
+    if (!where) {
+      setError('Pick a category first.')
+      return
+    }
     if (text.length < 3) {
       setError('Write something first.')
       return
@@ -56,12 +62,38 @@ export default function PostEditor({
   return (
     <form className="post-editor" onSubmit={submit} noValidate aria-label={editing ? 'Edit topic' : 'New topic'}>
       <h1>{editing ? 'Edit topic' : 'New topic'}</h1>
+      {!editing && section === null && (
+        <div className="post-pick" role="radiogroup" aria-label="Category">
+          {SECTIONS.map((s) => (
+            <button
+              key={s.id}
+              type="button"
+              role="radio"
+              aria-checked={picked === s.id}
+              className="community-chip"
+              onClick={() => {
+                setPicked(s.id)
+                setError('')
+              }}
+            >
+              <span className={`community-swatch cat-${s.id}`} aria-hidden="true" />
+              {s.label}
+            </button>
+          ))}
+        </div>
+      )}
       <p className="post-where">
-        Posting in{' '}
-        <span className="community-category">
-          <span className={`community-swatch cat-${where}`} aria-hidden="true" />
-          {sectionName(where)}
-        </span>
+        {where ? (
+          <>
+            Posting in{' '}
+            <span className="community-category">
+              <span className={`community-swatch cat-${where}`} aria-hidden="true" />
+              {sectionName(where)}
+            </span>
+          </>
+        ) : (
+          'Pick a category to post in'
+        )}
         {(postingAs || anonymous) && (
           <>
             {' '}as <strong>{anonymous ? 'Anonymous' : postingAs}</strong>
@@ -78,7 +110,7 @@ export default function PostEditor({
         maxLength={10_000}
         autoFocus
         value={body}
-        placeholder={SECTIONS.find((s) => s.id === where)?.prompt}
+        placeholder={SECTIONS.find((s) => s.id === where)?.prompt ?? 'The first line is the title, then the details.'}
         onChange={(e) => setBody(e.target.value)}
       />
       {error && (

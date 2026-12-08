@@ -3,14 +3,27 @@ import * as api from '../../api'
 import { Icon } from '../../icons'
 import type { PostSection, PostSummary } from '../../types'
 import Avatar from './Avatar'
-import { SECTIONS, ago, compact } from './labels'
+import CategoryMenu from './CategoryMenu'
+import { ago, compact, sectionName } from './labels'
 
 const PAGE = 20
 
-const SORTS: { id: api.PostFilters['sort']; label: string }[] = [
+type Tab = 'latest' | 'hot' | 'unread' | 'mine'
+
+// Replies and views turn more orange the busier a topic is, like Discourse's heat colors;
+// the thresholds suit a small community.
+const REPLY_HEAT = [10, 25, 50]
+const VIEW_HEAT = [200, 500, 1000]
+function heat(n: number, steps: number[]): string {
+  const level = steps.filter((s) => n >= s).length
+  return level ? ` heat-${level}` : ''
+}
+
+const TABS: { id: Tab; label: string }[] = [
   { id: 'latest', label: 'Latest' },
-  { id: 'new', label: 'New' },
-  { id: 'top', label: 'Top' },
+  { id: 'hot', label: 'Hot' },
+  { id: 'unread', label: 'Unread' },
+  { id: 'mine', label: 'My topics' },
 ]
 
 /** A colored square and the section's name. */
@@ -23,12 +36,12 @@ export function Category({ section, label }: { section: PostSection; label: stri
   )
 }
 
-/** One section's topics as a forum list: section tabs, Latest / New / Top, search, and a
- * table with each topic's participants, replies, views and last activity. New topic
- * posts in the section that's open. Filters live in the parent so they survive opening
- * a topic. Signed in, Unread and My topics list your own topics across sections, and each
- * row marks what's new (a dot), how many replies you haven't read (a number), and what
- * you've read (greyed). */
+/** The topics as a forum list, like Discourse: tabs for Latest, Hot, Unread and My topics;
+ * category buttons (All, or one section); search; and a table with each topic's category,
+ * participants, replies, views and last activity. New topic posts in the chosen category
+ * (or asks for one under All). Filters live in the parent so they survive opening a topic.
+ * Signed in, each row marks what's new (a dot), how many replies you haven't read (a
+ * number) and what you've read (greyed); Unread and My topics are your own topics. */
 export default function PostList({
   filters,
   onFilters,
@@ -89,64 +102,71 @@ export default function PostList({
     onFilters({ ...filters, q: draft })
   }
 
+  // Search is a button until opened (like Discourse's); it stays open while searching.
+  const [searchOpen, setSearchOpen] = useState(false)
+  const searching = searchOpen || filters.q !== ''
+  function closeSearch() {
+    setSearchOpen(false)
+    setDraft('')
+    if (filters.q) onFilters({ ...filters, q: '' })
+  }
+
+  const tab: Tab = filters.view ?? filters.sort
+  function openTab(next: Tab) {
+    if (next === 'unread' || next === 'mine') onView(next)
+    else onFilters({ ...filters, sort: next, view: undefined })
+  }
+
   return (
     <>
       <div className="page-head">
         <h1>Community</h1>
       </div>
 
-      <nav className="community-sections" aria-label="Sections">
-        {SECTIONS.map((s) => (
-          <button
-            key={s.id}
-            type="button"
-            aria-current={!filters.view && filters.section === s.id ? 'page' : undefined}
-            onClick={() => onFilters({ ...filters, section: s.id, view: undefined })}
-          >
-            <span className={`community-swatch cat-${s.id}`} aria-hidden="true" />
-            {s.label}
-          </button>
-        ))}
-        <span className="community-sections-gap" aria-hidden="true" />
-        <button type="button" aria-current={filters.view === 'unread' ? 'page' : undefined} onClick={() => onView('unread')}>
-          Unread
-          {unread > 0 && <span className="community-count">{unread}</span>}
-        </button>
-        <button type="button" aria-current={filters.view === 'mine' ? 'page' : undefined} onClick={() => onView('mine')}>
-          My topics
-        </button>
-      </nav>
-
-      <div className="community-toolbar">
-        <div className="community-sorts" role="group" aria-label="Sort topics">
-          {SORTS.map((s) => (
-            <button key={s.id} type="button" aria-pressed={filters.sort === s.id} onClick={() => onFilters({ ...filters, sort: s.id })}>
-              {s.label}
+      <div className="community-toolbar-wrap">
+        <div className="community-toolbar">
+          <CategoryMenu value={filters.section} onChange={(section) => onFilters({ ...filters, section })} />
+          <nav className="community-tabs" aria-label="Topic lists">
+            {TABS.map((t) => (
+              <button key={t.id} type="button" aria-current={tab === t.id ? 'page' : undefined} onClick={() => openTab(t.id)}>
+                {t.label}
+                {t.id === 'unread' && unread > 0 && <span className="community-count">{unread}</span>}
+              </button>
+            ))}
+          </nav>
+          <div className="community-actions">
+            {searching ? (
+              <form className="community-search" onSubmit={search} role="search">
+                <Icon name="search" size={18} />
+                <label className="visually-hidden" htmlFor="community-search">
+                  Search topics
+                </label>
+                <input
+                  id="community-search"
+                  type="search"
+                  value={draft}
+                  autoFocus={!filters.q}
+                  onChange={(e) => setDraft(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Escape' && closeSearch()}
+                  placeholder="Search topics"
+                />
+              </form>
+            ) : (
+              <button type="button" className="community-icon-btn" aria-label="Search topics" onClick={() => setSearchOpen(true)}>
+                <Icon name="search" size={20} />
+              </button>
+            )}
+            {onReports && (
+              <button type="button" className="btn-outline community-reports" onClick={onReports}>
+                Reports
+              </button>
+            )}
+            <button type="button" className="btn-filled" onClick={onNew}>
+              <Icon name="edit" size={16} />
+              New topic
             </button>
-          ))}
+          </div>
         </div>
-        <form className="community-search" onSubmit={search} role="search">
-          <Icon name="search" size={18} />
-          <label className="visually-hidden" htmlFor="community-search">
-            Search topics
-          </label>
-          <input
-            id="community-search"
-            type="search"
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            placeholder="Search topics"
-          />
-        </form>
-        {onReports && (
-          <button type="button" className="btn-outline community-reports" onClick={onReports}>
-            Reports
-          </button>
-        )}
-        <button type="button" className={`btn-filled${onReports ? '' : ' community-new'}`} onClick={onNew}>
-          <Icon name="edit" size={16} />
-          New topic
-        </button>
       </div>
 
       {failed && (
@@ -157,11 +177,13 @@ export default function PostList({
       {!current && !failed && <p className="empty">Loading topics…</p>}
       {current && current.items.length === 0 && (
         <p className="empty">
-          {filters.view === 'unread'
+          {tab === 'unread'
             ? 'No unread replies. Replies to topics you wrote or replied to show up here.'
-            : filters.view === 'mine'
+            : tab === 'mine'
               ? "You haven't posted or replied yet."
-              : 'No topics here yet. Start one with New topic.'}
+              : tab === 'hot'
+                ? 'Nothing hot in the last two weeks.'
+                : 'No topics here yet. Start one with New topic.'}
         </p>
       )}
 
@@ -188,7 +210,6 @@ export default function PostList({
                       className={`community-topic${p.read && !p.unread ? ' read' : ''}`}
                       onClick={() => onOpen(p.id)}
                     >
-                      {p.new && <span className="community-new-dot" aria-label="New" title="New: you haven't opened it" />}
                       {p.pinned && (
                         <span className="community-pin" aria-label="Pinned">
                           <Icon name="pin" size={15} />
@@ -196,13 +217,25 @@ export default function PostList({
                       )}
                       {p.title}
                     </button>
+                    {p.new && <span className="community-new-dot" aria-label="New" title="New: you haven't opened it" />}
                     {!!p.unread && (
                       <span className="community-count" title={`${p.unread} new ${p.unread === 1 ? 'reply' : 'replies'}`}>
                         {p.unread}
                         <span className="visually-hidden"> new {p.unread === 1 ? 'reply' : 'replies'}</span>
                       </span>
                     )}
-                    <span className="community-topic-meta">{p.author}</span>
+                    <span className="community-topic-meta">
+                      <button
+                        type="button"
+                        className="community-category-link"
+                        aria-label={`Show only ${sectionName(p.section)}`}
+                        title={`Show only ${sectionName(p.section)}`}
+                        onClick={() => onFilters({ ...filters, section: p.section })}
+                      >
+                        <Category section={p.section} label={sectionName(p.section)} />
+                      </button>
+                      <span className="visually-hidden">Started by {p.author}</span>
+                    </span>
                     {p.pinned && p.excerpt && <span className="community-excerpt">{p.excerpt}</span>}
                   </td>
                   <td className="col-users">
@@ -212,8 +245,8 @@ export default function PostList({
                       ))}
                     </span>
                   </td>
-                  <td className="col-num">{compact(p.comments)}</td>
-                  <td className={`col-num col-views${p.views >= 1000 ? ' hot' : ''}`}>{compact(p.views)}</td>
+                  <td className={`col-num${heat(p.comments, REPLY_HEAT)}`}>{compact(p.comments)}</td>
+                  <td className={`col-num col-views${heat(p.views, VIEW_HEAT)}`}>{compact(p.views)}</td>
                   <td className="col-num col-activity" title={new Date(p.last_activity_at).toLocaleString()}>
                     {ago(p.last_activity_at)}
                   </td>

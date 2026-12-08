@@ -65,6 +65,7 @@ function mockApi({
   moderator = false,
   limited = false,
   marks = {} as Record<number, Pick<Post, 'new' | 'unread' | 'read'>>,
+  nothingHot = false,
 } = {}) {
   const posts = new Map<number, Post>([{ ...REPORT, pinned }, QUESTION].map((p) => [p.id, { ...p, ...marks[p.id] }]))
   const comments = new Map<number, Comment[]>([[1, [COMMENT]], [2, []]])
@@ -78,8 +79,10 @@ function mockApi({
     if (path === '/api/community/posts' && method === 'GET') {
       const params = new URLSearchParams(url.split('?')[1])
       const view = params.get('view')
+      if (nothingHot && params.get('sort') === 'hot') return json({ items: [], total: 0 })
       const shown = [...posts.values()].filter((p) =>
-        view === 'unread' ? !!p.unread : view === 'mine' ? p.mine : p.section === params.get('section'),
+        (view === 'unread' ? !!p.unread : view === 'mine' ? p.mine : true) &&
+        (!params.get('section') || p.section === params.get('section')),
       )
       const items = shown.map(summary)
       return json({ items, total: items.length })
@@ -128,6 +131,12 @@ function mockApi({
   return fetchMock
 }
 
+/** Picks a category from the category menu left of the tabs. */
+async function pickCategory(user: ReturnType<typeof userEvent.setup>, name: string) {
+  await user.click(await screen.findByRole('button', { name: /^Category:/ }))
+  await user.click(screen.getByRole('menuitemradio', { name }))
+}
+
 const calls = (fetchMock: ReturnType<typeof mockApi>, method: string, path: string) =>
   fetchMock.mock.calls.filter(([url, init]) => (init?.method ?? 'GET') === method && String(url).startsWith(path))
 
@@ -137,39 +146,88 @@ afterEach(() => {
 })
 
 describe('CommunityView', () => {
-  it("opens on Interview Experiences and lists that section's topics in a table", async () => {
+  it('opens on Latest with every category together, each row naming its category', async () => {
     const fetchMock = mockApi()
     render(<CommunityView />, { wrapper: account() })
 
-    expect(screen.getByRole('button', { name: 'Interview Experiences' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('button', { name: 'Latest' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('button', { name: 'Category: All categories' })).toBeInTheDocument()
     const table = await screen.findByRole('table', { name: 'Topics' })
     expect(within(table).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Topic', 'Participants', 'Replies', 'Views', 'Activity'])
     const row = within(table).getByRole('button', { name: 'Example Corp SWE intern: OA and two rounds' }).closest('tr')!
     expect(row).toHaveTextContent('Software Engineer Intern · The Ohio State University') // the Profile, not a username
     expect(row).toHaveTextContent('1.2k')
-    expect(within(table).queryByText('Is a two-page resume too long?')).not.toBeInTheDocument() // another section
-    expect(String(calls(fetchMock, 'GET', '/api/community/posts?').at(-1)?.[0])).toContain('section=interview')
+    expect(within(row).getByRole('button', { name: 'Show only Interview Experiences' })).toBeInTheDocument()
+    const question = within(table).getByRole('button', { name: 'Is a two-page resume too long?' }).closest('tr')!
+    expect(within(question).getByRole('button', { name: 'Show only Questions' })).toBeInTheDocument()
+    expect(String(calls(fetchMock, 'GET', '/api/community/posts?').at(-1)?.[0])).not.toContain('section=')
   })
 
-  it('switches sections, sorts, and searches', async () => {
+  it("narrows the list to a topic's category from its label", async () => {
+    const fetchMock = mockApi()
+    const user = userEvent.setup()
+    render(<CommunityView />, { wrapper: account() })
+    const question = (await screen.findByRole('button', { name: 'Is a two-page resume too long?' })).closest('tr')!
+    await user.click(within(question).getByRole('button', { name: 'Show only Questions' }))
+
+    expect(screen.getByRole('button', { name: 'Category: Questions' })).toBeInTheDocument()
+    await waitFor(() => expect(String(calls(fetchMock, 'GET', '/api/community/posts?').at(-1)?.[0])).toContain('section=question'))
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Example Corp SWE intern: OA and two rounds' })).not.toBeInTheDocument())
+  })
+
+  it('switches categories, Latest and Hot, and searches', async () => {
     const fetchMock = mockApi()
     const user = userEvent.setup()
     render(<CommunityView />, { wrapper: account() })
     await screen.findByRole('table', { name: 'Topics' })
     const lastList = () => String(calls(fetchMock, 'GET', '/api/community/posts?').at(-1)?.[0])
 
-    await user.click(screen.getByRole('button', { name: 'Questions' }))
+    await pickCategory(user, 'Questions')
     expect(await screen.findByRole('button', { name: 'Is a two-page resume too long?' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Questions' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('button', { name: 'Category: Questions' })).toHaveAttribute('aria-expanded', 'false') // closed again
 
-    await user.click(screen.getByRole('button', { name: 'Top' }))
-    expect(screen.queryByRole('button', { name: 'Search' })).not.toBeInTheDocument() // one field, Enter searches
+    await user.click(screen.getByRole('button', { name: 'Hot' }))
+    expect(screen.getByRole('button', { name: 'Hot' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument() // search is an icon until opened
+    await user.click(screen.getByRole('button', { name: 'Search topics' }))
     await user.type(screen.getByRole('searchbox', { name: 'Search topics' }), 'resume{Enter}')
     await waitFor(() => {
       expect(lastList()).toContain('section=question')
-      expect(lastList()).toContain('sort=top')
+      expect(lastList()).toContain('sort=hot')
       expect(lastList()).toContain('q=resume')
     })
+
+    // Escape closes the search and shows the list without it again.
+    await user.type(screen.getByRole('searchbox', { name: 'Search topics' }), '{Escape}')
+    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument()
+    await waitFor(() => expect(lastList()).not.toContain('q='))
+  })
+
+  it('closes the category menu on Escape and when clicking elsewhere', async () => {
+    mockApi()
+    const user = userEvent.setup()
+    render(<CommunityView />, { wrapper: account() })
+    const button = await screen.findByRole('button', { name: 'Category: All categories' })
+
+    await user.click(button)
+    expect(screen.getByRole('menu', { name: 'Categories' })).toBeInTheDocument()
+    expect(screen.getByRole('menuitemradio', { name: 'All categories' })).toHaveAttribute('aria-checked', 'true')
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+
+    await user.click(button)
+    await user.click(screen.getByRole('heading', { name: 'Community' }))
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+  })
+
+  it('colors busier topics: replies and views warm up in steps', async () => {
+    mockApi()
+    render(<CommunityView />, { wrapper: account() })
+    const row = (await screen.findByRole('button', { name: 'Example Corp SWE intern: OA and two rounds' })).closest('tr')!
+    const cells = within(row).getAllByRole('cell')
+    expect(cells[3]).toHaveClass('heat-3') // 1,234 views
+    expect(cells[2]).not.toHaveClass('heat-1') // 1 reply
+    expect(row).toHaveTextContent('Started by Software Engineer Intern · The Ohio State University') // for screen readers
   })
 
   it('asks for the role, not the company, in an interview experience', async () => {
@@ -177,6 +235,7 @@ describe('CommunityView', () => {
     const user = userEvent.setup()
     render(<CommunityView />, { wrapper: account() })
     await user.click(await screen.findByRole('button', { name: 'New topic' }))
+    await user.click(screen.getByRole('radio', { name: 'Interview Experiences' }))
 
     const placeholder = screen.getByLabelText('Your post').getAttribute('placeholder') ?? ''
     expect(placeholder).toMatch(/^The role in the first line/)
@@ -192,7 +251,7 @@ describe('CommunityView', () => {
     expect(within(report).getByRole('button', { name: /Example Corp SWE intern/ })).not.toHaveClass('read') // has unread
 
     const user = userEvent.setup()
-    await user.click(screen.getByRole('button', { name: 'Questions' }))
+    await pickCategory(user, 'Questions')
     const question = await screen.findByRole('row', { name: /two-page resume/ })
     expect(within(question).getByLabelText('New')).toBeInTheDocument()
   })
@@ -215,7 +274,7 @@ describe('CommunityView', () => {
     expect(unreadTab).toHaveTextContent('Unread1')
     await user.click(unreadTab)
     expect(unreadTab).toHaveAttribute('aria-current', 'page')
-    expect(screen.getByRole('button', { name: 'Interview Experiences' })).not.toHaveAttribute('aria-current')
+    expect(screen.getByRole('button', { name: 'Latest' })).not.toHaveAttribute('aria-current')
     await waitFor(() => expect(lastList().searchParams.get('view')).toBe('unread'))
     expect(await screen.findByRole('button', { name: 'Example Corp SWE intern: OA and two rounds' })).toBeInTheDocument()
 
@@ -223,8 +282,37 @@ describe('CommunityView', () => {
     await waitFor(() => expect(lastList().searchParams.get('view')).toBe('mine'))
     expect(await screen.findByRole('button', { name: 'Is a two-page resume too long?' })).toBeInTheDocument() // yours, in Questions
 
-    await user.click(screen.getByRole('button', { name: 'Interview Experiences' }))
+    await user.click(screen.getByRole('button', { name: 'Latest' }))
     await waitFor(() => expect(lastList().searchParams.has('view')).toBe(false))
+  })
+
+  it('says so when nothing is hot', async () => {
+    mockApi({ nothingHot: true })
+    const user = userEvent.setup()
+    render(<CommunityView />, { wrapper: account() })
+    await screen.findByRole('table', { name: 'Topics' })
+    await user.click(screen.getByRole('button', { name: 'Hot' }))
+    expect(await screen.findByText('Nothing hot in the last two weeks.')).toBeInTheDocument()
+  })
+
+  it('makes you pick a category for a new topic written from All', async () => {
+    const fetchMock = mockApi()
+    const user = userEvent.setup()
+    render(<CommunityView />, { wrapper: account() })
+    await user.click(await screen.findByRole('button', { name: 'New topic' }))
+
+    const form = screen.getByRole('form', { name: 'New topic' })
+    expect(form).toHaveTextContent('Pick a category to post in')
+    await user.type(within(form).getByLabelText('Your post'), 'Offer deadline question{Enter}Two weeks to decide?')
+    await user.click(within(form).getByRole('button', { name: 'Post' }))
+    expect(within(form).getByRole('alert')).toHaveTextContent('Pick a category first.')
+    expect(calls(fetchMock, 'POST', '/api/community/posts')).toHaveLength(0)
+
+    await user.click(within(form).getByRole('radio', { name: 'Questions' }))
+    expect(form).toHaveTextContent('Posting in Questions')
+    await user.click(within(form).getByRole('button', { name: 'Post' }))
+    await waitFor(() => expect(calls(fetchMock, 'POST', '/api/community/posts')).toHaveLength(1))
+    expect(JSON.parse(String(calls(fetchMock, 'POST', '/api/community/posts')[0][1]?.body))).toMatchObject({ section: 'question' })
   })
 
   it('says so when nothing is unread', async () => {
@@ -262,7 +350,7 @@ describe('CommunityView', () => {
     const fetchMock = mockApi()
     const user = userEvent.setup()
     render(<CommunityView />, { wrapper: account() })
-    await user.click(await screen.findByRole('button', { name: 'Questions' }))
+    await pickCategory(user, 'Questions')
     await user.click(screen.getByRole('button', { name: 'New topic' }))
 
     const form = screen.getByRole('form', { name: 'New topic' })
@@ -287,6 +375,7 @@ describe('CommunityView', () => {
     await user.click(await screen.findByRole('button', { name: 'New topic' }))
 
     const form = screen.getByRole('form', { name: 'New topic' })
+    await user.click(within(form).getByRole('radio', { name: 'Interview Experiences' }))
     await user.type(within(form).getByLabelText('Your post'), 'One more report{Enter}Details.')
     await user.click(within(form).getByRole('button', { name: 'Post' }))
     expect(await within(form).findByRole('alert')).toHaveTextContent('You can post 10 topics a day. Try again tomorrow.')
@@ -300,6 +389,7 @@ describe('CommunityView', () => {
     await user.click(await screen.findByRole('button', { name: 'New topic' }))
 
     const form = screen.getByRole('form', { name: 'New topic' })
+    await user.click(within(form).getByRole('radio', { name: 'Interview Experiences' }))
     expect(await within(form).findByText(ME)).toBeInTheDocument()
     await user.click(within(form).getByRole('checkbox', { name: 'Post anonymously' }))
     expect(form).toHaveTextContent('as Anonymous')
@@ -364,7 +454,7 @@ describe('CommunityView', () => {
     const fetchMock = mockApi()
     const user = userEvent.setup()
     render(<CommunityView />, { wrapper: account() })
-    await user.click(await screen.findByRole('button', { name: 'Questions' }))
+    await pickCategory(user, 'Questions')
     await user.click(await screen.findByRole('button', { name: 'Is a two-page resume too long?' }))
 
     expect(await screen.findByRole('button', { name: 'Helpful, 0' })).toBeDisabled()
@@ -432,7 +522,7 @@ describe('CommunityView', () => {
     expect(screen.getByLabelText('Topic summary')).toHaveTextContent('0 replies')
 
     await user.click(screen.getByRole('button', { name: 'Back to topics' }))
-    await user.click(await screen.findByRole('button', { name: 'Questions' }))
+    await pickCategory(user, 'Questions')
     await user.click(await screen.findByRole('button', { name: 'Is a two-page resume too long?' }))
     const mine = await screen.findByRole('article', { name: 'Is a two-page resume too long?' })
     expect(within(mine).queryByRole('button', { name: 'Report' })).not.toBeInTheDocument()

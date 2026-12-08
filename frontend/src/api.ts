@@ -110,15 +110,16 @@ export const unsaveJob = (jobId: string) =>
 
 // The community. Reading is open; writing needs an account.
 export interface PostFilters {
-  section: PostSection
+  section: PostSection | null // null: every section together
   q: string
-  sort: 'latest' | 'new' | 'top'
+  sort: 'latest' | 'hot' // latest activity, or the hottest of the last two weeks
   // unread: your posts with unread replies; mine: posts you wrote or replied to (signed in,
-  // across sections). Left out means the section's posts.
+  // still narrowed by `section`). Left out means everyone's posts.
   view?: 'unread' | 'mine'
 }
 export function listPosts(filters: PostFilters, offset = 0, limit = 20) {
-  const params = new URLSearchParams({ section: filters.section, sort: filters.sort, offset: String(offset), limit: String(limit) })
+  const params = new URLSearchParams({ sort: filters.sort, offset: String(offset), limit: String(limit) })
+  if (filters.section) params.set('section', filters.section)
   if (filters.q.trim()) params.set('q', filters.q.trim())
   if (filters.view) params.set('view', filters.view)
   return request<PostPage>(`/api/community/posts?${params}`)

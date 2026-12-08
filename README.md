@@ -817,8 +817,9 @@ menu and as the Profile's starting name, never in the community); no email yet. 
 A place to share interview experiences, ask questions and share experience, like a forum
 with three sections. The code lives in `backend/app/community/`.
 
-- **Posting is just text**, in the section that's open (Interview Experiences, Questions or
-  Experience): no form to fill in. The first line is the title.
+- **Posting is just text**, in the category that's chosen (Interview Experiences,
+  Questions or Experience; under All the writer picks one): no form to fill in. The first
+  line is the title.
 - **Authors are shown by their Profile, never their username** (`community/identity.py`),
   like Blind: target role and university, or major, or "Anonymous" when the Profile has
   neither. The label is fixed when posting, so later Profile edits don't change old posts.
@@ -840,13 +841,18 @@ with three sections. The code lives in `backend/app/community/`.
   They get a Reports button: each reported post or reply with its reasons and notes, to
   Hide, or Dismiss (Restore, if reports had hidden it). On a topic they can also Pin or
   Unpin it and Hide it or any reply. Pinned posts come first in every section's Latest.
-- **The list** shows one section at a time, sorts by Latest (latest activity, pinned
-  posts first), New or Top (most helpful), searches the text, and pages 20 at a time.
+- **The list** follows Discourse (and US Card Forum): one row with a category menu
+  ("All categories" or one), the Latest / Hot / Unread / My topics tabs, a search icon
+  that opens a search field, and New topic. Latest is latest activity with pinned posts
+  first; Hot is the last two weeks by replies x2 + Helpful x3 + views / 20. Every
+  category shows together by default, each topic with its category under the title
+  (click it to see only that category); replies and views turn orange as a topic gets
+  busier. It pages 20 at a time.
 - **Comments and votes**: signed-in members comment and mark posts helpful (once each,
   not their own). Counts are kept on the post so lists sort by votes without counting.
 - **The page** (`frontend/src/features/community`, in the sidebar) looks like a forum:
-  section tabs, Latest / New / Top, search, and a topic table with each topic's author
-  label, participants' letter avatars, replies, views and last activity. New topic opens
+  the toolbar above, and a topic table with each topic's category, participants' letter
+  avatars (the author first), replies, views and last activity. New topic opens
   one text box that says where it posts and as whom, with a "Post anonymously" box. A topic shows the post with
   Helpful, a summary bar, then the replies and a reply box; its author can edit or
   delete it. Signed out, New topic, Helpful and Reply open the sign-in dialog.
@@ -857,8 +863,7 @@ with three sections. The code lives in `backend/app/community/`.
   Opening a post, posting or replying marks it read up to its newest reply; reading time
   isn't measured. `community_reads` keeps, per account and post, the newest reply seen.
   In the list a new topic has a blue dot, a topic with unread replies a count, and a read
-  one a grey title. Unread and My topics (next to the section tabs, signed in) list your
-  topics across sections, and the sidebar's Community shows how many have unread
+  one a grey title. The Unread and My topics tabs (signed in) list your topics, and the sidebar's Community shows how many have unread
   replies (`useUnreadTopics`: asked on sign-in, every minute, when the tab comes back
   into view, and after leaving a topic; no live updates).
 - **Sample posts**, so a demo or a fresh database isn't empty: a pinned "About the

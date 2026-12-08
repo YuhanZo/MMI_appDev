@@ -15,11 +15,11 @@ type Screen =
   | { kind: 'write'; editing: Post | null }
   | { kind: 'reports' }
 
-const START: PostFilters = { section: 'interview', q: '', sort: 'latest' }
+const START: PostFilters = { section: null, q: '', sort: 'latest' }
 
-/** The Community page: a section's topics, one topic, or the editor. The list's filters
- * (including the open section, where New topic posts) are kept here, so going back from
- * a topic shows the same list. */
+/** The Community page: the topics (every section together, or one), one topic, or the
+ * editor. The list's filters (including the chosen section, where New topic posts) are
+ * kept here, so going back from a topic shows the same list. */
 export default function CommunityView({
   unread = 0,
   onActivity,
