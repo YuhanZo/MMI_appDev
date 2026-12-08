@@ -772,8 +772,28 @@ they wrote or replied to; 0 otherwise) and `read` (opened before); signed out th
 up to its newest reply for the signed-in user, and returns a `Post`: a `PostSummary` plus
 `body`, `mine` and `updated_at`. Posting or replying also marks the post read.
 
-`GET /api/community/unread` returns `{"topics": 3}`: how many tracked posts have unread
-replies (for a badge); `401` signed out.
+`GET /api/community/unread` returns `{"topics": 3, "notifications": 2}`: how many tracked
+posts have unread replies, and how many notifications are unread (for badges); `401`
+signed out.
+
+**Notifications** (signed in, else `401`). `GET /api/community/notifications` returns the
+latest 30, newest first, leaving out hidden topics:
+
+```json
+[{ "id": 4, "kind": "replied", "post_id": 12, "post_title": "Amazon SDE intern: OA, then one final",
+   "comment_id": 31, "actor": "Data Analyst Intern · Purdue University", "count": 3, "read": false,
+   "at": "2026-12-08T15:00:00Z" }]
+```
+
+- `kind`: `replied` (a reply in your topic), `replied_to_you` (an answer to one of your
+  replies; then not also `replied` for that reply) or `helpful` (your topic marked
+  Helpful; `actor` and `comment_id` are null, votes being anonymous).
+- `comment_id` is the first reply it is about; `actor` the latest replier's label, never a
+  username; `count` how many were merged: while a notification is unread, more of the same
+  kind about the same topic add to it. Nobody is told about their own doings.
+- Opening the topic (`GET /api/community/posts/{id}`) reads its notifications;
+  `POST /api/community/notifications/read` reads them all (`204`). Deleting a topic deletes
+  its notifications.
 
 **Votes.** `POST /api/community/posts/{id}/vote` marks a post helpful (again changes
 nothing; not on your own post, `409 own_post`); `DELETE` takes it back. Both return

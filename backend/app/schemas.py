@@ -584,9 +584,24 @@ class VoteResult(BaseModel):
 
 
 class UnreadCount(BaseModel):
-    """GET /api/community/unread: posts the signed-in user tracks that have unread replies."""
+    """GET /api/community/unread: tracked posts with unread replies, and unread notifications."""
 
     topics: int
+    notifications: int = 0
+
+
+class NotificationItem(BaseModel):
+    """One notification (see community/notifications.py), newest first in the list."""
+
+    id: int
+    kind: Literal["replied", "replied_to_you", "helpful"]
+    post_id: int
+    post_title: str
+    comment_id: int | None  # the first reply it is about, to open the topic at; null for helpful
+    actor: str | None  # the latest replier's label (never a username); null for helpful
+    count: int  # merged repeats: "3 people replied"
+    read: bool
+    at: datetime  # when it last changed
 
 
 class CommunityIdentity(BaseModel):

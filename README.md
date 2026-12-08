@@ -164,6 +164,7 @@ the audio to Google for recognition; nothing goes through our backend.
 │   │   │   ├── models.py      community_posts, community_comments, community_votes, community_reads
 │   │   │   ├── identity.py    how authors are shown: a label from their Profile, never the username
 │   │   │   ├── reading.py     what's new and unread for each account (tracked posts, last reply seen)
+│   │   │   ├── notifications.py  replies to your topic or your reply, Helpful on your topic
 │   │   │   ├── moderation.py  moderators (COMMUNITY_MODERATORS): the report queue, hide, restore, pin
 │   │   │   ├── reports.py     /api/community/reports: flagging posts and replies
 │   │   │   ├── router.py      /api/community/...
@@ -220,6 +221,7 @@ the audio to Google for recognition; nothing goes through our backend.
 │       ├── test_community_hot.py
 │       ├── test_community_limits.py
 │       ├── test_community_moderation.py
+│       ├── test_community_notifications.py
 │       ├── test_community_posts.py
 │       ├── test_community_reading.py
 │       ├── test_community_reply_to.py
@@ -292,7 +294,9 @@ drift apart.
 | GET | `/api/interview/stats?mode=behavioral\|technical&since=<ISO time>` | signed in; `InterviewStats {mode, completed, total}`: interviews of that mode with all five questions answered since `since`, and ever (the setup page sends the start of the user's week, Monday 00:00 local time) |
 | GET | `/api/interview/history?since=<ISO time>` | signed in; `InterviewHistoryItem[]` `{started_at, mode, answered, completed, scores}`: every practice interview started since `since` (behavioral, technical and coding), oldest first (the profile overview's activity chart, streaks and scores) |
 | GET | `/api/community/posts?section=&q=&sort=latest\|hot\|new\|top&view=all\|unread\|mine&offset=&limit=` | `PostPage {items, total}` of `PostSummary` (author label, views, participants, last activity, and `new`/`unread`/`read` for the signed-in user), every section without `section`: latest activity with pinned first (default), hottest of the last 14 days (replies x2 + Helpful x3 + views / 20), newest, or most voted; `view=unread`/`mine` (signed in) keep your tracked posts with unread replies / the posts you wrote or replied to; open to everyone |
-| GET | `/api/community/unread` | signed in; `{topics}`: how many posts you wrote or replied to have unread replies |
+| GET | `/api/community/unread` | signed in; `{topics, notifications}`: how many posts you wrote or replied to have unread replies, and how many notifications are unread |
+| GET | `/api/community/notifications` | signed in; your latest 30 `NotificationItem` `{id, kind: replied\|replied_to_you\|helpful, post_id, post_title, comment_id, actor, count, read, at}`, newest first |
+| POST | `/api/community/notifications/read` | signed in; marks them all read → `204` |
 | GET | `/api/community/me` | signed in; `{label, moderator}`: how you'd appear on a post written now (from your Profile), and whether you moderate |
 | POST | `/api/community/posts` | signed in; `{section, body, anonymous?}` → `201 Post`; the first line is the title, the author is shown by their Profile (or as Anonymous); `429 daily_limit` past 10 posts in 24 h |
 | GET | `/api/community/posts/{id}` | `Post`: the full text; counts a view; `404 not_found` if unknown or removed |
@@ -868,6 +872,11 @@ with three sections. The code lives in `backend/app/community/`.
   one a grey title. The Unread and My topics tabs (signed in) list your topics, and the sidebar's Community shows how many have unread
   replies (`useUnreadTopics`: asked on sign-in, every minute, when the tab comes back
   into view, and after leaving a topic; no live updates).
+- **Notifications** (`notifications.py`, like Discourse's, simplified): a reply in your
+  topic, an answer to one of your replies (only that one if it's also your topic), and
+  Helpful on your topic (no names: votes are anonymous). Repeats about the same topic
+  are merged while unread ("3 people replied"); nobody is told about their own doings.
+  Opening the topic reads its notifications, and Mark all read reads them all.
 - **Sample posts**, so a demo or a fresh database isn't empty: a pinned "About the
   Community" post with the rules (the process not the questions, no NDA content, no
   names), and ten posts (six interview experiences, two questions, two experience posts)

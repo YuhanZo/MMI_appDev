@@ -36,6 +36,7 @@ class CommunityPost(Base):
     vote_rows: Mapped[list["CommunityVote"]] = relationship(cascade="all, delete-orphan")
     report_rows: Mapped[list["CommunityReport"]] = relationship(cascade="all, delete-orphan")
     read_rows: Mapped[list["CommunityRead"]] = relationship(cascade="all, delete-orphan")
+    notification_rows: Mapped[list["CommunityNotification"]] = relationship(cascade="all, delete-orphan")
 
 
 class CommunityComment(Base):
@@ -95,3 +96,23 @@ class CommunityRead(Base):
     post_id: Mapped[int] = mapped_column(ForeignKey("community_posts.id", ondelete="CASCADE"), primary_key=True, index=True)
     last_read_comment_id: Mapped[int] = mapped_column(Integer, default=0)  # 0: no replies seen yet
     last_visited_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
+class CommunityNotification(Base):
+    """Something that happened for one account: replies to its topic, a reply to one of its
+    replies, or Helpful on its topic. Repeats about the same topic, while unread, are merged
+    into one row with a count (like Discourse)."""
+
+    __tablename__ = "community_notifications"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)  # who is told
+    kind: Mapped[str] = mapped_column(String(20))  # replied | replied_to_you | helpful
+    post_id: Mapped[int] = mapped_column(ForeignKey("community_posts.id", ondelete="CASCADE"), index=True)
+    # The first reply it is about (no foreign key: the reply may be deleted later).
+    comment_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    actor: Mapped[str] = mapped_column(String(200), default="")  # the latest replier's label; "" for Helpful
+    count: Mapped[int] = mapped_column(Integer, default=1)
+    read: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, index=True)

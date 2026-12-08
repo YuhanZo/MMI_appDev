@@ -15,6 +15,8 @@ from app.auth.models import User
 from app.community.identity import ANONYMOUS, author_label
 from app.community.moderation import is_moderator
 from app.community.models import CommunityComment, CommunityPost, CommunityVote
+from app.community.notifications import on_helpful, on_reply, read_for_post
+from app.community.notifications import unread_count as unread_notifications
 from app.community.reading import NONE, Marks, in_my_topics, mark_read, marks, unread_post_ids
 from app.db import get_db
 from app.schemas import (
@@ -208,8 +210,9 @@ def list_posts(
 
 @router.get("/unread", response_model=UnreadCount)
 def unread_count(user: User = Depends(current_user), db: Session = Depends(get_db)) -> UnreadCount:
-    """How many posts the signed-in user tracks have unread replies (for a badge)."""
-    return UnreadCount(topics=len(unread_post_ids(db, user)))
+    """How many posts the signed-in user tracks have unread replies, and how many of their
+    notifications are unread (for badges)."""
+    return UnreadCount(topics=len(unread_post_ids(db, user)), notifications=unread_notifications(db, user))
 
 
 def _check_daily_limit(db: Session, user: User, model: type, limit: int, what: str) -> None:
@@ -243,6 +246,7 @@ def get_post(post_id: int, user: User | None = Depends(optional_user), db: Sessi
     db.execute(update(CommunityPost).where(CommunityPost.id == post_id).values(view_count=CommunityPost.view_count + 1))
     if user is not None:
         mark_read(db, user, post_id)
+        read_for_post(db, user, post_id)
     db.commit()
     db.refresh(post)
     return _post(db, post, user)
@@ -287,6 +291,7 @@ def vote(post_id: int, user: User = Depends(current_user), db: Session = Depends
         db.rollback()
         return _vote_result(db, post_id, user)
     db.execute(update(CommunityPost).where(CommunityPost.id == post_id).values(vote_count=CommunityPost.vote_count + 1))
+    on_helpful(db, post, user)
     db.commit()
     return _vote_result(db, post_id, user)
 
@@ -360,7 +365,7 @@ def list_comments(
 def add_comment(
     post_id: int, req: CommentWrite, user: User = Depends(current_user), db: Session = Depends(get_db)
 ) -> Comment:
-    _visible_post(db, post_id)
+    post = _visible_post(db, post_id)
     if req.reply_to is not None:
         target = db.get(CommunityComment, req.reply_to)
         if target is None or target.post_id != post_id or target.hidden:
@@ -381,6 +386,7 @@ def add_comment(
     )
     db.flush()
     mark_read(db, user, post_id)  # replying means having read the post so far
+    on_reply(db, post, comment)
     db.commit()
     db.refresh(comment)
     return _comment(comment, user, _targets(db, [comment]))
