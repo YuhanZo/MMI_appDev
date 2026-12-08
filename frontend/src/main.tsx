@@ -1,5 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+import '@fontsource-variable/noto-serif/wght.css'
+import '@fontsource-variable/noto-serif/wght-italic.css'
 import './styles/aivana-tokens.css'
 import './index.css'
 import App from './App.tsx'

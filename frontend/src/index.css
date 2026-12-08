@@ -2,8 +2,11 @@
 
 :root {
   --font-inter: 'Inter';
+  /* The site's one typeface, bundled with the app (see main.tsx) so it looks the same everywhere.
+     Code keeps --aivana-font-mono. */
+  --font-body: 'Noto Serif Variable', 'Noto Serif', Georgia, serif;
 
-  font: 14px/1.5 var(--aivana-font-sans);
+  font: 14px/1.5 var(--font-body);
   color: var(--aivana-color-text-primary);
   background: var(--aivana-color-surface-app);
   color-scheme: light;

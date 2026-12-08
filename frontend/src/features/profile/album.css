@@ -3,7 +3,7 @@
  * charcoal cards with gold foil lettering. Everything below reads the --album-* variables.
  */
 .album-skin {
-  --album-serif: "Cormorant Garamond", "Playfair Display", Georgia, "Times New Roman", serif;
+  --album-serif: var(--font-body);
   --album-gold: #b8913a;
   --album-gold-glow: #d9b46a;
   --album-gold-text: linear-gradient(180deg, #c99a3a, #7a5a1c);
@@ -270,7 +270,7 @@
 }
 
 .album-card-ribbon span {
-  font: 700 14px var(--aivana-font-sans);
+  font: 700 14px var(--font-body);
   letter-spacing: 0.32em;
   text-transform: uppercase;
   writing-mode: vertical-rl;
@@ -330,7 +330,7 @@
 
 .album-ring text {
   fill: var(--album-ring);
-  font-family: Georgia, serif;
+  font-family: var(--font-body);
   font-size: 9.5px;
   letter-spacing: 2.2px;
 }
@@ -427,7 +427,7 @@
 
 .album-card-score small {
   margin-left: 2px;
-  font: 500 10px var(--aivana-font-sans);
+  font: 500 10px var(--font-body);
 }
 
 /* Gold: a glowing edge and a slow sheen across the face */
@@ -498,7 +498,7 @@
 
 .milestone-medal text {
   fill: var(--album-ring);
-  font-family: Georgia, serif;
+  font-family: var(--font-body);
   font-size: 9px;
   letter-spacing: 2px;
 }
