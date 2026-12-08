@@ -557,6 +557,16 @@ class CommentWrite(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
 
     body: str = Field(min_length=1, max_length=2_000)
+    reply_to: int | None = None  # the id of a visible reply in the same post this one answers
+
+
+class ReplyTo(BaseModel):
+    """The reply a reply answers: who wrote it and how it starts, or that it was removed."""
+
+    id: int
+    author: str | None = None
+    excerpt: str | None = None  # the start of its text, up to 80 characters
+    removed: bool = False  # deleted or hidden since: no author or text then
 
 
 class Comment(BaseModel):
@@ -565,6 +575,7 @@ class Comment(BaseModel):
     body: str
     mine: bool
     created_at: datetime
+    reply_to: ReplyTo | None = None
 
 
 class VoteResult(BaseModel):

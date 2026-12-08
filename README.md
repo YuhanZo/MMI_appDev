@@ -222,6 +222,7 @@ the audio to Google for recognition; nothing goes through our backend.
 │       ├── test_community_moderation.py
 │       ├── test_community_posts.py
 │       ├── test_community_reading.py
+│       ├── test_community_reply_to.py
 │       ├── test_community_reports.py
 │       ├── test_community_samples.py
 │       ├── test_community_talk.py
@@ -297,8 +298,8 @@ drift apart.
 | GET | `/api/community/posts/{id}` | `Post`: the full text; counts a view; `404 not_found` if unknown or removed |
 | PUT / DELETE | `/api/community/posts/{id}` | the author only (`403 not_yours`): `{body}` replaces the text / `204` deletes it (with its replies and votes) |
 | POST / DELETE | `/api/community/posts/{id}/vote` | signed in; mark helpful / take it back → `VoteResult {votes, voted}`; not your own post (`409 own_post`) |
-| GET | `/api/community/posts/{id}/comments` | `Comment[]` `{id, author, body, mine, created_at}`, oldest first; open to everyone |
-| POST | `/api/community/posts/{id}/comments` | signed in; `{body}` (1-2,000 characters) → `201 Comment`; `429 daily_limit` past 50 replies in 24 h |
+| GET | `/api/community/posts/{id}/comments` | `Comment[]` `{id, author, body, mine, created_at, reply_to}`, oldest first; `reply_to` is the reply it answers (author and opening words, or removed); open to everyone |
+| POST | `/api/community/posts/{id}/comments` | signed in; `{body, reply_to?}` (1-2,000 characters; `reply_to`: a visible reply in the same post, else `422 bad_reply_to`) → `201 Comment`; `429 daily_limit` past 50 replies in 24 h |
 | DELETE | `/api/community/comments/{id}` | the comment's author only → `204` |
 | GET | `/api/community/reports` | moderators only (`403 not_moderator`): `ReportedItem[]`, posts and replies with open reports, most reporters first |
 | POST | `/api/community/moderate` | moderators only: `{kind: post\|reply, id, action: hide\|dismiss\|pin\|unpin}` → `204` |

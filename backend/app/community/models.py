@@ -48,6 +48,9 @@ class CommunityComment(Base):
     author_label: Mapped[str] = mapped_column(String(200))  # as on posts
     hidden: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    # The reply this one answers, in the same post, if any. No foreign key: once that reply
+    # is deleted the id stays, so this one can still say it answered a removed reply.
+    reply_to_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
     report_rows: Mapped[list["CommunityReport"]] = relationship(cascade="all, delete-orphan")
 

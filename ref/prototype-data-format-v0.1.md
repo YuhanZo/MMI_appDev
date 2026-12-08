@@ -782,10 +782,19 @@ nothing; not on your own post, `409 own_post`); `DELETE` takes it back. Both ret
 **Comments.** `GET /api/community/posts/{id}/comments` returns `Comment[]`, oldest first:
 
 ```json
-[{ "id": 7, "author": "Anonymous", "body": "Thanks!", "mine": false, "created_at": "2026-12-06T15:00:00Z" }]
+[
+  { "id": 7, "author": "Anonymous", "body": "How long was the OA?", "mine": false, "created_at": "2026-12-06T15:00:00Z", "reply_to": null },
+  { "id": 8, "author": "Data Analyst Intern · Purdue University", "body": "About 90 minutes.", "mine": false,
+    "created_at": "2026-12-06T16:00:00Z", "reply_to": { "id": 7, "author": "Anonymous", "excerpt": "How long was the OA?", "removed": false } }
+]
 ```
 
-`POST /api/community/posts/{id}/comments` takes `{"body": "..."}` (1-2,000 characters)
+`reply_to` is the reply this one answers: its `author` and the start of its text (`excerpt`,
+up to 80 characters), or `{"id": 7, "removed": true}` (author and excerpt null) once that
+reply was deleted or hidden; `null` for a plain reply.
+
+`POST /api/community/posts/{id}/comments` takes `{"body": "...", "reply_to": 7}` (1-2,000
+characters; `reply_to` optional, a visible reply in the same post, else `422 bad_reply_to`)
 and returns `201 Comment`. `DELETE /api/community/comments/{id}` deletes your own
 (`204`; someone else's is `403 not_yours`).
 

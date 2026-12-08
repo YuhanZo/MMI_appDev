@@ -10,6 +10,7 @@ ADDED_COLUMNS = [
     ("interview_sessions", "user_id", "INTEGER REFERENCES users(id)"),
     ("coding_sessions", "user_id", "INTEGER REFERENCES users(id)"),
     ("users", "name", "VARCHAR(100)"),
+    ("community_comments", "reply_to_id", "INTEGER"),
 ]
 
 

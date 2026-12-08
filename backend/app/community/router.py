@@ -27,6 +27,7 @@ from app.schemas import (
     PostSection,
     PostSummary,
     PostWrite,
+    ReplyTo,
     UnreadCount,
     VoteResult,
 )
@@ -306,13 +307,35 @@ def unvote(post_id: int, user: User = Depends(current_user), db: Session = Depen
 # --- Replies (comments) ---
 
 
-def _comment(comment: CommunityComment, user: User | None) -> Comment:
+QUOTE_CHARS = 80
+
+
+def _reply_to(target_id: int | None, targets: dict[int, CommunityComment]) -> ReplyTo | None:
+    """What a reply answers, as shown above it; a deleted or hidden target shows as removed."""
+    if target_id is None:
+        return None
+    target = targets.get(target_id)
+    if target is None or target.hidden:
+        return ReplyTo(id=target_id, removed=True)
+    return ReplyTo(id=target.id, author=target.author_label, excerpt=_shorten(target.body, QUOTE_CHARS))
+
+
+def _targets(db: Session, comments: list[CommunityComment]) -> dict[int, CommunityComment]:
+    """The replies these replies answer, by id (hidden ones too; deleted ones are missing)."""
+    ids = {c.reply_to_id for c in comments if c.reply_to_id is not None}
+    if not ids:
+        return {}
+    return {c.id: c for c in db.scalars(select(CommunityComment).where(CommunityComment.id.in_(ids)))}
+
+
+def _comment(comment: CommunityComment, user: User | None, targets: dict[int, CommunityComment]) -> Comment:
     return Comment(
         id=comment.id,
         author=comment.author_label,
         body=comment.body,
         mine=user is not None and user.id == comment.user_id,
         created_at=_utc(comment.created_at),
+        reply_to=_reply_to(comment.reply_to_id, targets),
     )
 
 
@@ -322,12 +345,15 @@ def list_comments(
 ) -> list[Comment]:
     """The post's replies, oldest first."""
     _visible_post(db, post_id)
-    rows = db.scalars(
-        select(CommunityComment)
-        .where(CommunityComment.post_id == post_id, CommunityComment.hidden.is_(False))
-        .order_by(CommunityComment.created_at, CommunityComment.id)
+    rows = list(
+        db.scalars(
+            select(CommunityComment)
+            .where(CommunityComment.post_id == post_id, CommunityComment.hidden.is_(False))
+            .order_by(CommunityComment.created_at, CommunityComment.id)
+        )
     )
-    return [_comment(c, user) for c in rows]
+    targets = _targets(db, rows)
+    return [_comment(c, user, targets) for c in rows]
 
 
 @router.post("/posts/{post_id}/comments", response_model=Comment, status_code=201)
@@ -335,8 +361,18 @@ def add_comment(
     post_id: int, req: CommentWrite, user: User = Depends(current_user), db: Session = Depends(get_db)
 ) -> Comment:
     _visible_post(db, post_id)
+    if req.reply_to is not None:
+        target = db.get(CommunityComment, req.reply_to)
+        if target is None or target.post_id != post_id or target.hidden:
+            raise _bad(422, "That reply isn't in this topic any more.", "bad_reply_to")
     _check_daily_limit(db, user, CommunityComment, MAX_REPLIES_PER_DAY, "replies")
-    comment = CommunityComment(post_id=post_id, user_id=user.id, body=req.body, author_label=author_label(db, user))
+    comment = CommunityComment(
+        post_id=post_id,
+        user_id=user.id,
+        body=req.body,
+        author_label=author_label(db, user),
+        reply_to_id=req.reply_to,
+    )
     db.add(comment)
     db.execute(
         update(CommunityPost)
@@ -347,7 +383,7 @@ def add_comment(
     mark_read(db, user, post_id)  # replying means having read the post so far
     db.commit()
     db.refresh(comment)
-    return _comment(comment, user)
+    return _comment(comment, user, _targets(db, [comment]))
 
 
 @router.delete("/comments/{comment_id}", status_code=204)
