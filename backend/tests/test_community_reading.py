@@ -180,3 +180,20 @@ def test_deleting_a_post_removes_its_read_rows(client, session):
     sign_in_as(client, "alice")
     assert client.delete(f"/api/community/posts/{post}").status_code == 204
     assert session.scalar(select(func.count()).select_from(CommunityRead)) == 0
+
+
+def test_unread_and_my_topics_can_be_narrowed_to_a_section(client):
+    sign_in_as(client, "alice")
+    asked = new_post(client, "When do applications open?", section="question")
+    new_post(client, "SWE intern: two rounds")
+    sign_in_as(client, "bob")
+    reply(client, asked)
+
+    sign_in_as(client, "alice")
+    def in_section(view: str, section: str) -> list[str]:
+        page = client.get("/api/community/posts", params={"view": view, "section": section}).json()
+        return [p["title"] for p in page["items"]]
+
+    assert in_section("unread", "question") == ["When do applications open?"]
+    assert in_section("unread", "interview") == []
+    assert in_section("mine", "interview") == ["SWE intern: two rounds"]

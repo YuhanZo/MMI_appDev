@@ -38,6 +38,9 @@ router = APIRouter(prefix="/api/community", tags=["community"])
 MAX_POSTS_PER_DAY = 10
 MAX_REPLIES_PER_DAY = 50
 
+# Hot: posts active in the last HOT_DAYS, by replies x2 + Helpful x3 + views / 20.
+HOT_DAYS = 14
+
 TITLE_CHARS = 120
 EXCERPT_CHARS = 200
 MAX_PARTICIPANTS = 5
@@ -151,28 +154,32 @@ def _like(text: str) -> str:
 def list_posts(
     section: PostSection | None = None,
     q: str = Query(default="", max_length=200),
-    sort: Literal["latest", "new", "top"] = "latest",
+    sort: Literal["latest", "hot", "new", "top"] = "latest",
     view: Literal["all", "unread", "mine"] = "all",
     offset: int = Query(default=0, ge=0),
     limit: int = Query(default=20, ge=1, le=50),
     user: User | None = Depends(optional_user),
     db: Session = Depends(get_db),
 ) -> PostPage:
-    """Posts by latest activity (pinned ones first), newest (sort=new) or most helpful
-    (sort=top), in one section or all, matching the search text if given. In Latest a
-    pinned post (like the community's rules) shows in every section. `view=unread` lists
-    the signed-in user's tracked posts with unread replies, `view=mine` the posts they
-    wrote or replied to: both across sections, by latest activity (401 signed out)."""
+    """Posts by latest activity (pinned ones first), hottest (sort=hot: active in the last
+    HOT_DAYS, by replies x2 + Helpful x3 + views / 20), newest (sort=new) or most helpful
+    (sort=top), in one section or all, matching the search text if given. In the plain
+    Latest list a pinned post (like the community's rules) shows in every section.
+    `view=unread` keeps the signed-in user's tracked posts with unread replies, `view=mine`
+    the posts they wrote or replied to (401 signed out); `section` still applies."""
     query = select(CommunityPost).where(CommunityPost.hidden.is_(False))
     if view != "all":
         if user is None:
             raise _bad(401, "Sign in first.", "not_signed_in")
-        section = None  # across sections
         mine = CommunityPost.id.in_(unread_post_ids(db, user)) if view == "unread" else in_my_topics(user)
         query = query.where(mine)
+    pinned_everywhere = sort == "latest" and view == "all" and not q.strip()
     if section:
         in_section = CommunityPost.section == section
-        query = query.where(or_(in_section, CommunityPost.pinned) if sort == "latest" and not q.strip() else in_section)
+        query = query.where(or_(in_section, CommunityPost.pinned) if pinned_everywhere else in_section)
+    if sort == "hot":
+        since = datetime.now(timezone.utc) - timedelta(days=HOT_DAYS)
+        query = query.where(CommunityPost.last_activity_at >= since)
     if q.strip():
         pattern = _like(q.strip())
         query = query.where(or_(
@@ -182,12 +189,14 @@ def list_posts(
     total = db.scalar(select(func.count()).select_from(query.subquery())) or 0
 
     newest = (CommunityPost.created_at.desc(), CommunityPost.id.desc())
+    heat = CommunityPost.comment_count * 2 + CommunityPost.vote_count * 3 + CommunityPost.view_count / 20.0
     order = {
         "latest": (CommunityPost.pinned.desc(), CommunityPost.last_activity_at.desc(), *newest),
+        "hot": (heat.desc(), CommunityPost.last_activity_at.desc(), *newest),
         "new": newest,
         "top": (CommunityPost.vote_count.desc(), *newest),
     }[sort]
-    if view != "all" and sort == "latest":
+    if sort == "latest" and view != "all":
         order = (CommunityPost.last_activity_at.desc(), *newest)  # pinned posts aren't put first here
     posts = list(db.scalars(query.order_by(*order).offset(offset).limit(limit)))
     voted = _voted(db, user, [p.id for p in posts])

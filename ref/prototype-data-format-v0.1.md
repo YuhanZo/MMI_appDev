@@ -750,13 +750,15 @@ the author may edit or delete a post (`403 not_yours`). A removed or unknown pos
 - An account may write 10 posts and 50 replies in any 24 hours; past that, `429
   daily_limit` with a message to show. Moderators have no limit.
 
-`GET /api/community/posts?section=&q=&sort=latest|new|top&view=all|unread|mine&offset=0&limit=20` returns a
+`GET /api/community/posts?section=&q=&sort=latest|hot|new|top&view=all|unread|mine&offset=0&limit=20` returns a
 `PostPage` `{items: PostSummary[], total}`: `latest` (the default) puts pinned posts
 first (from any section, unless searching), then the most recently posted or replied to; `new` is newest posted first; `top`
 is most votes first. `q` searches the text and the author label. `limit` is 1-50.
-`view=unread` lists the signed-in user's tracked posts with unread replies and `view=mine`
-the posts they wrote or replied to, both across sections (`section` is ignored) and, for
-`latest`, by latest activity without putting pinned posts first; signed out, `401
+Without `section` the list has every section's posts. `hot` keeps posts with activity in
+the last 14 days, most first by replies x2 + Helpful x3 + views / 20 (pinned posts aren't
+put first or shown in other sections). `view=unread` keeps the signed-in user's tracked
+posts with unread replies and `view=mine` the posts they wrote or replied to; `section`
+still narrows them, and `latest` doesn't put pinned posts first there; signed out, `401
 not_signed_in`.
 
 A `PostSummary` has `id, section, title, excerpt` (the rest of the text, up to 200

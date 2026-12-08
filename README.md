@@ -217,6 +217,7 @@ the audio to Google for recognition; nothing goes through our backend.
 │       ├── test_practice_accounts.py
 │       ├── test_coding.py
 │       ├── test_community_forum.py
+│       ├── test_community_hot.py
 │       ├── test_community_limits.py
 │       ├── test_community_moderation.py
 │       ├── test_community_posts.py
@@ -289,7 +290,7 @@ drift apart.
 | POST | `/api/interview/sessions/{session_id}/summary` | signed in; generates and caches one concise Aivana summary after all five answers; scores and question results come from SQLite, with optional resume-based feedback for resume-aware sessions |
 | GET | `/api/interview/stats?mode=behavioral\|technical&since=<ISO time>` | signed in; `InterviewStats {mode, completed, total}`: interviews of that mode with all five questions answered since `since`, and ever (the setup page sends the start of the user's week, Monday 00:00 local time) |
 | GET | `/api/interview/history?since=<ISO time>` | signed in; `InterviewHistoryItem[]` `{started_at, mode, answered, completed, scores}`: every practice interview started since `since` (behavioral, technical and coding), oldest first (the profile overview's activity chart, streaks and scores) |
-| GET | `/api/community/posts?section=&q=&sort=latest\|new\|top&view=all\|unread\|mine&offset=&limit=` | `PostPage {items, total}` of `PostSummary` (author label, views, participants, last activity, and `new`/`unread`/`read` for the signed-in user): latest activity with pinned first (default), newest, or most voted; `view=unread`/`mine` (signed in) list your tracked posts with unread replies / the posts you wrote or replied to, across sections; open to everyone |
+| GET | `/api/community/posts?section=&q=&sort=latest\|hot\|new\|top&view=all\|unread\|mine&offset=&limit=` | `PostPage {items, total}` of `PostSummary` (author label, views, participants, last activity, and `new`/`unread`/`read` for the signed-in user), every section without `section`: latest activity with pinned first (default), hottest of the last 14 days (replies x2 + Helpful x3 + views / 20), newest, or most voted; `view=unread`/`mine` (signed in) keep your tracked posts with unread replies / the posts you wrote or replied to; open to everyone |
 | GET | `/api/community/unread` | signed in; `{topics}`: how many posts you wrote or replied to have unread replies |
 | GET | `/api/community/me` | signed in; `{label, moderator}`: how you'd appear on a post written now (from your Profile), and whether you moderate |
 | POST | `/api/community/posts` | signed in; `{section, body, anonymous?}` → `201 Post`; the first line is the title, the author is shown by their Profile (or as Anonymous); `429 daily_limit` past 10 posts in 24 h |
