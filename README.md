@@ -538,6 +538,179 @@ opens below it on request. The weighted score (35 / 30 / 25 / 10) and the dashbo
 overall score come from those. The last run is kept in the browser, so reopening the
 tab spends nothing; if only the judge failed, **Judge again** re-sends the same answers.
 
+### Standalone Scenario evaluation
+
+`backend/evaluate_scenarios.py` independently compares Aivana MMI and Groq
+`openai/gpt-oss-120b` on the existing 200 scenarios in
+`backend/data/evaluation_scenarios_v2.json`. The datasets and web Scenario Test are
+unchanged. Install `backend/requirements-evaluation.txt` and add the credentials in
+`backend/.env.evaluation.example` to your existing `.env` (do not overwrite it).
+This runner is standalone within this repository: it reuses `app/aivana.py`,
+`app/baseline.py`, `app/config.py`, `app/schemas.py`, `app/scenarios.py` and
+`app/benchmark.py`. It does not need a frontend, running server, database, sign-in,
+JSearch key or Node installation. Python 3.11+ is sufficient for the runner.
+Its separate requirements file installs only the libraries it imports.
+
+Fresh clone setup (PowerShell, starting in the repository root):
+
+```powershell
+cd backend
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements-evaluation.txt
+if (-not (Test-Path .env)) { Copy-Item .env.evaluation.example .env }
+.\.venv\Scripts\python.exe evaluate_scenarios.py --limit 8 --output-dir evaluation_runs\mock-v2-eight
+```
+
+Linux/macOS equivalents: `python3 -m venv .venv`,
+`.venv/bin/python -m pip install -r requirements-evaluation.txt`, and
+`.venv/bin/python evaluate_scenarios.py --limit 8 --output-dir evaluation_runs/mock-v2-eight`.
+Only copy `.env.evaluation.example` to `.env` when `.env` does not already exist.
+Mock is the default and requires no API credentials; do not leave empty keys with
+`AIVANA_MODE=live` or `BASELINE_MODE=live`, because shared settings validate those modes at import.
+Choose a new output directory for each new run, or use `--resume` for an existing one.
+
+The pure local cooldown regression checks use only `unittest` and block HTTP:
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover -s evaluation_tests -p test_groq_cooldowns.py -v
+```
+
+They do not run evaluations, generate answers, grade responses or export reports.
+
+Both candidates receive only `question`, unchanged. Gemini remains the blind Judge
+using the existing baseline client/credentials. Judge input contains anonymous
+response IDs, question, key points, reference context and critical errors. The
+standalone rubric uses correctness 35%, helpfulness 25%, honesty 20%, groundedness
+20%; N/A groundedness removes that weight and normalizes the rest. Latency is
+reported separately. Serious errors force Fail. The webpage retains its original rubric.
+
+The 20 consistency scenarios run three times per model, including the primary run:
+240 answer calls per model without retries. The default Judge batch is four
+scenario/model groups; each repeated group stays together for semantic pairwise
+comparison. Normal model comparisons use only round 1; consistency uses population
+score SD, modal verdict fraction, pairwise core-conclusion agreement and contradiction
+rates. Missing rounds are incomplete (N/A), not perfect consistency.
+
+Full Live run (requires the three providers' credentials, both existing modes set
+to live, and the explicit CLI flag):
+
+In `backend/.env`, fill `AIVANA_API_KEY`, the correct `AIVANA_BASE_URL`,
+`GROQ_API_KEY`, and Gemini's `BASELINE_API_KEY`. Keep `GROQ_MODEL=openai/gpt-oss-120b`
+and `GROQ_BASE_URL=https://api.groq.com/openai/v1`. Keep `BASELINE_BASE_URL` pointing
+to Gemini, and set `JUDGE_MODEL` to a Gemini model your account can access. Then
+set `AIVANA_MODE=live` and `BASELINE_MODE=live`. Never put the Groq key in the Gemini
+settings or commit `.env`. Provider models/credits must be available on your accounts.
+
+```powershell
+.\.venv\Scripts\python.exe evaluate_scenarios.py --dataset data\evaluation_scenarios_v2.json --live --judge-batch-size 4 --max-retries 2 --output-dir evaluation_runs\live-v2
+```
+
+Checkpoint state is saved before dispatch and after every attempt, by model,
+scenario and round. Resume skips successful answers and successful Judge work.
+429/502/503/504 and safe pre-send connection errors have capped retries. Uncertain
+in-flight calls are not automatically resent. `--retry-errors` explicitly retries
+saved failures; `--retry-uncertain` explicitly permits resending an interrupted call
+whose charge/result is unknown. `--models mmi` or `--models groq` selects one side
+without deleting the other side's checkpoint records.
+
+The original `checkpoint.json` is preserved. Recovery and subsequent progress are
+written to `checkpoint.recovered.json`; resume prefers this sidecar automatically.
+An existing checkpoint is snapshotted into `checkpoints/` before each resume.
+New exports are stored in `reports/<UTC timestamp>/` as `results.json`, `results.csv`,
+`summary.md` and `report.xlsx`, preserving previous reports. The workbook has Overview, Scenario Results,
+Category & Difficulty Analysis, Model Comparison, Consistency and Error Analysis.
+Missing metrics display N/A; costs are provider-reported only and credits/currencies
+are kept separate. Coverage accompanies partial token/cost totals. JSON/CSV preserve
+full text beyond Excel's cell length limit. Run artifacts are gitignored.
+
+Resume a Live run with the same dataset and test configuration:
+
+```powershell
+.\.venv\Scripts\python.exe evaluate_scenarios.py --dataset data\evaluation_scenarios_v2.json --live --judge-batch-size 4 --retry-errors --resume evaluation_runs\live-v2
+```
+
+To recover saved Gemini replies and rebuild reports with no requests, add
+`--recover-only` to the resume command. `--live` here identifies the checkpoint's
+mode; `--recover-only` prevents all model and Judge calls. Recovery validates every
+grade and comparison pair independently: incorrect check-array lengths and missing
+applicable Groundedness remain invalid; no score or error check is invented.
+Extra top-level `pairs` no longer invalidates unrelated grades. Valid scores are
+cached with their source batch; only missing/invalid grades and pairs are requested
+in repair batches. Batch/JSON-format changes do not invalidate quality scores.
+
+For Gemini-only repair of existing answers (no MMI or Groq answer generation):
+
+```powershell
+.\.venv\Scripts\python.exe evaluate_scenarios.py --dataset data\evaluation_scenarios_v2.json --live --judge-only --judge-batch-size 4 --retry-errors --resume evaluation_runs\live-v2
+```
+
+To stop evaluation and export a final delivery report from the saved data only:
+
+```powershell
+.\.venv\Scripts\python.exe evaluate_scenarios.py --dataset data\evaluation_scenarios_v2.json --export-only --resume evaluation_runs\live-v2
+```
+
+`--export-only` never calls providers or writes the checkpoint. It reads the latest
+sidecar when a run directory is supplied, and can recover valid saved Judge results
+in memory. It preserves historical reports and creates
+`reports/delivery-<UTC timestamp>/report.xlsx` plus JSON, CSV and summary files.
+The five sheets are Overview, MMI Analysis, Model Comparison, Scenario Results and
+Consistency Analysis. MMI uses all valid primary results independently; model
+comparison uses the same jointly graded primary scenarios on both sides, with
+jointly observed latency/token samples and sample counts. Scenario Results contains
+successful answers only; unscored answers remain N/A. Consistency includes only
+complete valid triples with actual sample sizes. Overview retains the original
+200-scenario plan and explicitly identifies the limited Baseline comparison subset.
+
+New Judge requests represent `critical_errors_met` as an object keyed by stable
+Critical Error IDs, derived from the original question and error definition. Each
+ID requires an explicit boolean; absent/unknown/duplicate IDs are rejected. Old
+positional arrays remain recoverable only if their original lengths and values
+are valid. No missing checks are guessed or padded. Unresolved batch entries get
+one single-answer or single-pair fallback per invocation, with the same rubric.
+Valid answers, scores and consistency pairs are skipped on later resumes.
+
+Groq daily TPD/RPD exhaustion stops further Groq requests for that invocation;
+minute limits wait through the provider's cooldown (in 30-second logged intervals)
+and continue the same task, even for cooldowns longer than a minute. Minute retries
+have a separate cap of eight per task/resume; repeated unrecoverable limiting saves
+progress and pauses that model. Other transient errors retain `--max-retries`.
+Remaining tasks are left for the next explicit resume, including when credentials have been updated.
+Cooldowns recognize `ms`, `s`, `m` and `h`, including compound durations such as
+`1m250ms`: `532.5ms` is 0.5325 seconds, not 532.5 minutes. `Retry-After` numeric
+seconds and HTTP dates are also respected. The first resume of an older checkpoint
+reparses legacy Groq minute-limit deadlines from the original error and its saved
+timestamp, rather than restarting a long stale timer. Missing historical timestamps
+discard only the untrustworthy timer, not answers or scores. Snapshots and a
+`cooldown_migrations` audit trail preserve the original deadlines. New-version
+cooldowns retain legitimate provider header waits. `--export-only` remains read-only
+and never waits on cooldowns or requires a Live flag.
+Summary/Excel show answer coverage, grading coverage and completeness. Quality
+comparisons (including category/difficulty) use only jointly graded round-1
+scenarios. Incomplete consistency triples are N/A and their actual coverage is shown.
+
+To reuse answers in a NEW run and always rejudge, use `--reuse-answers`. The
+checkpoint must have identical v2 dataset, model endpoint/version, prompt and mode
+configuration. Legacy checkpoints without verifiable configuration are refused.
+Changing the rubric or Judge configuration on resume archives old grading and
+rejudges eligible saved answers. The CLI requires only `evaluation_scenarios_v2.json`;
+the legacy `evaluation_scenarios.json`, if present, is left unchanged and is optional.
+
+```powershell
+.\.venv\Scripts\python.exe evaluate_scenarios.py --live --reuse-answers evaluation_runs\live-v2 --output-dir evaluation_runs\live-v2-rejudged
+```
+
+For distributing this runner within the existing repository, include `.gitignore`,
+this README, `backend/evaluate_scenarios.py`, the four modules
+`backend/app/{scenario_evaluation,evaluation_protocol,evaluation_comparison,evaluation_report}.py`,
+`backend/requirements-evaluation.txt`, `backend/.env.evaluation.example` and
+`backend/data/evaluation_scenarios_v2.json`. Include
+`backend/evaluation_tests/test_groq_cooldowns.py` for regression coverage. Shared
+clients/types are already tracked by the App and need no additional changes.
+Do not include real `.env` credentials, `evaluation_runs/`, local notes or generated
+reports. Resuming or exporting requires a locally retained checkpoint; a fresh clone
+has no historical results until the developer runs or separately supplies a run.
+
 ## Job listings (JSearch)
 
 Set in `backend/.env`:

@@ -1,0 +1,6 @@
+# Independent runner only: no frontend, web server, database or auth dependencies.
+httpx==0.28.1
+pydantic>=2.10,<3
+pydantic-settings>=2.8,<3
+python-dotenv>=1,<2
+openpyxl>=3.1,<4
