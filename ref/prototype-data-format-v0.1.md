@@ -772,9 +772,14 @@ person once, as their labels), `created_at` and `last_activity_at` (posted or la
 replied to), and, for the signed-in user, `new` (posted in the last 2 days by someone
 else and never opened), `unread` (replies by others since they last opened it, in a post
 they wrote or replied to; 0 otherwise) and `read` (opened before); signed out these are
-`false`, `0`, `false`. `GET /api/community/posts/{id}` counts a view, marks the post read
+`false`, `0`, `false`; and `hot`: one of the three hottest topics right now (the top of
+the Hot ranking, if they have any activity). `GET /api/community/posts/{id}` counts a view, marks the post read
 up to its newest reply for the signed-in user, and returns a `Post`: a `PostSummary` plus
 `body`, `mine` and `updated_at`. Posting or replying also marks the post read.
+
+`GET /api/community/stats` returns `{"topics": 42, "members": 18, "this_week": 6}`: visible
+topics, the people who have posted or replied, and topics started in the last 7 days.
+Open to everyone.
 
 `GET /api/community/unread` returns `{"topics": 3, "notifications": 2}`: how many tracked
 posts have unread replies, and how many notifications are unread (for badges); `401`

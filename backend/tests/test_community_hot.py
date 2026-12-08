@@ -66,3 +66,38 @@ def test_all_sections_together_by_default(client):
     new_post(client, "A story", section="life")
     items = client.get("/api/community/posts").json()["items"]
     assert sorted(p["section"] for p in items) == ["interview", "life", "question"]
+
+
+def test_the_three_hottest_topics_are_marked_everywhere(client, session):
+    sign_in_as(client, "alice")
+    ids = [new_post(client, f"Topic {i}") for i in range(5)]
+    for i, post_id in enumerate(ids[:4]):
+        set_counts(session, post_id, comment_count=i + 1)  # Topic 3 hottest, Topic 0 coolest of these
+    old = ids[4]
+    set_counts(session, old, view_count=10_000, last_activity_at=datetime.now(timezone.utc) - timedelta(days=HOT_DAYS + 1))
+
+    marked = {p["title"] for p in client.get("/api/community/posts").json()["items"] if p["hot"]}
+    assert marked == {"Topic 3", "Topic 2", "Topic 1"}
+    assert client.get(f"/api/community/posts/{ids[3]}").json()["hot"] is True
+    assert client.get(f"/api/community/posts/{ids[0]}").json()["hot"] is False
+
+
+def test_nothing_is_marked_hot_without_any_activity(client):
+    sign_in_as(client, "alice")
+    new_post(client, "Quiet")
+    assert [p["hot"] for p in client.get("/api/community/posts").json()["items"]] == [False]
+
+
+def test_stats_count_topics_people_and_this_weeks_topics(client, session):
+    sign_in_as(client, "alice")
+    first = new_post(client, "Old topic")
+    new_post(client, "New topic")
+    hidden = new_post(client, "Hidden topic")
+    sign_in_as(client, "bob")
+    client.post(f"/api/community/posts/{first}/comments", json={"body": "Hi!"})
+    sign_in_as(client, "carol")  # has an account but never wrote: not counted
+    set_counts(session, first, created_at=datetime.now(timezone.utc) - timedelta(days=8))
+    set_counts(session, hidden, hidden=True)
+
+    client.cookies.clear()  # open to everyone
+    assert client.get("/api/community/stats").json() == {"topics": 2, "members": 2, "this_week": 1}

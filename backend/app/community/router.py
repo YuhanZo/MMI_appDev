@@ -28,6 +28,7 @@ from app.schemas import (
     PostPage,
     PostSection,
     PostSummary,
+    CommunityStats,
     PostWrite,
     ReplyTo,
     UnreadCount,
@@ -41,8 +42,24 @@ router = APIRouter(prefix="/api/community", tags=["community"])
 MAX_POSTS_PER_DAY = 10
 MAX_REPLIES_PER_DAY = 50
 
-# Hot: posts active in the last HOT_DAYS, by replies x2 + Helpful x3 + views / 20.
+# Hot: posts active in the last HOT_DAYS, by replies x2 + Helpful x3 + views / 20. The
+# HOT_MARKED hottest get a flame in every list.
 HOT_DAYS = 14
+HOT_MARKED = 3
+HEAT = CommunityPost.comment_count * 2 + CommunityPost.vote_count * 3 + CommunityPost.view_count / 20.0
+
+
+def _hot_ids(db: Session) -> set[int]:
+    """The HOT_MARKED hottest visible posts right now (by the Hot ranking), if any heat at all."""
+    since = datetime.now(timezone.utc) - timedelta(days=HOT_DAYS)
+    return set(
+        db.scalars(
+            select(CommunityPost.id)
+            .where(CommunityPost.hidden.is_(False), CommunityPost.last_activity_at >= since, HEAT > 0)
+            .order_by(HEAT.desc(), CommunityPost.last_activity_at.desc(), CommunityPost.id.desc())
+            .limit(HOT_MARKED)
+        )
+    )
 
 TITLE_CHARS = 120
 EXCERPT_CHARS = 200
@@ -101,7 +118,9 @@ def _voted(db: Session, user: User | None, post_ids: list[int]) -> set[int]:
     ))
 
 
-def _summary(post: CommunityPost, voted: bool, participants: list[str], seen: Marks = NONE) -> PostSummary:
+def _summary(
+    post: CommunityPost, voted: bool, participants: list[str], seen: Marks = NONE, hot: bool = False
+) -> PostSummary:
     return PostSummary(
         id=post.id,
         section=post.section,
@@ -119,12 +138,15 @@ def _summary(post: CommunityPost, voted: bool, participants: list[str], seen: Ma
         new=seen.new,
         unread=seen.unread,
         read=seen.read,
+        hot=hot,
     )
 
 
 def _post(db: Session, post: CommunityPost, user: User | None) -> Post:
     seen = marks(db, user, [post])[post.id]
-    summary = _summary(post, post.id in _voted(db, user, [post.id]), _participants(db, [post])[post.id], seen)
+    summary = _summary(
+        post, post.id in _voted(db, user, [post.id]), _participants(db, [post])[post.id], seen, post.id in _hot_ids(db)
+    )
     return Post(
         **summary.model_dump(),
         body=post.body,
@@ -192,10 +214,9 @@ def list_posts(
     total = db.scalar(select(func.count()).select_from(query.subquery())) or 0
 
     newest = (CommunityPost.created_at.desc(), CommunityPost.id.desc())
-    heat = CommunityPost.comment_count * 2 + CommunityPost.vote_count * 3 + CommunityPost.view_count / 20.0
     order = {
         "latest": (CommunityPost.pinned.desc(), CommunityPost.last_activity_at.desc(), *newest),
-        "hot": (heat.desc(), CommunityPost.last_activity_at.desc(), *newest),
+        "hot": (HEAT.desc(), CommunityPost.last_activity_at.desc(), *newest),
         "new": newest,
         "top": (CommunityPost.vote_count.desc(), *newest),
     }[sort]
@@ -205,7 +226,26 @@ def list_posts(
     voted = _voted(db, user, [p.id for p in posts])
     participants = _participants(db, posts)
     seen = marks(db, user, posts)
-    return PostPage(items=[_summary(p, p.id in voted, participants[p.id], seen[p.id]) for p in posts], total=total)
+    hot = _hot_ids(db)
+    return PostPage(
+        items=[_summary(p, p.id in voted, participants[p.id], seen[p.id], p.id in hot) for p in posts], total=total
+    )
+
+
+@router.get("/stats", response_model=CommunityStats)
+def stats(db: Session = Depends(get_db)) -> CommunityStats:
+    """For the line under the page title: visible topics, the people who have posted or
+    replied, and topics started in the last 7 days. Open to everyone."""
+    visible = CommunityPost.hidden.is_(False)
+    week_ago = datetime.now(timezone.utc) - timedelta(days=7)
+    writers = select(CommunityPost.user_id).where(visible).union(
+        select(CommunityComment.user_id).where(CommunityComment.hidden.is_(False))
+    )
+    return CommunityStats(
+        topics=db.scalar(select(func.count()).select_from(CommunityPost).where(visible)) or 0,
+        members=db.scalar(select(func.count()).select_from(writers.subquery())) or 0,
+        this_week=db.scalar(select(func.count()).select_from(CommunityPost).where(visible, CommunityPost.created_at >= week_ago)) or 0,
+    )
 
 
 @router.get("/unread", response_model=UnreadCount)

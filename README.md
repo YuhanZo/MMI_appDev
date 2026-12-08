@@ -294,6 +294,7 @@ drift apart.
 | GET | `/api/interview/stats?mode=behavioral\|technical&since=<ISO time>` | signed in; `InterviewStats {mode, completed, total}`: interviews of that mode with all five questions answered since `since`, and ever (the setup page sends the start of the user's week, Monday 00:00 local time) |
 | GET | `/api/interview/history?since=<ISO time>` | signed in; `InterviewHistoryItem[]` `{started_at, mode, answered, completed, scores}`: every practice interview started since `since` (behavioral, technical and coding), oldest first (the profile overview's activity chart, streaks and scores) |
 | GET | `/api/community/posts?section=&q=&sort=latest\|hot\|new\|top&view=all\|unread\|mine&offset=&limit=` | `PostPage {items, total}` of `PostSummary` (author label, views, participants, last activity, and `new`/`unread`/`read` for the signed-in user), every section without `section`: latest activity with pinned first (default), hottest of the last 14 days (replies x2 + Helpful x3 + views / 20), newest, or most voted; `view=unread`/`mine` (signed in) keep your tracked posts with unread replies / the posts you wrote or replied to; open to everyone |
+| GET | `/api/community/stats` | `{topics, members, this_week}`: visible topics, people who have posted or replied, topics started in the last 7 days; open to everyone |
 | GET | `/api/community/unread` | signed in; `{topics, notifications}`: how many posts you wrote or replied to have unread replies, and how many notifications are unread |
 | GET | `/api/community/notifications` | signed in; your latest 30 `NotificationItem` `{id, kind: replied\|replied_to_you\|helpful, post_id, post_title, comment_id, actor, count, read, at}`, newest first |
 | POST | `/api/community/notifications/read` | signed in; marks them all read → `204` |
@@ -855,7 +856,8 @@ Experience section's posts moved to Life at startup). The code lives in `backend
   first; Hot is the last two weeks by replies x2 + Helpful x3 + views / 20. Every
   category shows together by default, each topic with its category under the title
   (click it to see only that category); replies and views turn orange as a topic gets
-  busier. It pages 20 at a time.
+  busier, and the three hottest topics (the top of Hot) get a 🔥. Under the title, a line
+  says how many topics and members there are and how many topics are new this week. It pages 20 at a time.
 - **Comments and votes**: signed-in members comment and mark posts helpful (once each,
   not their own). Counts are kept on the post so lists sort by votes without counting.
 - **The page** (`frontend/src/features/community`, in the sidebar) looks like a forum:

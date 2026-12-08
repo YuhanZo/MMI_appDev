@@ -367,6 +367,14 @@ export interface PostSummary {
   new?: boolean // from the last 2 days, someone else's, never opened
   unread?: number // replies by others since you last opened it, in a post you wrote or replied to
   read?: boolean // opened before
+  hot?: boolean // one of the three hottest topics right now
+}
+
+/** GET /api/community/stats: the line under the Community title. */
+export interface CommunityStats {
+  topics: number
+  members: number // people who have posted or replied
+  this_week: number // topics started in the last 7 days
 }
 
 export interface Post extends PostSummary {

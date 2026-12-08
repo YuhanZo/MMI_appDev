@@ -874,3 +874,17 @@
   justify-content: space-between;
   gap: var(--aivana-space-3);
 }
+
+/* Under the Community title: topics, members, new this week */
+.community-stats {
+  margin: 0 0 var(--aivana-space-3);
+  color: var(--aivana-color-text-secondary);
+  font-size: 15px;
+}
+
+/* After the title of one of the three hottest topics */
+.community-hot {
+  margin-left: var(--aivana-space-2);
+  font-size: 15px;
+  vertical-align: middle;
+}

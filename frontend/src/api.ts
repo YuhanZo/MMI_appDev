@@ -5,6 +5,7 @@ import type {
   Comment,
   CommunityIdentity,
   UnreadCount,
+  CommunityStats,
   NotificationItem,
   ModerationAction,
   ReportedItem,
@@ -125,6 +126,7 @@ export function listPosts(filters: PostFilters, offset = 0, limit = 20) {
   if (filters.view) params.set('view', filters.view)
   return request<PostPage>(`/api/community/posts?${params}`)
 }
+export const communityStats = () => request<CommunityStats>('/api/community/stats')
 export const unreadCounts = () => request<UnreadCount>('/api/community/unread')
 export const listNotifications = () => request<NotificationItem[]>('/api/community/notifications')
 export const readAllNotifications = () => request<void>('/api/community/notifications/read', { method: 'POST' })

@@ -64,7 +64,7 @@ function mockApi({
   reportHides = false,
   moderator = false,
   limited = false,
-  marks = {} as Record<number, Pick<Post, 'new' | 'unread' | 'read'>>,
+  marks = {} as Record<number, Pick<Post, 'new' | 'unread' | 'read' | 'hot'>>,
   nothingHot = false,
   quoteRemoved = false, // the first reply answers one that was since removed
 } = {}) {
@@ -76,6 +76,7 @@ function mockApi({
     const body = init?.body ? JSON.parse(String(init.body)) : undefined
     const path = url.split('?')[0]
     if (path === '/api/community/me') return json({ label: ME, moderator })
+    if (path === '/api/community/stats') return json({ topics: posts.size, members: 1, this_week: 1 })
     if (path === '/api/community/reports' && method === 'GET') return json(REPORTED)
     if (path === '/api/community/moderate') return json(null, 204)
     if (path === '/api/community/posts' && method === 'GET') {
@@ -205,6 +206,21 @@ describe('CommunityView', () => {
     await user.type(screen.getByRole('searchbox', { name: 'Search topics' }), '{Escape}')
     expect(screen.queryByRole('searchbox')).not.toBeInTheDocument()
     await waitFor(() => expect(lastList()).not.toContain('q='))
+  })
+
+  it('shows how big the community is under the title', async () => {
+    mockApi()
+    render(<CommunityView />, { wrapper: account() })
+    expect(await screen.findByText('2 topics · 1 member · 1 new this week')).toBeInTheDocument()
+  })
+
+  it('marks the hottest topics with a flame', async () => {
+    mockApi({ marks: { 1: { hot: true } } })
+    render(<CommunityView />, { wrapper: account() })
+    const hot = (await screen.findByRole('button', { name: 'Example Corp SWE intern: OA and two rounds' })).closest('tr')!
+    expect(within(hot).getByRole('img', { name: 'Hot topic' })).toBeInTheDocument()
+    const other = screen.getByRole('button', { name: 'Is a two-page resume too long?' }).closest('tr')!
+    expect(within(other).queryByRole('img', { name: 'Hot topic' })).not.toBeInTheDocument()
   })
 
   it('offers six categories, the old Experience gone', async () => {

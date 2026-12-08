@@ -539,6 +539,7 @@ class PostSummary(BaseModel):
     new: bool = False  # from the last 2 days, someone else's, never opened
     unread: int = 0  # replies by others since they last read it, in a post they wrote or replied to
     read: bool = False  # opened before
+    hot: bool = False  # one of the three hottest topics right now (by the Hot ranking)
 
 
 class Post(PostSummary):
@@ -581,6 +582,14 @@ class Comment(BaseModel):
 class VoteResult(BaseModel):
     votes: int  # the post's count now
     voted: bool  # by the signed-in user
+
+
+class CommunityStats(BaseModel):
+    """GET /api/community/stats: for the line under the page title."""
+
+    topics: int  # visible topics
+    members: int  # people who have posted or replied
+    this_week: int  # topics started in the last 7 days
 
 
 class UnreadCount(BaseModel):
