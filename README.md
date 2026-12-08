@@ -844,7 +844,9 @@ Experience section's posts moved to Life at startup). The code lives in `backend
   verification would close that.
 - **Reports**: signed-in members report a post or reply (Report, then a reason: exact
   questions or confidential info, spam, harassment, something else), once each and not
-  their own. Reports from three different people hide it until a moderator looks.
+  their own. Reports from three different people hide it until a moderator looks. Hiding
+  is one guarded update, so a reply's count stays right even if two requests hide it at
+  the same moment.
 - **Moderators** are the usernames in `COMMUNITY_MODERATORS` (backend/.env, comma-separated):
   sign up in the app, add your username there, and restart the backend.
   They get a Reports button: each reported post or reply with its reasons and notes, to

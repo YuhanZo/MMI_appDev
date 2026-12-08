@@ -22,13 +22,39 @@ def _bad(status: int, message: str, code: str) -> HTTPException:
 
 
 def hide_comment(db: Session, comment: CommunityComment) -> None:
-    """Hides a reply and takes it out of its post's reply count."""
-    if comment.hidden:
-        return
-    comment.hidden = True
-    db.execute(
-        update(CommunityPost).where(CommunityPost.id == comment.post_id).values(comment_count=CommunityPost.comment_count - 1)
-    )
+    """Hides a reply and takes it out of its post's reply count. The hide is one guarded
+    UPDATE, so of two requests hiding the same reply at once (two reports crossing the
+    threshold together, or a report and a moderator) only one takes it out of the count."""
+    hid = db.execute(
+        update(CommunityComment)
+        .where(CommunityComment.id == comment.id, CommunityComment.hidden.is_(False))
+        .values(hidden=True)
+        .execution_options(synchronize_session=False)
+    ).rowcount
+    db.expire(comment, ["hidden"])
+    if hid:
+        db.execute(
+            update(CommunityPost)
+            .where(CommunityPost.id == comment.post_id)
+            .values(comment_count=CommunityPost.comment_count - 1)
+        )
+
+
+def show_comment(db: Session, comment: CommunityComment) -> None:
+    """Shows a hidden reply again and puts it back in the count, guarded the same way."""
+    shown = db.execute(
+        update(CommunityComment)
+        .where(CommunityComment.id == comment.id, CommunityComment.hidden.is_(True))
+        .values(hidden=False)
+        .execution_options(synchronize_session=False)
+    ).rowcount
+    db.expire(comment, ["hidden"])
+    if shown:
+        db.execute(
+            update(CommunityPost)
+            .where(CommunityPost.id == comment.post_id)
+            .values(comment_count=CommunityPost.comment_count + 1)
+        )
 
 
 @router.post("/reports", response_model=ReportResult, status_code=201)

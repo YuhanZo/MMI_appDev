@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from app.auth.deps import current_user
 from app.auth.models import User
 from app.community.models import CommunityComment, CommunityPost, CommunityReport
-from app.community.reports import hide_comment
+from app.community.reports import hide_comment, show_comment
 from app.config import settings
 from app.db import get_db
 from app.schemas import ModerationAction, ReportedItem
@@ -97,12 +97,9 @@ def moderate(req: ModerationAction, _: User = Depends(current_moderator), db: Se
         _resolve(db, req.kind, req.id, "hidden")
     else:  # dismiss
         if target.hidden:
-            target.hidden = False
             if isinstance(target, CommunityComment):
-                db.execute(
-                    update(CommunityPost)
-                    .where(CommunityPost.id == target.post_id)
-                    .values(comment_count=CommunityPost.comment_count + 1)
-                )
+                show_comment(db, target)
+            else:
+                target.hidden = False
         _resolve(db, req.kind, req.id, "dismissed")
     db.commit()

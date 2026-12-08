@@ -2,8 +2,10 @@
 
 import pytest
 from sqlalchemy import select
+from sqlalchemy.orm import sessionmaker
 
-from app.community.models import CommunityReport
+from app.community.models import CommunityComment, CommunityPost, CommunityReport
+from app.community.reports import hide_comment
 from conftest import sign_in_as
 
 
@@ -102,3 +104,31 @@ def test_deleting_reported_content_deletes_its_reports(client, session):
     client.delete(f"/api/community/posts/{post_id}")
     session.expire_all()
     assert list(session.scalars(select(CommunityReport))) == []
+
+
+def test_a_reply_hidden_twice_at_once_leaves_the_count_right(client, db_engine):
+    """Two requests that both saw the reply visible (two reports crossing the threshold at
+    the same moment) hide it once: the post's reply count drops by one, not two."""
+    from sqlalchemy.orm import sessionmaker
+
+    from app.community.models import CommunityComment, CommunityPost
+    from app.community.reports import hide_comment
+
+    sign_in_as(client, "alice")
+    post_id = client.post("/api/community/posts", json={"section": "question", "body": "A question\\nDetails."}).json()["id"]
+    reply_id = client.post(f"/api/community/posts/{post_id}/comments", json={"body": "Spam."}).json()["id"]
+    client.post(f"/api/community/posts/{post_id}/comments", json={"body": "A real answer."})
+
+    Session = sessionmaker(bind=db_engine)
+    first, second = Session(), Session()
+    try:
+        seen_by_first, seen_by_second = first.get(CommunityComment, reply_id), second.get(CommunityComment, reply_id)
+        assert not seen_by_first.hidden and not seen_by_second.hidden  # both think it's visible
+        hide_comment(first, seen_by_first)
+        first.commit()
+        hide_comment(second, seen_by_second)
+        second.commit()
+        assert second.get(CommunityPost, post_id).comment_count == 1
+    finally:
+        first.close()
+        second.close()
