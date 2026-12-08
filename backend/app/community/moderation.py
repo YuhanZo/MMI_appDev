@@ -81,7 +81,7 @@ def _resolve(db: Session, kind: str, target_id: int, status: str) -> None:
 @router.post("/moderate", status_code=204)
 def moderate(req: ModerationAction, _: User = Depends(current_moderator), db: Session = Depends(get_db)) -> None:
     """hide: gone for everyone, its reports resolved. dismiss: its reports dropped, and back
-    on show if reports had hidden it. pin / unpin: posts only."""
+    on show if reports had hidden it (not if a moderator had). pin / unpin: posts only."""
     target = db.get(CommunityPost if req.kind == "post" else CommunityComment, req.id)
     if target is None:
         raise HTTPException(status_code=404, detail={"message": "That doesn't exist.", "code": "not_found"})
@@ -96,7 +96,12 @@ def moderate(req: ModerationAction, _: User = Depends(current_moderator), db: Se
             target.hidden = True
         _resolve(db, req.kind, req.id, "hidden")
     else:  # dismiss
-        if target.hidden:
+        column = CommunityReport.post_id if req.kind == "post" else CommunityReport.comment_id
+        open_reports = db.scalar(
+            select(CommunityReport.id).where(column == req.id, CommunityReport.status == "open").limit(1)
+        )
+        # Hidden with open reports means reports hid it; a moderator's hide resolved them.
+        if target.hidden and open_reports is not None:
             if isinstance(target, CommunityComment):
                 show_comment(db, target)
             else:

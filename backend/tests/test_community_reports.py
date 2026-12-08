@@ -1,7 +1,7 @@
 """Reporting posts and replies; enough reports hide them until a moderator looks."""
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import sessionmaker
 
 from app.community.models import CommunityComment, CommunityPost, CommunityReport
@@ -79,7 +79,8 @@ def test_three_reporters_hide_a_reply_and_it_stops_counting(client):
     post_id = new_post(client)
     sign_in_as(client, "bob")
     reply_id = client.post(f"/api/community/posts/{post_id}/comments", json={"body": "Rude reply."}).json()["id"]
-    assert report(client, comment_id=reply_id).json()["detail"]["code"] == "own_content"
+    own = report(client, comment_id=reply_id).json()["detail"]
+    assert own["code"] == "own_content" and own["message"] == "You can't report your own reply."
 
     for name in ("carol", "dave", "erin"):
         sign_in_as(client, name)
@@ -132,3 +133,15 @@ def test_a_reply_hidden_twice_at_once_leaves_the_count_right(client, db_engine):
     finally:
         first.close()
         second.close()
+
+
+def test_a_reply_under_a_hidden_post_cannot_be_reported(client, session):
+    sign_in_as(client, "alice")
+    post_id = new_post(client)
+    reply_id = client.post(f"/api/community/posts/{post_id}/comments", json={"body": "A reply."}).json()["id"]
+    session.execute(update(CommunityPost).where(CommunityPost.id == post_id).values(hidden=True))
+    session.commit()
+
+    sign_in_as(client, "bob")
+    res = report(client, comment_id=reply_id)
+    assert res.status_code == 404 and res.json()["detail"]["code"] == "not_found"

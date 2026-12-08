@@ -752,7 +752,8 @@ the author may edit or delete a post (`403 not_yours`). A removed or unknown pos
   now (your username), and whether you moderate.
 - `PUT /api/community/posts/{id}` takes `{"body": "..."}`: the text changes, the section stays.
 - An account may write 10 posts and 50 replies in any 24 hours; past that, `429
-  daily_limit` with a message to show. Moderators have no limit.
+  daily_limit` with a message to show. Moderators have no limit. Only posts and replies
+  still there count, so deleting one frees a place.
 
 `GET /api/community/posts?section=&q=&sort=latest|hot|new|top&view=all|unread|mine&offset=0&limit=20` returns a
 `PostPage` `{items: PostSummary[], total}`: `latest` (the default) puts pinned posts
@@ -839,7 +840,7 @@ and returns `201 Comment`. `DELETE /api/community/comments/{id}` deletes your ow
   questions or confidential info) | `spam` | `harassment` | `other`; `note` up to 500
   characters, optional.
 - Once per person per post or reply (`409 already_reported`), never your own
-  (`409 own_content`); `404 not_found` if it's gone. Returns `201 {hidden}`: `true` when
+  (`409 own_content`); `404 not_found` if it's gone, or is a reply under a hidden post. Returns `201 {hidden}`: `true` when
   this report was the third from different people, which hides the content pending a
   moderator.
 
@@ -853,7 +854,7 @@ and returns `201 Comment`. `DELETE /api/community/comments/{id}` deletes your ow
   `notes, last_reported_at}`.
 - `POST /api/community/moderate` `{kind, id, action}` → `204`. `hide`: gone for everyone,
   its reports resolved. `dismiss`: its reports dropped, and shown again if reports had
-  hidden it. `pin` / `unpin`: posts only (`422 not_a_post`).
+  hidden it (content a moderator hid stays hidden). `pin` / `unpin`: posts only (`422 not_a_post`).
 ---
 
 ## Development Rule

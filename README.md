@@ -839,18 +839,20 @@ Experience section's posts moved to Life at startup). The code lives in `backend
 - **Who can do what**: anyone can read; posting needs an account; only the author edits
   or deletes a post. Removed posts are hidden from everyone.
 - **Daily limits**: an account may post 10 topics and 50 replies in any 24 hours, so one
-  person or a script can't flood a section; moderators aren't limited. Sign-up has no
-  email check yet, so a determined spammer could make more accounts; email
-  verification would close that.
+  person or a script can't flood a section; moderators aren't limited. Only posts still
+  there count, so deleting one frees a place. Sign-up has no email check yet, so a
+  determined spammer could make more accounts, and three of them could hide anyone's post
+  by reporting it until a moderator restores it; email verification would close both.
 - **Reports**: signed-in members report a post or reply (Report, then a reason: exact
   questions or confidential info, spam, harassment, something else), once each and not
-  their own. Reports from three different people hide it until a moderator looks. Hiding
+  their own, and not a reply under a hidden post. Reports from three different people
+  hide it until a moderator looks. Hiding
   is one guarded update, so a reply's count stays right even if two requests hide it at
   the same moment.
 - **Moderators** are the usernames in `COMMUNITY_MODERATORS` (backend/.env, comma-separated):
   sign up in the app, add your username there, and restart the backend.
   They get a Reports button: each reported post or reply with its reasons and notes, to
-  Hide, or Dismiss (Restore, if reports had hidden it). On a topic they can also Pin or
+  Hide, or Dismiss (Restore, if reports had hidden it; what a moderator hid stays hidden). On a topic they can also Pin or
   Unpin it and Hide it or any reply. Pinned posts come first in every section's Latest.
 - **The list** follows Discourse (and US Card Forum): one row with a category menu
   ("All categories" or one), the Latest / Hot / Unread / My topics tabs, a search icon

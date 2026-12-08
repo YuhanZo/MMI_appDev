@@ -77,8 +77,8 @@ def test_dismissing_restores_what_reports_hid(client):
     reply_id = client.post(f"/api/community/posts/{post_id}/comments", json={"body": "Fine reply."}).json()["id"]
     for name in ("bob", "carol", "dave"):
         sign_in_as(client, name)
+        report(client, comment_id=reply_id)  # the reply first: once the post is hidden, its replies can't be reported
         report(client, post_id=post_id)
-        report(client, comment_id=reply_id)
     assert client.get(f"/api/community/posts/{post_id}").status_code == 404  # hidden by reports
 
     sign_in_as(client, "mod")
@@ -121,3 +121,31 @@ def test_bad_moderation_is_refused(client):
     assert moderate(client, "reply", reply_id, "pin").json()["detail"]["code"] == "not_a_post"
     assert moderate(client, "post", 999, "hide").status_code == 404
     assert moderate(client, "post", post_id, "delete").status_code == 422
+
+
+def test_dismiss_does_not_bring_back_what_a_moderator_hid(client):
+    sign_in_as(client, "alice")
+    post_id = new_post(client)
+    reply_id = client.post(f"/api/community/posts/{post_id}/comments", json={"body": "Rude."}).json()["id"]
+
+    sign_in_as(client, "mod")
+    assert moderate(client, "reply", reply_id, "hide").status_code == 204
+    assert moderate(client, "post", post_id, "hide").status_code == 204
+    assert moderate(client, "reply", reply_id, "dismiss").status_code == 204
+    assert moderate(client, "post", post_id, "dismiss").status_code == 204
+    assert client.get(f"/api/community/posts/{post_id}").status_code == 404  # still hidden
+
+
+def test_dismiss_brings_back_a_reply_hidden_by_reports_and_counts_it_again(client):
+    sign_in_as(client, "alice")
+    post_id = new_post(client)
+    reply_id = client.post(f"/api/community/posts/{post_id}/comments", json={"body": "Fine reply."}).json()["id"]
+    for name in ("bob", "carol", "dave"):
+        sign_in_as(client, name)
+        report(client, comment_id=reply_id)
+    assert client.get(f"/api/community/posts/{post_id}").json()["comments"] == 0
+
+    sign_in_as(client, "mod")
+    moderate(client, "reply", reply_id, "dismiss")
+    moderate(client, "reply", reply_id, "dismiss")  # again: nothing more to restore
+    assert client.get(f"/api/community/posts/{post_id}").json()["comments"] == 1

@@ -66,10 +66,15 @@ def report(req: ReportWrite, user: User = Depends(current_user), db: Session = D
     else:
         target = db.get(CommunityComment, req.comment_id)
         same = CommunityReport.comment_id == req.comment_id
-    if target is None or target.hidden:
+    # A reply under a hidden post is out of sight too, so it can't be reported either.
+    gone = target is None or target.hidden or (
+        isinstance(target, CommunityComment) and db.get(CommunityPost, target.post_id).hidden
+    )
+    if gone:
         raise _bad(404, "That doesn't exist or was already removed.", "not_found")
     if target.user_id == user.id:
-        raise _bad(409, "You can't report your own post.", "own_content")
+        mine = "reply" if isinstance(target, CommunityComment) else "post"
+        raise _bad(409, f"You can't report your own {mine}.", "own_content")
     if db.scalar(select(CommunityReport.id).where(same, CommunityReport.user_id == user.id)) is not None:
         raise _bad(409, "You've already reported this.", "already_reported")
 
