@@ -254,6 +254,7 @@ the audio to Google for recognition; nothing goes through our backend.
         │                      replies, and a one-box editor that posts in the open section
         ├── features/profile   profile overview (practice calendar, streaks, scores, interview album: the latest interviews as a list, Open album for every one as a card; a one-time note at 10, 25 and 50 completed interviews) and the editable profile with resume upload,
         │                      saved to the account (ProfileProvider / useProfile); LegacyImport moves pre-account browser data over
+        ├── features/journey   the top bar's Daily Check-in: a calendar stamp, marked until today is checked in, opening the month's check-ins and practice days
         ├── features/benchmark Aivana vs a general model: anonymous A/B answers, votes
         │                      (scoreboard saved in the browser)
         ├── features/scenarios Scenario Test dashboard: 8 questions, Aivana's answers,

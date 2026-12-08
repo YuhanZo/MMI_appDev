@@ -6,6 +6,7 @@ import { displayName, initialsOf, useAuth } from './features/auth/authContext'
 import BenchmarkView from './features/benchmark/BenchmarkView'
 import CommunityView, { type OpenTopicRequest } from './features/community/CommunityView'
 import NotificationsMenu from './features/community/NotificationsMenu'
+import CheckInMenu from './features/journey/CheckInMenu'
 import { useCommunityUnread } from './features/community/useCommunityUnread'
 import InterviewWorkspace, {
   type InterviewLaunchRequest,
@@ -352,7 +353,11 @@ function Workspace() {
 
           <div className="topbar-actions">
             {user && (
-              <NotificationsMenu unread={unread.notifications} onOpen={openFromNotification} onChanged={unread.refresh} />
+              <>
+                {/* Keyed by account, so switching accounts never shows another's check-ins */}
+                <CheckInMenu key={user.id} />
+                <NotificationsMenu unread={unread.notifications} onOpen={openFromNotification} onChanged={unread.refresh} />
+              </>
             )}
             <button
             type="button"

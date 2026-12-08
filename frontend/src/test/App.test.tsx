@@ -195,6 +195,12 @@ function mockApi(overrides: Record<string, unknown> = {}) {
         }),
       } as Response
     }
+    // The top bar's check-in: whichever month is asked for, nothing checked in yet.
+    if (url.startsWith('/api/journey/days?') && !('/api/journey/days' in routes)) {
+      const month = new URL(url, 'http://x').searchParams.get('month')
+      const body = { month, days: [{ day: `${month}-01`, checked_in: false, practice: 0 }], checked_in: 0, total_checked_in: 0 }
+      return { ok: true, status: 200, statusText: 'OK', json: async () => body } as Response
+    }
     // A function route answers each call separately (e.g. a different reply per call).
     const route = routes[url]
     const body = typeof route === 'function' ? route(init) : route
@@ -251,7 +257,8 @@ describe('App', () => {
     expect(within(menu).getByText('Not signed in')).toBeInTheDocument()
     expect(within(menu).queryByRole('menuitem', { name: 'Log out' })).not.toBeInTheDocument()
 
-    // The profile and saved jobs belong to an account.
+    // The profile, saved jobs and the daily check-in belong to an account.
+    expect(screen.queryByRole('button', { name: /Daily check-in/ })).not.toBeInTheDocument()
     expect(within(menu).queryByRole('menuitem', { name: 'My Profile' })).not.toBeInTheDocument()
     expect(within(menu).queryByRole('menuitem', { name: /Saved jobs/ })).not.toBeInTheDocument()
 
@@ -417,6 +424,8 @@ describe('App', () => {
     render(<App />)
 
     const bell = await screen.findByRole('button', { name: 'Notifications, 1 unread' })
+    // The daily check-in sits beside the bell, marked until today is checked in.
+    expect(await screen.findByRole('button', { name: 'Daily check-in, not checked in today' })).toBeInTheDocument()
     await user.click(bell)
     await user.click(await screen.findByRole('button', { name: /Someone found your topic helpful/ }))
     expect(await screen.findByRole('heading', { name: 'Amazon SDE intern: OA, then one final' })).toBeVisible()

@@ -31,6 +31,9 @@ import type {
   InterviewMode,
   InterviewQuestion,
   InterviewHistoryItem,
+  CheckInRequest,
+  CheckInResult,
+  JourneyMonth,
   InterviewStats,
   InterviewSummary,
   Job,
@@ -194,6 +197,13 @@ export const getDetailedFeedback = (answer: DetailedFeedbackRequest) =>
 /** Every practice interview started since `since` (default: all of them), oldest first. */
 export const getInterviewHistory = (since = new Date(0)) =>
   request<InterviewHistoryItem[]>(`/api/interview/history?since=${encodeURIComponent(since.toISOString())}`)
+
+// The profile's Daily Check-in card. `day` is the browser's own date (YYYY-MM-DD).
+export const checkIn = (day: string) => post<CheckInResult>('/api/journey/checkins', { day } satisfies CheckInRequest)
+
+/** One month (YYYY-MM) of check-ins and practice, days counted in the browser's time zone. */
+export const getJourneyMonth = (month: string, tz = Intl.DateTimeFormat().resolvedOptions().timeZone) =>
+  request<JourneyMonth>(`/api/journey/days?month=${encodeURIComponent(month)}&tz=${encodeURIComponent(tz)}`)
 
 export const getInterviewStats = (mode: InterviewMode, since: Date) =>
   request<InterviewStats>(
