@@ -595,7 +595,7 @@ ul.career-profile-priorities {
 .profile-overview {
   display: grid;
   grid-template-columns: 300px minmax(0, 1fr);
-  align-items: start;
+  align-items: stretch; /* both columns as tall as the taller one... */
   gap: var(--aivana-space-4);
   padding-top: var(--aivana-space-2);
 }
@@ -606,6 +606,12 @@ ul.career-profile-priorities {
   flex-direction: column;
   gap: var(--aivana-space-4);
   min-width: 0;
+}
+
+/* ...and each column's last card grows, so their bottoms line up */
+.profile-overview-side > :last-child,
+.profile-overview-main > :last-child {
+  flex: 1;
 }
 
 .profile-overview-card {
@@ -772,10 +778,17 @@ ul.career-profile-priorities {
 /* Activity calendar */
 .profile-activity-head {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--aivana-space-3) 20px;
+  flex-direction: column;
+  gap: var(--aivana-space-3);
   margin-bottom: var(--aivana-space-4);
+}
+
+/* The title with the year beside it; the stats on the line below */
+.profile-activity-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--aivana-space-3);
 }
 
 .profile-activity-head h2 {
@@ -794,8 +807,8 @@ ul.career-profile-priorities {
 .profile-activity-stats {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--aivana-space-4);
-  margin: 0 0 0 auto;
+  gap: var(--aivana-space-1) var(--aivana-space-4);
+  margin: 0;
   font-size: 13px;
 }
 
@@ -825,6 +838,11 @@ ul.career-profile-priorities {
 
 .activity-calendar-scroll {
   overflow-x: auto;
+  scrollbar-width: none; /* still scrolls; starts at the recent weeks */
+}
+
+.activity-calendar-scroll::-webkit-scrollbar {
+  display: none;
 }
 
 .activity-calendar {
@@ -913,9 +931,5 @@ ul.career-profile-priorities {
 @media (max-width: 900px) {
   .profile-overview {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .profile-activity-stats {
-    margin-left: 0;
   }
 }

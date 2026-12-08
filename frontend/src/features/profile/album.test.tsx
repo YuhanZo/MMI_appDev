@@ -2,7 +2,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { InterviewHistoryItem } from '../../types'
-import AlbumList, { PREVIEW_ROWS } from './AlbumList'
+import AlbumCover from './AlbumCover'
 import AlbumPage from './AlbumPage'
 import { tierOf } from './albumItems'
 
@@ -47,25 +47,30 @@ describe('tierOf', () => {
   })
 })
 
-describe('AlbumList', () => {
-  it('lists the latest interviews, newest first, and opens the album', async () => {
+describe('AlbumCover', () => {
+  it('fans out the latest three cards, newest first, and opens the album', async () => {
     const onOpen = vi.fn()
-    const history = Array.from({ length: PREVIEW_ROWS + 2 }, () => interview())
+    const history = [interview(), interview(), interview({ position: 'Data Analyst' })]
     history.push(interview({ position: 'Backend Engineer', company: 'Aivana', completed: false, answered: 1, scores: [7] }))
-    render(<AlbumList history={history} onOpen={onOpen} />)
+    render(<AlbumCover history={history} onOpen={onOpen} />)
 
-    const rows = labels()
-    expect(rows).toHaveLength(PREVIEW_ROWS)
-    expect(rows[0]).toBe(`No. ${history.length}: Backend Engineer at Aivana`)
-    expect(within(screen.getAllByRole('listitem')[0]).getByText('Unfinished')).toBeInTheDocument()
+    const fan = screen.getByRole('region', { name: 'Interview album' }).querySelector('.album-fan')!
+    const cards = [...fan.querySelectorAll('.album-card')].map((c) => c.getAttribute('aria-label'))
+    expect(cards).toEqual([
+      'No. 4: Backend Engineer at Aivana',
+      'No. 3: Data Analyst at Example Company',
+      `No. 2: ${history[1].position} at Example Company`,
+    ])
+    expect(fan).toHaveAttribute('aria-hidden', 'true')
 
     await userEvent.click(screen.getByRole('button', { name: 'Open album →' }))
     expect(onOpen).toHaveBeenCalled()
   })
 
-  it('invites a first interview when there are none', () => {
-    render(<AlbumList history={[]} onOpen={() => {}} />)
-    expect(screen.getByText('Your first practice interview will appear here.')).toBeInTheDocument()
+  it('shows blank cards before the first interview', () => {
+    render(<AlbumCover history={[]} onOpen={() => {}} />)
+    expect(screen.getByText('Your first interview becomes a card.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Open album →' })).toBeInTheDocument()
   })
 })
 

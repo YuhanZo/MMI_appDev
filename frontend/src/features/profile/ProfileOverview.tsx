@@ -13,7 +13,7 @@ import {
   yearWeeks,
 } from './practiceActivity'
 import { displayName, useAuth } from '../auth/authContext'
-import AlbumList from './AlbumList'
+import AlbumCover from './AlbumCover'
 import MilestoneDialog from './MilestoneDialog'
 import { dueMilestone, markMilestones, seenMilestones } from './milestones'
 import { useProfile } from './profileContext'
@@ -189,20 +189,22 @@ export default function ProfileOverview({ onEdit, onOpenAlbum }: { onEdit: () =>
       <div className="profile-overview-main">
         <section className="profile-overview-card profile-activity" aria-label="Practice activity">
           <div className="profile-activity-head">
-            <h2>
-              <Icon name="pulse" size={20} />
-              {plural(yearSessions, 'practice session')} in {year}
-            </h2>
+            <div className="profile-activity-title">
+              <h2>
+                <Icon name="pulse" size={20} />
+                {plural(yearSessions, 'practice session')} in {year}
+              </h2>
+              <select aria-label="Year" value={year} onChange={(e) => setYear(Number(e.target.value))}>
+                {years.map((y) => (
+                  <option key={y} value={y}>{y}</option>
+                ))}
+              </select>
+            </div>
             <dl className="profile-activity-stats">
               <div><dt>Active days</dt><dd>{inYear.length}</dd></div>
               <div><dt>Current streak</dt><dd>{plural(current, 'day')}</dd></div>
               <div><dt>Max streak</dt><dd>{plural(best, 'day')}</dd></div>
             </dl>
-            <select aria-label="Year" value={year} onChange={(e) => setYear(Number(e.target.value))}>
-              {years.map((y) => (
-                <option key={y} value={y}>{y}</option>
-              ))}
-            </select>
           </div>
           {error ? (
             <p className="profile-overview-note" role="alert">Couldn't load your practice history. Is the backend running?</p>
@@ -220,7 +222,7 @@ export default function ProfileOverview({ onEdit, onOpenAlbum }: { onEdit: () =>
           </div>
         </section>
 
-        {history !== null && <AlbumList history={history} onOpen={onOpenAlbum} />}
+        {history !== null && <AlbumCover history={history} onOpen={onOpenAlbum} />}
       </div>
       {milestone !== null && <MilestoneDialog milestone={milestone} onClose={() => setMilestone(null)} />}
     </div>
