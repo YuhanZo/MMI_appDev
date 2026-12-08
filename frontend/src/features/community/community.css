@@ -3,7 +3,10 @@
 /* Section colors (the square beside a section's name) */
 .cat-interview { background: #2f80ed; }
 .cat-question { background: #27ae60; }
-.cat-experience { background: #f2994a; }
+.cat-offer { background: #9b51e0; }
+.cat-resume { background: #00a3a3; }
+.cat-visa { background: #e5484d; }
+.cat-life { background: #f2994a; }
 
 .community-swatch {
   width: 10px;

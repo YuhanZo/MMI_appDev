@@ -15,7 +15,7 @@ class CommunityPost(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
-    section: Mapped[str] = mapped_column(String(20), index=True)  # interview | question | experience
+    section: Mapped[str] = mapped_column(String(20), index=True)  # interview | question | offer | resume | visa | life
     title: Mapped[str] = mapped_column(String(150))  # the body's first line
     body: Mapped[str] = mapped_column(Text)
     # Who the author was shown as when they posted (see identity.py): their username or "Anonymous".

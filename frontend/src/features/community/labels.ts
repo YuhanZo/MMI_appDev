@@ -9,7 +9,10 @@ export const SECTIONS: { id: PostSection; label: string; one: string; prompt: st
     prompt: 'The role in the first line (e.g. "Software Engineer Intern: OA and two rounds"), then how the process went. Describe what was covered in general terms; no exact questions.',
   },
   { id: 'question', label: 'Questions', one: 'Questions', prompt: 'Your question in the first line, then any details.' },
-  { id: 'experience', label: 'Experience', one: 'Experience', prompt: 'A title in the first line, then what you want to share.' },
+  { id: 'offer', label: 'Offers', one: 'Offers', prompt: 'A title in the first line (e.g. "Two offers: startup vs big tech"), then the details you can share.' },
+  { id: 'resume', label: 'Resumes', one: 'Resumes', prompt: 'Your question or tip in the first line, then the details. Leave out your name and contact details.' },
+  { id: 'visa', label: 'Visa', one: 'Visa', prompt: 'Your question in the first line (OPT, CPT, H-1B...), then any details. Not legal advice: check with your school.' },
+  { id: 'life', label: 'Life', one: 'Life', prompt: 'A title in the first line, then what you want to share.' },
 ]
 export const sectionName = (id: PostSection) => SECTIONS.find((s) => s.id === id)?.label ?? id
 

@@ -496,7 +496,7 @@ class AuthUser(BaseModel):
 
 # --- Community (see ref/prototype-data-format-v0.1.md, section 17) ---
 
-PostSection = Literal["interview", "question", "experience"]
+PostSection = Literal["interview", "question", "offer", "resume", "visa", "life"]
 MAX_POST_BODY = 10_000
 
 

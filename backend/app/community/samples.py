@@ -35,7 +35,7 @@ AUTHORS = {
 ABOUT = (
     "About the Community: read this before posting\n"
     "This is where students share what interviewing is really like. Post in the section "
-    "that fits: Interview Experiences, Questions, or Experience.\n\n"
+    "that fits: Interview Experiences, Questions, Offers, Resumes, Visa, or Life.\n\n"
     "A few rules:\n"
     "1. Share the process, not the questions. Describe what was covered in general terms; "
     "never post an exact question, test content, or anything you agreed to keep confidential "
@@ -93,14 +93,14 @@ POSTS: list[tuple[str, int, str, str]] = [
      "How much LeetCode before the Amazon OA?\n"
      "My OA link expires in a week. I've done about 60 problems, mostly easy. Focus on "
      "mediums, or on the work-style part?"),
-    ("sample-alex", 8, "experience",
+    ("sample-alex", 8, "life",
      "What actually helped me prepare (after 40 applications)\n"
      "1. Five stories (team conflict, failure, tight deadline, learning fast, leading "
      "something), practiced out loud until each fit in two minutes.\n"
      "2. Problems by topic instead of at random, redoing the ones I missed a week later.\n"
      "3. Mock interviews: explaining while typing only got better with practice.\n\n"
      "What didn't help: reading solutions without writing them myself."),
-    ("sample-sam", 14, "experience",
+    ("sample-sam", 14, "life",
      "Rejected after the final round, and what I'm changing\n"
      "I thought it went fine, but I ran out of time twice. Next cycle I'm timing myself: "
      "5 minutes to clarify and plan, 20 to code, 5 to test."),
@@ -153,7 +153,7 @@ def load_samples(engine: Engine, now: datetime | None = None) -> bool:
             _new_post(users[author], section, text, now - timedelta(days=days_ago, hours=i), view_count=VIEWS[i])
             for i, (author, days_ago, section, text) in enumerate(POSTS)
         ]
-        about = _new_post(users["sample-moderator"], "experience", ABOUT, now - timedelta(days=30),
+        about = _new_post(users["sample-moderator"], "life", ABOUT, now - timedelta(days=30),
                           pinned=True, view_count=ABOUT_VIEWS)
         db.add_all([*posts, about])
         db.flush()

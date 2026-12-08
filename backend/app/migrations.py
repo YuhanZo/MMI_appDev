@@ -14,6 +14,21 @@ ADDED_COLUMNS = [
 ]
 
 
+# Section ids that were renamed: (table, column, old value, new value). "experience" became
+# "life" when the community grew from three sections to six.
+RENAMED_VALUES = [
+    ("community_posts", "section", "experience", "life"),
+]
+
+
+def rename_old_values(engine: Engine) -> None:
+    tables = set(inspect(engine).get_table_names())
+    with engine.begin() as conn:
+        for table, column, old, new in RENAMED_VALUES:
+            if table in tables:
+                conn.execute(text(f"UPDATE {table} SET {column} = :new WHERE {column} = :old"), {"old": old, "new": new})
+
+
 def add_missing_columns(engine: Engine) -> None:
     inspector = inspect(engine)
     tables = set(inspector.get_table_names())

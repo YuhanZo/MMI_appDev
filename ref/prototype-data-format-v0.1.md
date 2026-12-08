@@ -738,8 +738,9 @@ the author may edit or delete a post (`403 not_yours`). A removed or unknown pos
 { "section": "interview", "body": "Example Corp SWE intern: OA and two rounds\nOnline assessment first, then...", "anonymous": false }
 ```
 
-- `section`: `interview` (interview experiences) | `question` | `experience`: the section the
-  writer had open. `body` 3-10,000 characters; its first line is the post's `title`
+- `section`: `interview` (Interview Experiences) | `question` | `offer` | `resume` | `visa` |
+  `life`: the category the writer chose. (Posts from the old `experience` section moved to
+  `life`.) `body` 3-10,000 characters; its first line is the post's `title`
   (up to 120 characters).
 - **Authors are shown by their username**: `author` is the username of whoever wrote the
   post or reply, kept with it when written. `anonymous: true` (optional, default `false`)

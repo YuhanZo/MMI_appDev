@@ -160,7 +160,7 @@ the audio to Google for recognition; nothing goes through our backend.
 │   ├── pytest.ini
 │   ├── app/
 │   │   ├── main.py            app setup, CORS, table creation, /api/health
-│   │   ├── community/         posts in three sections (see Community)
+│   │   ├── community/         posts in six categories (see Community)
 │   │   │   ├── models.py      community_posts, community_comments, community_votes, community_reads
 │   │   │   ├── identity.py    how authors are shown: their username, or Anonymous
 │   │   │   ├── reading.py     what's new and unread for each account (tracked posts, last reply seen)
@@ -819,11 +819,12 @@ menu and as the Profile's starting name, never in the community); no email yet. 
 
 ## Community
 
-A place to share interview experiences, ask questions and share experience, like a forum
-with three sections. The code lives in `backend/app/community/`.
+A place to share interview experiences and talk about the job hunt, like a forum with six
+categories: Interview Experiences, Questions, Offers, Resumes, Visa and Life (the old
+Experience section's posts moved to Life at startup). The code lives in `backend/app/community/`.
 
 - **Posting is just text**, in the category that's chosen (Interview Experiences,
-  Questions or Experience; under All the writer picks one): no form to fill in. The first
+  Questions, Offers, Resumes, Visa or Life; under All the writer picks one): no form to fill in. The first
   line is the title.
 - **Authors are shown by their username** (`community/identity.py`), kept with each post
   and reply. Ticking "Post anonymously" (or "Reply anonymously") shows it as "Anonymous": other members can't tell

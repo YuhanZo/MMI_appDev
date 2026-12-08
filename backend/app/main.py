@@ -17,7 +17,7 @@ from app.community import notifications as community_notifications
 from app.community import reports as community_reports
 from app.config import settings
 from app.db import Base, engine
-from app.migrations import add_missing_columns
+from app.migrations import add_missing_columns, rename_old_values
 from app.routers import benchmark, coding, interview, jobs, profile, saved_jobs, scenarios
 
 
@@ -27,6 +27,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     drop_unused_legacy_tables(app.state.engine)
     Base.metadata.create_all(bind=app.state.engine)
     add_missing_columns(app.state.engine)
+    rename_old_values(app.state.engine)
     yield
 
 

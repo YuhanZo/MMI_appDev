@@ -340,7 +340,7 @@ export interface SavedJob {
 
 // --- Community (see ref/prototype-data-format-v0.1.md, section 17) ---
 
-export type PostSection = 'interview' | 'question' | 'experience'
+export type PostSection = 'interview' | 'question' | 'offer' | 'resume' | 'visa' | 'life'
 
 /** A new post: just the text (its first line is the title), in the section it was written in. */
 export interface PostWrite {

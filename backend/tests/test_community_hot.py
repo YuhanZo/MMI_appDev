@@ -63,6 +63,6 @@ def test_all_sections_together_by_default(client):
     sign_in_as(client, "alice")
     new_post(client, "A report")
     new_post(client, "A question", section="question")
-    new_post(client, "A story", section="experience")
+    new_post(client, "A story", section="life")
     items = client.get("/api/community/posts").json()["items"]
-    assert sorted(p["section"] for p in items) == ["experience", "interview", "question"]
+    assert sorted(p["section"] for p in items) == ["interview", "life", "question"]

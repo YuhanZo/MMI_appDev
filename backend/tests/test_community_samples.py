@@ -21,7 +21,7 @@ def test_samples_load_once_and_show_in_the_community(client, db_engine, session)
     assert page["items"][0]["pinned"] is True and page["items"][0]["title"].startswith("About the Community")
     assert [p for p in page["items"] if p["pinned"]] == [page["items"][0]]
     assert {p["author"] for p in page["items"]} == set(AUTHORS.values())  # labels, never usernames
-    assert {p["section"] for p in page["items"]} == {"interview", "question", "experience"}
+    assert {p["section"] for p in page["items"]} == {"interview", "question", "life"}
 
 
 def test_the_counts_match_the_comments_and_votes(db_engine, session):

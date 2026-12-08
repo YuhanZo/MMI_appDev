@@ -5,7 +5,7 @@ from sqlalchemy import func, select
 from app.community.models import CommunityComment, CommunityVote
 from conftest import sign_in_as
 
-POST = {"section": "experience", "body": "What helped me prepare\nMock interviews, mostly."}
+POST = {"section": "life", "body": "What helped me prepare\nMock interviews, mostly."}
 
 
 def new_post(client) -> int:

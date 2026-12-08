@@ -1,10 +1,12 @@
-"""Community posts: just text in a section, shown by the author's Profile, never their
-username; who can read and write them; and the list's search, sorting and paging."""
+"""Community posts: just text in a section, shown by the author's username or as
+Anonymous; who can read and write them; and the list's search, sorting and paging."""
 
 import pytest
-from sqlalchemy import update
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine, text, update
 
 from app.community.models import CommunityPost
+from app.main import app
 from conftest import sign_in_as
 
 REPORT = {
@@ -158,3 +160,34 @@ def test_the_list_has_an_excerpt_not_the_whole_body(signed_in):
     post(signed_in, body="Title\n" + "word " * 100)
     item = signed_in.get("/api/community/posts").json()["items"][0]
     assert len(item["excerpt"]) <= 200 and item["excerpt"].endswith("…") and "body" not in item
+
+
+def test_every_category_takes_posts(client):
+    sign_in_as(client, "alice")
+    for section in ("interview", "question", "offer", "resume", "visa", "life"):
+        res = client.post("/api/community/posts", json={"section": section, "body": f"A {section} post\nDetails."})
+        assert res.status_code == 201 and res.json()["section"] == section
+    assert client.post("/api/community/posts", json={"section": "experience", "body": "Old section\n."}).status_code == 422
+
+
+def test_posts_from_the_old_experience_section_move_to_life(tmp_path):
+    engine = create_engine(f"sqlite:///{tmp_path / 'old.db'}")
+    configured = app.state.engine
+    app.state.engine = engine
+    try:
+        with TestClient(app):  # creates the tables
+            pass
+        with engine.begin() as conn:
+            conn.execute(text("INSERT INTO users (username, password_hash, created_at) VALUES ('bob', 'x', CURRENT_TIMESTAMP)"))
+            conn.execute(text(
+                "INSERT INTO community_posts (user_id, section, title, body, author_label, vote_count, comment_count, "
+                "view_count, hidden, pinned, created_at, updated_at, last_activity_at) VALUES "
+                "(1, 'experience', 'Old', 'Old\\n.', 'bob', 0, 0, 0, 0, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"
+            ))
+        with TestClient(app):  # startup renames the old section
+            pass
+        with engine.connect() as conn:
+            assert conn.execute(text("SELECT section FROM community_posts")).scalar() == "life"
+    finally:
+        app.state.engine = configured
+        engine.dispose()

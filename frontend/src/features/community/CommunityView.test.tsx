@@ -207,6 +207,16 @@ describe('CommunityView', () => {
     await waitFor(() => expect(lastList()).not.toContain('q='))
   })
 
+  it('offers six categories, the old Experience gone', async () => {
+    mockApi()
+    const user = userEvent.setup()
+    render(<CommunityView />, { wrapper: account() })
+    await user.click(await screen.findByRole('button', { name: 'Category: All categories' }))
+    expect(screen.getAllByRole('menuitemradio').map((b) => b.textContent)).toEqual([
+      'All categories', 'Interview Experiences', 'Questions', 'Offers', 'Resumes', 'Visa', 'Life',
+    ])
+  })
+
   it('closes the category menu on Escape and when clicking elsewhere', async () => {
     mockApi()
     const user = userEvent.setup()
