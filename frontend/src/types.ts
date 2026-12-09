@@ -524,3 +524,38 @@ export interface Application {
   created_at: string // ISO time, UTC
   updated_at: string // ISO time, UTC
 }
+
+export type BadgeId =
+  | 'first_steps'
+  | 'ten_down'
+  | 'gold_standard'
+  | 'all_rounder'
+  | 'perfect_answer'
+  | 'week_of_habit'
+  | 'thirty_days'
+  | 'first_application'
+  | 'ten_applications'
+  | 'got_the_call'
+  | 'offer'
+  | 'first_post'
+
+export interface Badge {
+  id: BadgeId
+  earned_on: string | null // YYYY-MM-DD in the requested time zone; null until earned
+  progress: number // out of `goal` (perfect_answer: the best answer score)
+  goal: number
+}
+
+export interface WeekStats {
+  interviews: number // finished practice interviews (all kinds) started that week
+  average_score: number | null // their answers' mean score, 1-10; null with none
+  check_ins: number
+  applications: number // applications added
+}
+
+/** GET /api/journey/summary: the profile's badges and weekly recap. */
+export interface JourneySummary {
+  badges: Badge[] // always all twelve, in a fixed order
+  this_week: WeekStats // since Monday 00:00 in the requested time zone
+  last_week: WeekStats
+}

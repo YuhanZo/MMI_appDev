@@ -192,6 +192,7 @@ the audio to Google for recognition; nothing goes through our backend.
 │   │   ├── migrations.py      columns added to existing tables at startup (until Alembic)
 │   │   ├── models.py          SQLAlchemy tables: profiles, saved jobs, interview and coding sessions, check-ins, applications
 │   │   ├── schemas.py         Pydantic models  <-- mirrors the shared format
+│   │   ├── journey_summary.py the profile's badges and weekly recap, worked out from what the account has done
 │   │   ├── mock_data.py       placeholder jobs, questions, analysis, feedback
 │   │   └── routers/
 │   │       ├── jobs.py        /api/jobs/search, /api/jobs/fit-analysis
@@ -201,7 +202,7 @@ the audio to Google for recognition; nothing goes through our backend.
 │   │       ├── benchmark.py   /api/benchmark/chat
 │   │       ├── scenarios.py   /api/scenarios, /api/scenarios/{id}/answer, /api/scenarios/judge
 │       ├── coding.py      /api/coding/problems, /api/coding/sessions...
-│       ├── journey.py     /api/journey/checkins, /api/journey/days (the top bar's Daily Check-in)
+│       ├── journey.py     /api/journey/checkins, /api/journey/days (the top bar's Daily Check-in), /api/journey/summary
 │       └── applications.py /api/applications (the Applications page)
 │   └── tests/
 │       ├── conftest.py        throwaway SQLite per test, test client, no real Aivana calls
@@ -219,6 +220,7 @@ the audio to Google for recognition; nothing goes through our backend.
 │       ├── test_isolation.py
 │       ├── test_jobs.py
 │       ├── test_journey.py
+│       ├── test_journey_summary.py
 │       ├── test_practice_accounts.py
 │       ├── test_coding.py
 │       ├── test_community_featured.py
@@ -330,6 +332,7 @@ drift apart.
 | POST | `/api/applications` | signed in; `{company, role, status?, applied_on?, link?, notes?}` → `201 Application`; status `wishlist\|applied\|oa\|interview\|offer\|rejected`; link must be http(s); `409 too_many_applications` past 500 |
 | PATCH | `/api/applications/{id}` | signed in; changes only the fields sent (`applied_on: null` clears the date) → `Application`; `404` for another account's |
 | DELETE | `/api/applications/{id}` | signed in; `204`; `404` for another account's |
+| GET | `/api/journey/summary?tz=<IANA zone>` | signed in; `JourneySummary {badges: [{id, earned_on, progress, goal}], this_week, last_week}` (weeks `{interviews, average_score, check_ins, applications}`, from Monday in `tz`): the profile's twelve badges and weekly recap, read from practice, check-ins, applications and community topics |
 | POST | `/api/journey/checkins` | signed in; `{day}` (the browser's date today) → `201 CheckInResult {day, already_checked_in}` (`200` if already checked in); `422` unless the date is within a day of UTC's today |
 | GET | `/api/journey/days?month=YYYY-MM&tz=<IANA zone>` | signed in; `JourneyMonth {month, days: [{day, checked_in, practice}], checked_in, total_checked_in}`: the month's check-ins and practice interviews started each day in `tz` (the profile's Daily Check-in card); `422` for a bad month or zone |
 | GET | `/api/interview/questions?mode=behavioral\|technical` | five prepared questions for the selected mode |

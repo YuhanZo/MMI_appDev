@@ -763,6 +763,38 @@ technical and coding) were started that day in the browser's IANA time zone `tz`
 - `422` for a month not written `YYYY-MM` or an unknown time zone. Both endpoints answer
   `401 not_signed_in` when signed out.
 
+## 16b2. Journey summary
+
+`GET /api/journey/summary?tz=America/New_York` returns a `JourneySummary`: the profile's
+twelve badges and this week against last (weeks start Monday 00:00 in `tz`). It only
+reads what the account has done; nothing is stored.
+
+```json
+{
+  "badges": [
+    { "id": "first_steps", "earned_on": "2026-11-18", "progress": 1, "goal": 1 },
+    { "id": "ten_applications", "earned_on": null, "progress": 6, "goal": 10 }
+  ],
+  "this_week": { "interviews": 4, "average_score": 7.6, "check_ins": 2, "applications": 6 },
+  "last_week": { "interviews": 2, "average_score": 7.2, "check_ins": 0, "applications": 0 }
+}
+```
+
+- Badge ids, always all twelve in this order: `first_steps` (a finished practice
+  interview), `ten_down` (10 finished), `gold_standard` (one averaging 8+),
+  `all_rounder` (one of each: behavioral, technical, coding), `perfect_answer` (an answer
+  scored 10; `progress` is the best score), `week_of_habit` (7 check-ins in one month;
+  `progress` counts this month), `thirty_days` (30 check-ins), `first_application`,
+  `ten_applications`, `got_the_call` (an application at Interview or Offer), `offer`,
+  `first_post` (a community topic).
+- `earned_on`: the day (in `tz`) the data first shows it reached, or `null`. Applications
+  keep only their current status, so for `got_the_call` and `offer` it's that
+  application's last change.
+- A week's `interviews` are the finished ones started in it (an interview counts on the day it
+  was started, as on the activity chart); `average_score` is their answers' mean
+  (1-10, one decimal) or `null`; `applications` are those added.
+- `422` for an unknown time zone; signed out, `401 not_signed_in`.
+
 ## 16c. Application
 
 The Applications page tracks job applications the student enters by hand.

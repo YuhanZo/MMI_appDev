@@ -758,3 +758,41 @@ class Application(BaseModel):
     notes: str
     created_at: datetime  # UTC
     updated_at: datetime  # UTC
+
+
+BadgeId = Literal[
+    "first_steps",
+    "ten_down",
+    "gold_standard",
+    "all_rounder",
+    "perfect_answer",
+    "week_of_habit",
+    "thirty_days",
+    "first_application",
+    "ten_applications",
+    "got_the_call",
+    "offer",
+    "first_post",
+]
+
+
+class Badge(BaseModel):
+    id: BadgeId
+    earned_on: date | None  # the day it was earned, in the requested time zone; null until then
+    progress: int  # how far along, out of `goal` (for perfect_answer: the best answer score)
+    goal: int
+
+
+class WeekStats(BaseModel):
+    interviews: int  # finished practice interviews (all kinds) started that week
+    average_score: float | None  # their answers' mean score, 1-10; null with none
+    check_ins: int
+    applications: int  # applications added
+
+
+class JourneySummary(BaseModel):
+    """GET /api/journey/summary: the profile's badges and weekly recap."""
+
+    badges: list[Badge]  # always all twelve, in a fixed order
+    this_week: WeekStats  # since Monday 00:00 in the requested time zone
+    last_week: WeekStats

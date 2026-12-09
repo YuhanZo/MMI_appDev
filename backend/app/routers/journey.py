@@ -1,4 +1,4 @@
-"""My Journey on the profile. For now: the Daily Check-in card.
+"""My Journey: the Daily Check-in (top bar), and the profile's badges and weekly recap.
 
 A check-in is one tap a day. Counts add up by month and never reset; a missed day costs
 nothing. The calendar also marks the days the account practised, read from the interview
@@ -18,8 +18,9 @@ from sqlalchemy.orm import Session
 from app.auth.deps import current_user
 from app.auth.models import User
 from app.db import get_db
+from app.journey_summary import summarize
 from app.models import CodingSessionRecord, InterviewSessionRecord, JourneyCheckIn
-from app.schemas import CheckInRequest, CheckInResult, JourneyDay, JourneyMonth
+from app.schemas import CheckInRequest, CheckInResult, JourneyDay, JourneyMonth, JourneySummary
 
 router = APIRouter(prefix="/api/journey", tags=["journey"])
 
@@ -63,10 +64,7 @@ def journey_days(
     """One month (YYYY-MM) of the account's check-ins, and how many practice interviews it
     started each day. `tz` is the browser's IANA time zone, which decides the day a
     practice session falls on, as on the profile's activity chart."""
-    try:
-        zone = ZoneInfo(tz)
-    except (ZoneInfoNotFoundError, ValueError):
-        raise HTTPException(status_code=422, detail=f"Unknown time zone: {tz}")
+    zone = _zone(tz)
     year, mon = (int(part) for part in month.split("-"))
     first = date(year, mon, 1)
     last = date(year, mon, calendar.monthrange(year, mon)[1])
@@ -95,3 +93,19 @@ def journey_days(
         checked_in=len(checked),
         total_checked_in=total or 0,
     )
+
+
+def _zone(tz: str) -> ZoneInfo:
+    try:
+        return ZoneInfo(tz)
+    except (ZoneInfoNotFoundError, ValueError):
+        raise HTTPException(status_code=422, detail=f"Unknown time zone: {tz}")
+
+
+@router.get("/summary", response_model=JourneySummary)
+def journey_summary(
+    tz: Annotated[str, Query(max_length=64)], user: User = Depends(current_user), db: Session = Depends(get_db)
+) -> JourneySummary:
+    """The account's twelve badges (earned or not, with progress) and this week against last,
+    weeks starting Monday in the browser's IANA time zone `tz`. Reads only; stores nothing."""
+    return summarize(db, user.id, _zone(tz))
