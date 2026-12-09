@@ -1,11 +1,16 @@
-/* General questions | Coding practice, at the top of the technical interview */
+/* General questions | Coding practice, just under the technical interview's card or title */
 .technical-tabs {
   display: inline-flex;
   gap: 2px;
-  margin-bottom: var(--aivana-space-4);
+  margin-bottom: var(--aivana-space-3);
   padding: 3px;
   border-radius: 999px;
   background: var(--aivana-color-surface-row);
+}
+
+/* Tabs sit close under the page's card or title */
+.interview-page-header:has(+ .technical-tabs) {
+  margin-bottom: var(--aivana-space-3);
 }
 
 .technical-tab {

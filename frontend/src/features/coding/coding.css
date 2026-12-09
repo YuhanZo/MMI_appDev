@@ -38,8 +38,9 @@
 
 /* Setup */
 
-.coding-setup-intro h1 {
-  margin-bottom: var(--aivana-space-4);
+/* The page's card above the tabs, spaced like the question interview's header */
+.coding-setup .interview-hero {
+  margin-bottom: var(--aivana-space-3);
 }
 
 

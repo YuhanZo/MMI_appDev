@@ -1,5 +1,9 @@
-import { lazy, Suspense, useState, type ComponentProps, type KeyboardEvent } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, type ComponentProps, type KeyboardEvent } from 'react'
+import * as api from '../../api'
+import { useAuth } from '../auth/authContext'
+import InterviewHero from './InterviewHero'
 import InterviewWorkspace from './InterviewWorkspace'
+import { startOfWeek } from './weeklyGoal'
 import './technicalTabs.css'
 
 // Loaded the first time the tab opens: it brings the code editor.
@@ -20,16 +24,42 @@ function storedTab(): Tab {
   }
 }
 
+/** Coding interviews finished this week and problems solved, for the coding tab's card. */
+function useCodingStats(active: boolean) {
+  const { user } = useAuth()
+  const userId = user?.id ?? null
+  const [stats, setStats] = useState<{ userId: number; week: number; solved: number } | null>(null)
+  useEffect(() => {
+    if (!active || userId === null) return
+    let current = true
+    Promise.all([api.getInterviewHistory(startOfWeek()), api.getCodingProblems()])
+      .then(([history, problems]) => {
+        if (!current) return
+        const week = history.filter((h) => h.mode === 'coding' && h.completed).length
+        setStats({ userId, week, solved: problems.filter((p) => p.solved).length })
+      })
+      .catch(() => current && setStats(null))
+    return () => {
+      current = false
+    }
+  }, [active, userId])
+  return stats && stats.userId === userId ? stats : null
+}
+
 /**
  * The technical interview, in two forms: five questions with feedback on each answer
  * (`InterviewWorkspace`), or live coding with an AI interviewer (`CodingInterview`).
- * Both stay mounted once opened, so switching tabs keeps either one's progress. The
- * chosen tab is remembered; an interview started from a job's page opens General questions.
+ * Either way the page's card comes first and the format tabs just under it; each form
+ * shows them under its own title once an interview is under way. Both stay mounted once
+ * opened, so switching tabs keeps either one's progress. The chosen tab is remembered; an
+ * interview started from a job's page opens General questions.
  */
 export default function TechnicalInterview(props: Omit<ComponentProps<typeof InterviewWorkspace>, 'mode'>) {
   const [tab, setTab] = useState<Tab>(storedTab)
   const [codingOpened, setCodingOpened] = useState(tab === 'coding')
   const [seenLaunch, setSeenLaunch] = useState(props.launchRequest?.nonce ?? null)
+  const codingStats = useCodingStats(tab === 'coding')
+  const focusTab = useRef<Tab | null>(null)
 
   function choose(next: Tab) {
     setTab(next)
@@ -54,36 +84,62 @@ export default function TechnicalInterview(props: Omit<ComponentProps<typeof Int
     e.preventDefault()
     const next = tab === 'questions' ? 'coding' : 'questions'
     choose(next)
-    document.getElementById(`technical-tab-${next}`)?.focus()
+    focusTab.current = next // the tabs move into the other form, so focus once they're drawn there
   }
+
+  useEffect(() => {
+    if (focusTab.current === null) return
+    document.getElementById(`technical-tab-${focusTab.current}`)?.focus()
+    focusTab.current = null
+  }, [tab])
+
+  // Rendered by the visible form only, so the page has one tab list.
+  const tabs = (
+    <div className="technical-tabs" role="tablist" aria-label="Technical interview format" onKeyDown={onKeyDown}>
+      {TABS.map((t) => (
+        <button
+          key={t.id}
+          id={`technical-tab-${t.id}`}
+          type="button"
+          role="tab"
+          aria-selected={tab === t.id}
+          aria-controls={`technical-panel-${t.id}`}
+          tabIndex={tab === t.id ? 0 : -1}
+          className={`technical-tab${tab === t.id ? ' active' : ''}`}
+          onClick={() => choose(t.id)}
+        >
+          {t.label}
+        </button>
+      ))}
+    </div>
+  )
+  const codingCard = (
+    <InterviewHero
+      mode="technical"
+      stats={[
+        { label: 'This week', name: 'Coding interviews this week', icon: 'check', value: codingStats ? String(codingStats.week) : '—' },
+        { label: 'Solved', name: 'Problems solved', icon: 'sparkle', value: codingStats ? String(codingStats.solved) : '—' },
+      ]}
+    />
+  )
 
   return (
     <>
-      <div className="technical-tabs" role="tablist" aria-label="Technical interview format" onKeyDown={onKeyDown}>
-        {TABS.map((t) => (
-          <button
-            key={t.id}
-            id={`technical-tab-${t.id}`}
-            type="button"
-            role="tab"
-            aria-selected={tab === t.id}
-            aria-controls={`technical-panel-${t.id}`}
-            tabIndex={tab === t.id ? 0 : -1}
-            className={`technical-tab${tab === t.id ? ' active' : ''}`}
-            onClick={() => choose(t.id)}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
-
       <div id="technical-panel-questions" role="tabpanel" aria-labelledby="technical-tab-questions" hidden={tab !== 'questions'}>
-        <InterviewWorkspace mode="technical" {...props} />
+        <InterviewWorkspace mode="technical" {...props} tabs={tab === 'questions' ? tabs : null} />
       </div>
       <div id="technical-panel-coding" role="tabpanel" aria-labelledby="technical-tab-coding" hidden={tab !== 'coding'}>
         {codingOpened && (
-          <Suspense fallback={<p className="technical-loading">Loading the editor…</p>}>
-            <CodingInterview />
+          <Suspense
+            fallback={
+              <>
+                {codingCard}
+                {tabs}
+                <p className="technical-loading">Loading the editor…</p>
+              </>
+            }
+          >
+            <CodingInterview header={codingCard} tabs={tab === 'coding' ? tabs : null} />
           </Suspense>
         )}
       </div>

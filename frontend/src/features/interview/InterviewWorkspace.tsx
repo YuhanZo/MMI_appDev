@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import * as api from '../../api'
 import { Icon } from '../../icons'
 import type {
@@ -10,6 +10,7 @@ import type {
 import { useAuth } from '../auth/authContext'
 import { useProfile } from '../profile/profileContext'
 import InterviewSession from './InterviewSession'
+import InterviewHero from './InterviewHero'
 import InterviewSetup from './InterviewSetup'
 import InterviewSummary from './InterviewSummary'
 import {
@@ -35,6 +36,8 @@ interface InterviewWorkspaceProps {
   // Set when the interview was started from a job: a way back to that job's page.
   back?: { label: string; onClick: () => void } | null
   onTryOtherMode: (mode: InterviewMode, company: string, position: string) => void
+  // Shown just under the page's header card or title (the Technical Interview's format tabs).
+  tabs?: ReactNode
 }
 
 export default function InterviewWorkspace({
@@ -43,6 +46,7 @@ export default function InterviewWorkspace({
   resetRequest = 0,
   back = null,
   onTryOtherMode,
+  tabs = null,
 }: InterviewWorkspaceProps) {
   const [session, setSession] = useState<InterviewSessionState>(() => createSetupResetState(mode))
   const [questions, setQuestions] = useState<InterviewQuestion[]>([])
@@ -247,33 +251,19 @@ export default function InterviewWorkspace({
             </button>
           )}
           {session.stage === 'setup' ? (
-            <div className={`interview-hero ${mode}`}>
-              <div>
-                <h1>
-                  {modeLabel}
-                  <br />
-                  Interview<span aria-hidden="true">.</span>
-                </h1>
-              </div>
-              <div className="interview-stats">
-                <div className="interview-stat" aria-label="Completed this week">
-                  <p>
-                    <Icon name="check" size={16} />
-                    This week
-                  </p>
-                  <strong className={stats && stats.week >= WEEKLY_GOAL ? 'met' : undefined}>
-                    {stats ? `${stats.week}/${WEEKLY_GOAL}` : '—'}
-                  </strong>
-                </div>
-                <div className="interview-stat" aria-label="Solved in total">
-                  <p>
-                    <Icon name="sparkle" size={16} />
-                    Solved
-                  </p>
-                  <strong>{stats ? stats.total : '—'}</strong>
-                </div>
-              </div>
-            </div>
+            <InterviewHero
+              mode={mode}
+              stats={[
+                {
+                  label: 'This week',
+                  name: 'Completed this week',
+                  icon: 'check',
+                  value: stats ? `${stats.week}/${WEEKLY_GOAL}` : '—',
+                  met: stats !== null && stats.week >= WEEKLY_GOAL,
+                },
+                { label: 'Solved', name: 'Solved in total', icon: 'sparkle', value: stats ? String(stats.total) : '—' },
+              ]}
+            />
           ) : (
             <h1>{modeLabel} Interview</h1>
           )}
@@ -287,6 +277,7 @@ export default function InterviewWorkspace({
           </div>
         )}
       </header>
+      {tabs}
 
       {session.stage === 'setup' && (
         <>

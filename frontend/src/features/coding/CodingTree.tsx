@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import * as api from '../../api'
 import { Icon } from '../../icons'
 import type { CodingLanguage, CodingProblemInfo } from '../../types'
@@ -85,10 +85,12 @@ export default function CodingTree({
   starting,
   error,
   onStart,
+  header = null,
 }: {
   starting: boolean
   error: string
   onStart: (problemId: string | null, language: CodingLanguage) => void
+  header?: ReactNode // the page's card and tabs, above the problems
 }) {
   const [problems, setProblems] = useState<CodingProblemInfo[] | null>(null)
   const [loadError, setLoadError] = useState('')
@@ -123,9 +125,7 @@ export default function CodingTree({
 
   return (
     <section className="coding-setup" aria-label="Coding Practice Setup">
-      <div className="coding-setup-intro">
-        <h1>Coding practice</h1>
-      </div>
+      {header}
 
       {loadError && <p className="coding-error" role="alert">{loadError}</p>}
       {problems === null && !loadError && <p className="coding-muted">Loading problems…</p>}

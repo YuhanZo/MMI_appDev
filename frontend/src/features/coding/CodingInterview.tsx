@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import * as api from '../../api'
 import { Icon } from '../../icons'
 import type { CodingLanguage, CodingSession } from '../../types'
@@ -24,7 +24,12 @@ function sendError(e: unknown): string {
 }
 
 /** The coding interview: pick a problem, then the problem and editor beside the chat. */
-export default function CodingInterview() {
+/**
+ * `header` (the page's card) and `tabs` (the Technical Interview's format tabs) are shown
+ * on top: the card only while picking a problem; the tabs always, under whatever title is
+ * showing.
+ */
+export default function CodingInterview({ header = null, tabs = null }: { header?: ReactNode; tabs?: ReactNode } = {}) {
   // The open interview is remembered for the signed-in account (none signed out).
   const { user, requireSignIn } = useAuth()
   const userId = user?.id ?? null
@@ -164,24 +169,52 @@ export default function CodingInterview() {
     setConfirmingEnd(false)
   }
 
-  if (restoring) return <p className="coding-muted">Loading your interview…</p>
+  if (restoring)
+    return (
+      <>
+        {tabs}
+        <p className="coding-muted">Loading your interview…</p>
+      </>
+    )
   if (restoreError) {
     return (
-      <div className="coding-restore">
-        <p className="coding-error" role="alert">{restoreError}</p>
-        <button type="button" className="btn-filled" onClick={retryRestore}>
-          Retry
-        </button>
-        <button type="button" className="btn-outline" onClick={abandonRestore}>
-          Start a new interview
-        </button>
-      </div>
+      <>
+        {tabs}
+        <div className="coding-restore">
+          <p className="coding-error" role="alert">{restoreError}</p>
+          <button type="button" className="btn-filled" onClick={retryRestore}>
+            Retry
+          </button>
+          <button type="button" className="btn-outline" onClick={abandonRestore}>
+            Start a new interview
+          </button>
+        </div>
+      </>
     )
   }
-  if (!session) return <CodingTree starting={starting} error={setupError} onStart={start} />
+  if (!session) {
+    return (
+      <CodingTree
+        starting={starting}
+        error={setupError}
+        onStart={start}
+        header={
+          <>
+            {header}
+            {tabs}
+          </>
+        }
+      />
+    )
+  }
 
   if (session.status === 'completed' && session.feedback) {
-    return <CodingFeedbackView session={session} feedback={session.feedback} onAnother={leave} />
+    return (
+      <>
+        {tabs}
+        <CodingFeedbackView session={session} feedback={session.feedback} onAnother={leave} />
+      </>
+    )
   }
 
   const { problem } = session
@@ -216,6 +249,7 @@ export default function CodingInterview() {
           End interview
         </button>
       </header>
+      {tabs}
 
       {confirmingEnd && (
         <div className="coding-confirm" role="group" aria-label="End the interview">
