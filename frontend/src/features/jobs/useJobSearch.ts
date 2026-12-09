@@ -3,7 +3,7 @@ import * as api from '../../api'
 import { useAuth } from '../auth/authContext'
 import { useProfile } from '../profile/profileContext'
 import { toUserProfile } from '../profile/profileStorage'
-import type { FitAnalysisResult, Job, JobSearchRequest, JobSummary } from '../../types'
+import type { FitAnalysisResult, Job, JobFeedRow, JobSearchRequest, JobSummary } from '../../types'
 
 // Aivana allows 20 requests a minute and only a few at once (seen as "per-minute
 // request limit reached" and "Too many requests are running at once").
@@ -52,6 +52,35 @@ export function useJobSearch() {
   const [searched, setSearched] = useState(false)
   const [searching, setSearching] = useState(false)
   const [searchError, setSearchError] = useState('')
+
+  // Recommendations shown before any search. The rows are shared by every user and
+  // cached by the backend, but each one can still cost a JSearch request, so they're
+  // asked for once, when the page is first opened (it is mounted while hidden).
+  const [feed, setFeed] = useState<JobFeedRow[] | null>(null)
+  const [feedError, setFeedError] = useState('')
+  const feedRequested = useRef(false)
+  // A row opened with "See all": its whole list replaces the feed.
+  const [browsing, setBrowsing] = useState<JobFeedRow | null>(null)
+
+  function loadFeed() {
+    if (feedRequested.current) return
+    feedRequested.current = true
+    api.jobFeed().then(
+      (res) => setFeed(res.rows),
+      (e) => {
+        setFeed([])
+        setFeedError(`Couldn't load recommended jobs: ${String(e)}`)
+      },
+    )
+  }
+
+  // Back from search results or a row's list to the recommendations.
+  function showFeed() {
+    setBrowsing(null)
+    setSearched(false)
+    setJobs([])
+    setSearchError('')
+  }
 
   const [selected, setSelected] = useState<Job | null>(null)
   const selectedRef = useRef<Job | null>(null)
@@ -226,6 +255,7 @@ export function useJobSearch() {
     setFit(null)
     setFitError('')
     setAnalyzing(false)
+    setBrowsing(null)
     setSearching(true)
     try {
       const results = await api.searchJobs(request)
@@ -242,6 +272,13 @@ export function useJobSearch() {
   }
 
   return {
+    feed,
+    feedError,
+    loadFeed,
+    browsing,
+    setBrowsing,
+    showFeed,
+    skills: profile?.skills ?? [],
     filters,
     applyFilter,
     description,

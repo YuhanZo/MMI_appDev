@@ -2,6 +2,8 @@ import { useEffect, useRef } from 'react'
 import { Icon } from '../../icons'
 import { type ExperienceLevel, type Job, type JobType, MAX_JOB_DESCRIPTION, type WorkModel } from '../../types'
 import CompanyLogo from './CompanyLogo'
+import JobFeed from './JobFeed'
+import { skillsRow } from './feed'
 import FilterChip, { CheckboxList } from './FilterChip'
 import JobDetail from './JobDetail'
 import './jobs.css'
@@ -40,6 +42,7 @@ function cardFacts(job: Job): string {
 }
 
 export default function JobSearchView({
+  active,
   onPracticeInterview,
   saved,
   onToggleSave,
@@ -48,6 +51,7 @@ export default function JobSearchView({
   onShowSaved,
   onOpenProfile,
 }: {
+  active: boolean // the page is showing (it stays mounted while hidden)
   onPracticeInterview: (job: Job) => void
   onOpenProfile: () => void
   saved: Job[]
@@ -70,14 +74,31 @@ export default function JobSearchView({
     }
   }, [savedRequest, close])
 
+  // Recommendations are fetched the first time the page is opened, not when the app starts.
+  const { loadFeed } = js
+  useEffect(() => {
+    if (active) loadFeed()
+  }, [active, loadFeed])
+
+  const isSaved = (job: Job) => saved.some((j) => j.id === job.id)
+  const extra = js.feed ? skillsRow(js.feed, js.skills) : null
+  const feedRows = js.feed ? (extra ? [...js.feed, extra] : js.feed) : []
+
   // A job's page replaces the list; Back returns to the list it was opened from.
   if (js.selected) {
     const count = showSaved ? saved.length : js.jobs.length
+    const backLabel = showSaved
+      ? 'Back to saved jobs'
+      : js.browsing
+        ? `Back to ${js.browsing.title}`
+        : js.searched
+          ? `Back to ${count} ${count === 1 ? 'result' : 'results'}`
+          : 'Back to recommended jobs'
     return (
       <JobDetail
         job={js.selected}
         js={js}
-        backLabel={showSaved ? 'Back to saved jobs' : `Back to ${count} ${count === 1 ? 'result' : 'results'}`}
+        backLabel={backLabel}
         onBack={js.close}
         saved={saved.some((j) => j.id === js.selected!.id)}
         onToggleSave={() => onToggleSave(js.selected!)}
@@ -206,17 +227,50 @@ export default function JobSearchView({
 
       {js.searching ? (
         <p className="empty">Searching…</p>
-      ) : !js.searched ? null : js.jobs.length === 0 ? (
-        <p className="empty">No jobs matched. Try describing the job differently, fewer filters, or another location.</p>
+      ) : js.searched ? (
+        <>
+          <BackToFeed onClick={js.showFeed} />
+          {js.jobs.length === 0 ? (
+            <p className="empty">No jobs matched. Try describing the job differently, fewer filters, or another location.</p>
+          ) : (
+            <JobList
+              label="Job results"
+              jobs={js.jobs}
+              count={`${js.jobs.length} ${js.jobs.length === 1 ? 'job' : 'jobs'} found`}
+              onOpen={js.open}
+            />
+          )}
+        </>
+      ) : js.browsing ? (
+        <>
+          <BackToFeed onClick={js.showFeed} />
+          <h2 className="feed-list-title">
+            {js.browsing.title} <span className="feed-row-sub">· {js.browsing.subtitle}</span>
+          </h2>
+          <JobList
+            label={js.browsing.title}
+            jobs={js.browsing.jobs}
+            count={`${js.browsing.jobs.length} ${js.browsing.jobs.length === 1 ? 'job' : 'jobs'}`}
+            onOpen={js.open}
+          />
+        </>
+      ) : js.feed === null ? (
+        <p className="empty">Loading recommended jobs…</p>
+      ) : js.feedError ? (
+        <p className="empty">{js.feedError} Describe a job above to search.</p>
       ) : (
-        <JobList
-          label="Job results"
-          jobs={js.jobs}
-          count={`${js.jobs.length} ${js.jobs.length === 1 ? 'job' : 'jobs'} found`}
-          onOpen={js.open}
-        />
+        <JobFeed rows={feedRows} isSaved={isSaved} onToggleSave={onToggleSave} onOpen={js.open} onSeeAll={js.setBrowsing} />
       )}
     </>
+  )
+}
+
+function BackToFeed({ onClick }: { onClick: () => void }) {
+  return (
+    <button type="button" className="job-back" onClick={onClick}>
+      <Icon name="back" size={18} />
+      Back to recommended jobs
+    </button>
   )
 }
 

@@ -14,6 +14,46 @@ const JOB = {
   url: 'https://example.com/job/001',
 }
 
+/** A recommended job; ids and titles don't overlap with JOB's. */
+function feedJob(n: number, fields: Record<string, unknown> = {}) {
+  return {
+    id: `feed_${n}`,
+    title: `Feed Role ${n}`,
+    company: `Feed Company ${n}`,
+    location: 'Columbus, OH',
+    description: 'Write and review code.',
+    url: `https://example.com/feed/${n}`,
+    company_logo: '',
+    ...fields,
+  }
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000
+
+const FEED = {
+  rows: [
+    {
+      key: 'latest',
+      title: 'Latest postings',
+      subtitle: 'Software Engineer Intern · Columbus, OH',
+      jobs: [
+        feedJob(1, { posted_at: '1 day ago', posted_at_utc: new Date(Date.now() - DAY_MS).toISOString() }),
+        feedJob(2, { posted_at: '2 weeks ago', posted_at_utc: new Date(Date.now() - 14 * DAY_MS).toISOString() }),
+        feedJob(3),
+        feedJob(4),
+        // Past the four cards shown: only reachable through "See all" or the skills row.
+        feedJob(5, { title: 'Data Engineering Intern', description: 'Pipelines in Python and Java.' }),
+      ],
+    },
+    {
+      key: 'remote',
+      title: 'Remote picks',
+      subtitle: 'Software Engineer · United States',
+      jobs: [feedJob(6, { work_model: 'remote', location: 'United States' })],
+    },
+  ],
+}
+
 const QUESTION = {
   id: 'behavioral-1',
   question: 'Tell me about a challenging software project.',
@@ -131,6 +171,7 @@ function mockApi(overrides: Record<string, unknown> = {}) {
     // Signed in, with a profile and no saved jobs, unless a test says otherwise (SIGNED_OUT).
     ...signedIn(),
     '/api/jobs/search': [JOB],
+    '/api/jobs/feed': FEED,
     // Job page summaries fail by default, so pages show the description as written.
     '/api/jobs/summary': new HttpReply(502, 'Bad Gateway', { detail: { message: 'no summary', code: 'summary_failed' } }),
     '/api/jobs/fit-analysis': {
@@ -1234,5 +1275,121 @@ describe('App', () => {
 
     await user.click(screen.getByRole('button', { name: 'Back to overview' }))
     expect(screen.getByRole('button', { name: 'Edit Profile' })).toBeInTheDocument()
+  })
+})
+
+describe('Job Search recommendations', () => {
+  const feedCalls = (fetchMock: ReturnType<typeof mockApi>) =>
+    fetchMock.mock.calls.filter(([url]) => url === '/api/jobs/feed').length
+
+  it('loads the shared rows when Job Search is first opened, not when the app starts', async () => {
+    const fetchMock = mockApi()
+    const user = userEvent.setup()
+    render(<App />)
+    await screen.findByRole('button', { name: 'Job Search' })
+    expect(feedCalls(fetchMock)).toBe(0)
+
+    await openJobSearch(user)
+    const latest = await screen.findByRole('list', { name: 'Latest postings' })
+    expect(within(latest).getAllByRole('listitem')).toHaveLength(4) // four cards a row
+    expect(screen.getByRole('list', { name: 'Remote picks' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'See all (5) ›' })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Home' }))
+    await openJobSearch(user)
+    expect(feedCalls(fetchMock)).toBe(1)
+  })
+
+  it('marks postings from the last three days as New', async () => {
+    mockApi()
+    const user = userEvent.setup()
+    render(<App />)
+    await openJobSearch(user)
+    const cards = within(await screen.findByRole('list', { name: 'Latest postings' })).getAllByRole('listitem')
+    expect(within(cards[0]).getByText('New')).toBeInTheDocument()
+    expect(within(cards[1]).queryByText('New')).not.toBeInTheDocument()
+  })
+
+  it('ranks jobs by the profile skills they mention, without repeating cards on screen', async () => {
+    mockApi()
+    const user = userEvent.setup()
+    render(<App />)
+    await openJobSearch(user)
+    const fits = await screen.findByRole('list', { name: 'Good fits for your skills' })
+    expect(within(fits).getAllByRole('listitem')).toHaveLength(1)
+    expect(within(fits).getByRole('button', { name: 'Data Engineering Intern' })).toBeInTheDocument()
+    expect(screen.getByText('· Python, Java, React')).toBeInTheDocument()
+  })
+
+  it('has no skills row when signed out', async () => {
+    mockApi(SIGNED_OUT)
+    const user = userEvent.setup()
+    render(<App />)
+    await openJobSearch(user)
+    await screen.findByRole('list', { name: 'Latest postings' })
+    expect(screen.queryByRole('list', { name: 'Good fits for your skills' })).not.toBeInTheDocument()
+  })
+
+  it('opens a card on its job page and comes back to the rows', async () => {
+    mockApi()
+    const user = userEvent.setup()
+    render(<App />)
+    await openJobSearch(user)
+    const latest = await screen.findByRole('list', { name: 'Latest postings' })
+    await user.click(within(latest).getByRole('button', { name: 'Feed Role 1' }))
+
+    expect(await screen.findByRole('article', { name: 'Feed Role 1' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Back to recommended jobs' }))
+    expect(screen.getByRole('list', { name: 'Latest postings' })).toBeInTheDocument()
+  })
+
+  it('lists a whole row with See all, and a job opened there goes back to that list', async () => {
+    mockApi()
+    const user = userEvent.setup()
+    render(<App />)
+    await openJobSearch(user)
+    await user.click(await screen.findByRole('button', { name: 'See all (5) ›' }))
+
+    const list = screen.getByRole('list', { name: 'Latest postings' })
+    expect(within(list).getAllByRole('listitem')).toHaveLength(5)
+    await user.click(within(list).getByRole('button', { name: /Data Engineering Intern/ }))
+    await user.click(await screen.findByRole('button', { name: 'Back to Latest postings' }))
+    await user.click(screen.getByRole('button', { name: 'Back to recommended jobs' }))
+    expect(screen.getByRole('list', { name: 'Remote picks' })).toBeInTheDocument()
+  })
+
+  it('swaps the rows for search results, and back', async () => {
+    mockApi()
+    const user = userEvent.setup()
+    render(<App />)
+    await searchJobs(user)
+    expect(await screen.findByRole('list', { name: 'Job results' })).toBeInTheDocument()
+    expect(screen.queryByRole('list', { name: 'Latest postings' })).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Back to recommended jobs' }))
+    expect(screen.getByRole('list', { name: 'Latest postings' })).toBeInTheDocument()
+    expect(screen.queryByRole('list', { name: 'Job results' })).not.toBeInTheDocument()
+  })
+
+  it('saves a job from its card', async () => {
+    const fetchMock = mockApi()
+    const user = userEvent.setup()
+    render(<App />)
+    await openJobSearch(user)
+    const save = await screen.findByRole('button', { name: 'Save Feed Role 1 at Feed Company 1' })
+    await user.click(save)
+    expect(fetchMock).toHaveBeenCalledWith('/api/saved-jobs', expect.objectContaining({ method: 'POST' }))
+    await waitFor(() => expect(save).toHaveAttribute('aria-pressed', 'true'))
+  })
+
+  it('says so when the rows cannot be loaded, and search still works', async () => {
+    mockApi({ '/api/jobs/feed': new HttpReply(502, 'Bad Gateway', { detail: { message: 'quota used up', code: 'job_api_error' } }) })
+    const user = userEvent.setup()
+    render(<App />)
+    await openJobSearch(user)
+    expect(await screen.findByText(/Couldn't load recommended jobs: .*quota used up/)).toBeInTheDocument()
+    await user.type(screen.getByLabelText('Describe a job you want'), 'Software Engineer Intern')
+    await user.click(screen.getByRole('button', { name: 'Search' }))
+    expect(await screen.findByRole('list', { name: 'Job results' })).toBeInTheDocument()
   })
 })

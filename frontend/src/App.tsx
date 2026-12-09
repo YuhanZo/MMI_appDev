@@ -437,6 +437,7 @@ function Workspace() {
         <section hidden={shownView !== 'jobs'}>
           <JobSearchView
             key={pageKey}
+            active={shownView === 'jobs'}
             saved={savedJobs}
             onToggleSave={toggleSavedJob}
             showSaved={showSaved}

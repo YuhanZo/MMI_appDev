@@ -447,3 +447,194 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Recommended jobs before a search: rows of four cards */
+.feed-row {
+  margin-bottom: var(--aivana-space-6);
+}
+
+.feed-row-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--aivana-space-3);
+  margin-bottom: var(--aivana-space-3);
+}
+
+.feed-row-head h2,
+.feed-list-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.feed-list-title {
+  margin-bottom: var(--aivana-space-2);
+}
+
+.feed-row-sub {
+  color: var(--aivana-color-text-secondary);
+  font-weight: 400;
+}
+
+.feed-see-all {
+  flex-shrink: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--aivana-color-action-link);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.feed-see-all:hover {
+  text-decoration: underline;
+}
+
+.feed-cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--aivana-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The title button stretches over the whole card; the save button sits above it. */
+.feed-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--aivana-space-1);
+  min-width: 0;
+  padding: var(--aivana-space-4);
+  border: 1px solid var(--aivana-color-border-hairline);
+  border-radius: var(--aivana-radius-md);
+  background: var(--aivana-color-surface-card);
+  transition: border-color var(--aivana-motion-fast), box-shadow var(--aivana-motion-fast);
+}
+
+.feed-card:hover {
+  border-color: var(--aivana-color-border-control);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.08);
+}
+
+.feed-card-top {
+  display: flex;
+  align-items: center;
+  gap: var(--aivana-space-3);
+  min-width: 0;
+  margin-bottom: var(--aivana-space-2);
+  padding-right: 32px;
+}
+
+.feed-card-company {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.feed-card-open {
+  display: -webkit-box;
+  overflow: hidden;
+  min-height: 2.7em;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--aivana-color-text-primary);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: left;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.feed-card-open::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.feed-card-open:focus-visible {
+  outline: none;
+}
+
+.feed-card-open:focus-visible::after {
+  outline: var(--aivana-focus-ring);
+  outline-offset: var(--aivana-focus-offset);
+}
+
+.feed-card-meta,
+.feed-card-foot {
+  color: var(--aivana-color-text-secondary);
+  font-size: 13px;
+}
+
+.feed-card-foot {
+  display: flex;
+  align-items: center;
+  gap: var(--aivana-space-2);
+  margin-top: var(--aivana-space-1);
+}
+
+.feed-new {
+  padding: 1px 8px;
+  border: 1px solid var(--aivana-status-success-border);
+  border-radius: var(--aivana-radius-pill);
+  background: var(--aivana-status-success-bg);
+  color: var(--aivana-status-success-text);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.feed-card-save {
+  position: absolute;
+  z-index: 1;
+  top: var(--aivana-space-3);
+  right: var(--aivana-space-3);
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: var(--aivana-radius-sm);
+  background: none;
+  color: var(--aivana-color-text-secondary);
+}
+
+.feed-card-save:hover {
+  background: var(--aivana-color-surface-row);
+}
+
+.feed-card-save[aria-pressed='true'] {
+  color: var(--aivana-color-action-primary);
+}
+
+.feed-card-save:focus-visible {
+  outline: var(--aivana-focus-ring);
+  outline-offset: var(--aivana-focus-offset);
+}
+
+@media (max-width: 1100px) {
+  .feed-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Phones: each row scrolls sideways. */
+@media (max-width: 720px) {
+  .feed-cards {
+    display: flex;
+    overflow-x: auto;
+    padding-bottom: var(--aivana-space-2);
+    scroll-snap-type: x mandatory;
+  }
+
+  .feed-card {
+    flex: 0 0 78%;
+    scroll-snap-align: start;
+  }
+}

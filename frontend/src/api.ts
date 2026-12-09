@@ -47,6 +47,7 @@ import type {
   InterviewStats,
   InterviewSummary,
   Job,
+  JobFeed,
   JobSearchRequest,
   JobSummary,
   ResumeUploadResult,
@@ -164,6 +165,8 @@ export const openReports = () => request<ReportedItem[]>('/api/community/reports
 export const moderate = (action: ModerationAction) => post<void>('/api/community/moderate', action)
 
 export const searchJobs = (req: JobSearchRequest) => post<Job[]>('/api/jobs/search', req)
+
+export const jobFeed = () => request<JobFeed>('/api/jobs/feed')
 
 export const summarizeJob = (job: Job) => post<JobSummary>('/api/jobs/summary', { job })
 
