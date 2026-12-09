@@ -20,6 +20,12 @@ function sourceLabel(v: ResumeVersionInfo) {
   return v.source === 'edit' ? 'Edited' : 'Restored'
 }
 
+/** The version in use first, then the rest newest first (the order they come in). */
+function inUseFirst(list: ResumeVersions): ResumeVersionInfo[] {
+  const inUse = list.versions.filter((v) => v.id === list.current_id)
+  return [...inUse, ...list.versions.filter((v) => v.id !== list.current_id)]
+}
+
 /** A toggle between views of one resume, e.g. PDF / Text. */
 function Views<T extends string>({
   value,
@@ -83,17 +89,17 @@ function ConfirmRestore({ version, onConfirm, onClose }: { version: ResumeVersio
   return (
     <div className="modal-backdrop" onKeyDown={(e) => e.key === 'Escape' && onClose()}>
       <div className="modal" role="dialog" aria-modal="true" aria-labelledby={titleId}>
-        <h2 id={titleId}>Restore this version?</h2>
+        <h2 id={titleId}>Use this version?</h2>
         <p>
-          The version from {when(version.created_at)} becomes your resume again, used in fit analysis and interviews. It's
-          saved as a new version, so you can go back.
+          {sourceLabel(version)} from {when(version.created_at)} becomes the resume fit analysis and interviews use. Your
+          other versions stay as they are.
         </p>
         <div className="modal-actions">
           <button type="button" className="btn-outline" onClick={onClose} autoFocus>
             Cancel
           </button>
           <button type="button" className="btn-filled" onClick={onConfirm}>
-            Restore
+            Use this version
           </button>
         </div>
       </div>
@@ -144,7 +150,7 @@ function VersionView({
           <span className="resume-current-tag">In use</span>
         ) : (
           <button type="button" className="btn-filled" onClick={onRestore}>
-            Restore this version
+            Use this version
           </button>
         )}
       </div>
@@ -174,7 +180,7 @@ function VersionView({
 
 /**
  * The Resume Studio: the resume in use as its PDF; upload a new one or make it in the editor;
- * look back through every earlier version, compare it with the resume in use, or restore it.
+ * look back through every earlier version, compare it with the resume in use, or use it again.
  * Fit analysis and interviews read the text taken from the PDF, which isn't shown here.
  */
 export default function ResumeStudio() {
@@ -278,7 +284,7 @@ export default function ResumeStudio() {
 
   function restore(v: ResumeVersionInfo) {
     setRestoring(null)
-    return run(async () => afterChange(await api.restoreResumeVersion(v.id)), "Couldn't restore that version.")
+    return run(async () => afterChange(await api.restoreResumeVersion(v.id)), "Couldn't switch to that version.")
   }
 
   const uploadButton = (
@@ -375,7 +381,7 @@ export default function ResumeStudio() {
                   <p className="resume-muted">Each resume you upload or save shows up here.</p>
                 ) : (
                   <ol>
-                    {list.versions.map((v) => (
+                    {inUseFirst(list).map((v) => (
                       <li key={v.id}>
                         <button
                           type="button"

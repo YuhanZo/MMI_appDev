@@ -27,20 +27,22 @@ const version = (id: number, text: string, over: Partial<ResumeVersion> = {}): R
   ...over,
 })
 
-/** A fake /api/resume that keeps its versions; the newest is the resume in use. */
+/** A fake /api/resume that keeps its versions; a new one, or one used again, is in use. */
 function mockApi(initial: ResumeVersion[]) {
   let versions = [...initial] // newest first
+  let currentId: number | null = versions[0]?.id ?? null
   let nextId = 100
   const info = (v: ResumeVersion) => ({ id: v.id, source: v.source, note: v.note, file_name: v.file_name, chars: v.chars, created_at: v.created_at, pdf_version_id: v.pdf_version_id })
   const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
     const method = init?.method ?? 'GET'
     if (url === '/api/resume/versions' && method === 'GET') {
-      return new Response(JSON.stringify({ current_id: versions[0]?.id ?? null, versions: versions.map(info) }), { status: 200 })
+      return new Response(JSON.stringify({ current_id: currentId, versions: versions.map(info) }), { status: 200 })
     }
     if (url === '/api/resume/versions' && method === 'POST') {
       const { text, note } = JSON.parse(String(init?.body))
       const created = version((nextId += 1), text, { source: 'edit', note, created_at: '2026-12-09T15:00:00Z' })
       versions = [created, ...versions]
+      currentId = created.id
       return new Response(JSON.stringify(created), { status: 201 })
     }
     if (url === '/api/resume/upload') {
@@ -48,14 +50,14 @@ function mockApi(initial: ResumeVersion[]) {
       const created = version((nextId += 1), `Text of ${file.name}`, { file_name: file.name, created_at: '2026-12-09T17:00:00Z' })
       created.pdf_version_id = file.name.endsWith('.pdf') ? created.id : null
       versions = [created, ...versions]
+      currentId = created.id
       return new Response(JSON.stringify({ ...created, truncated: false }), { status: 201 })
     }
     const restore = url.match(/^\/api\/resume\/versions\/(\d+)\/restore$/)
     if (restore) {
-      const old = versions.find((v) => v.id === Number(restore[1]))!
-      const created = version((nextId += 1), old.text, { source: 'restore', created_at: '2026-12-09T16:00:00Z' })
-      versions = [created, ...versions]
-      return new Response(JSON.stringify(created), { status: 201 })
+      const used = versions.find((v) => v.id === Number(restore[1]))!
+      currentId = used.id // nothing copied
+      return new Response(JSON.stringify(used), { status: 200 })
     }
     if (url === '/api/resume/source') return new Response(JSON.stringify({ source: '= Draft', updated_at: null }), { status: 200 })
     if (url === '/api/resume/chat') return new Response(JSON.stringify({ messages: [], left_today: 20, daily_limit: 20 }), { status: 200 })
@@ -98,8 +100,8 @@ describe('ResumeStudio', () => {
 
 
 
-  it('compares an earlier version with the resume in use, and restores it after asking', async () => {
-    mockApi([version(2, 'Name\nPython, Go'), version(1, 'Name\nPython')])
+  it('compares an earlier version with the resume in use, and uses it again after asking', async () => {
+    mockApi([version(2, 'Name\nPython, Go'), version(1, 'Name\nPython', { file_name: 'fall26.pdf', note: 'Fall 2026' })])
     render(<ResumeStudio />, { wrapper: account() })
     await screen.findByRole('button', { name: 'Upload new version' })
 
@@ -111,20 +113,26 @@ describe('ResumeStudio', () => {
 
     expect(screen.queryByRole('button', { name: 'Text' })).not.toBeInTheDocument()
 
-    await userEvent.click(screen.getByRole('button', { name: 'Restore this version' }))
-    await userEvent.click(within(screen.getByRole('dialog', { name: 'Restore this version?' })).getByRole('button', { name: 'Restore' }))
-    await waitFor(() => expect(versionsList()[0]).toHaveTextContent('RestoredIn use'))
+    await userEvent.click(screen.getByRole('button', { name: 'Use this version' }))
+    const dialog = screen.getByRole('dialog', { name: 'Use this version?' })
+    expect(dialog).toHaveTextContent('Uploaded fall26.pdf from')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Use this version' }))
+    // The same two versions; In use moved to the earlier one, which keeps its name and note
+    // and now comes first.
+    await waitFor(() => expect(versionsList()[0]).toHaveTextContent('Uploaded fall26.pdfIn useFall 2026'))
+    expect(versionsList()).toHaveLength(2)
+    expect(versionsList()[1]).not.toHaveTextContent('In use')
     expect(screen.getByRole('region', { name: 'Your resume' })).toBeInTheDocument()
   })
 
-  it('has nothing to compare or restore for the version in use', async () => {
+  it('has nothing to compare or switch to for the version in use', async () => {
     mockApi([version(1, 'Only one')])
     render(<ResumeStudio />, { wrapper: account() })
     await screen.findByRole('button', { name: 'Upload new version' })
     await userEvent.click(versionsList()[0])
     expect(await screen.findByRole('button', { name: 'PDF' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Compare with current' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Restore this version' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Use this version' })).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Back to your resume' }))
     expect(screen.getByRole('region', { name: 'Your resume' })).toBeInTheDocument()
   })

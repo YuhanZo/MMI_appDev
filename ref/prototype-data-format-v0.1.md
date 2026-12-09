@@ -887,8 +887,9 @@ first version the first time they are listed. At most 50 are kept; past that, th
 }
 ```
 
-- `source`: `upload` (from the profile) | `edit` (saved in the studio) | `restore`.
-- `current_id`: the newest version whose text is the resume in use, or `null`.
+- `source`: `upload` (from the profile) | `edit` (saved in the studio) | `restore` (older
+  data only: using an earlier version no longer copies it).
+- `current_id`: the version in use (the one last saved, uploaded or used again), or `null`.
 - `pdf_version_id`: the version whose PDF shows with this one (itself for a PDF upload; the
   PDF it came from for an edit or a restore), or `null` when there is none: a Word or text
   upload, a resume from before versions were kept, or a PDF past the newest 20 (older
@@ -902,8 +903,9 @@ first version the first time they are listed. At most 50 are kept; past that, th
 - `POST /api/resume/versions` takes `{text, note?}` (text 1-15,000 characters, note up to
   120) and makes the text the resume in use, as a new `edit` version (`201`; `422` with
   `code: unchanged` if it is the same text).
-- `POST /api/resume/versions/{id}/restore` makes that version's text the resume in use
-  again, as a new `restore` version (`201`), so a restore can itself be undone.
+- `POST /api/resume/versions/{id}/restore` makes that version the one in use again and
+  returns it (`200`). Nothing is copied: it keeps its name and note, and `current_id`
+  points at it. Any other version can be used again the same way.
 - Another account's version is `404`; signed out, `401 not_signed_in`.
 
 ### Typst editor draft

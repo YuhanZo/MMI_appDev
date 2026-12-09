@@ -9,7 +9,7 @@ and restores point at the PDF they came from rather than copying it.
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import ProfileRecord, ResumeVersionRecord
+from app.models import ProfileRecord, ResumeCurrentRecord, ResumeVersionRecord
 from app.schemas import CareerProfile
 
 MAX_VERSIONS = 50  # per account; past it, the oldest go
@@ -62,12 +62,14 @@ def record_version(
     pdf: bytes | None = None,
     pdf_version_id: int | None = None,
 ) -> ResumeVersionRecord:
-    """Keeps a snapshot of `text` (with its PDF, or a pointer to the one it shows), drops the
-    oldest past MAX_VERSIONS and the PDFs past MAX_PDFS. The caller commits."""
+    """Keeps a snapshot of `text` (with its PDF, or a pointer to the one it shows) as the
+    version in use, drops the oldest past MAX_VERSIONS (never the one in use) and the PDFs
+    past MAX_PDFS. The caller commits."""
     version = ResumeVersionRecord(user_id=user_id, text=text, file_name=file_name, source=source, note=note, pdf=pdf)
     db.add(version)
     db.flush()
     version.pdf_version_id = version.id if pdf is not None else pdf_version_id
+    set_current_version(db, user_id, version.id)
     newest = versions(db, user_id)
     for old in newest[MAX_VERSIONS:]:
         db.delete(old)
@@ -84,7 +86,25 @@ def ensure_first_version(db: Session, user_id: int) -> None:
         db.commit()
 
 
+def set_current_version(db: Session, user_id: int, version_id: int) -> None:
+    """Marks the version in use. The caller sets the profile's text and commits."""
+    record = db.get(ResumeCurrentRecord, user_id)
+    if record is None:
+        db.add(ResumeCurrentRecord(user_id=user_id, version_id=version_id))
+    else:
+        record.version_id = version_id
+
+
 def current_version(db: Session, user_id: int, newest_first: list[ResumeVersionRecord]) -> ResumeVersionRecord | None:
-    """The newest version whose text is the resume in use."""
+    """The version in use: the one marked, if its text is still the resume in use; otherwise
+    (accounts from before versions were marked, or a resume changed some other way) the
+    newest version with that text."""
     text, _ = current_resume(db, user_id)
-    return next((v for v in newest_first if text and v.text == text), None)
+    if not text:
+        return None
+    marked = db.get(ResumeCurrentRecord, user_id)
+    if marked is not None:
+        chosen = next((v for v in newest_first if v.id == marked.version_id), None)
+        if chosen is not None and chosen.text == text:
+            return chosen
+    return next((v for v in newest_first if v.text == text), None)

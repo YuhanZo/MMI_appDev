@@ -144,12 +144,13 @@ def save_version(body: ResumeVersionInput, user: User = Depends(current_user), d
     return ResumeVersion(**_info(db, version), text=version.text)
 
 
-@router.post("/versions/{version_id}/restore", response_model=ResumeVersion, status_code=201)
+@router.post("/versions/{version_id}/restore", response_model=ResumeVersion)
 def restore_version(version_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)) -> ResumeVersion:
-    """Makes an earlier version the resume in use again, as a new version (so it can be undone)."""
-    old = _own(version_id, user, db)
-    rv.set_current_resume(db, user.id, old.text, old.file_name)
-    version = rv.record_version(db, user.id, old.text, old.file_name, "restore", old.note, pdf_version_id=old.pdf_version_id)
+    """Makes an earlier version the resume in use again. Nothing is copied: the version keeps
+    its name and note, and any other version can be used again the same way."""
+    version = _own(version_id, user, db)
+    rv.set_current_resume(db, user.id, version.text, version.file_name)
+    rv.set_current_version(db, user.id, version.id)
     db.commit()
     return ResumeVersion(**_info(db, version), text=version.text)
 

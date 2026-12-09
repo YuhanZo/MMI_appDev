@@ -209,6 +209,17 @@ class ResumeVersionRecord(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
 
+class ResumeCurrentRecord(Base):
+    """Which resume version an account is using. The text in use is still the profile's
+    resume_text; this says which version it came from, so using an earlier version needs
+    no copy of it."""
+
+    __tablename__ = "resume_current"
+
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    version_id: Mapped[int] = mapped_column()
+
+
 class ResumeSourceRecord(Base):
     """An account's Typst resume draft from the Resume Studio's editor. Only the source is
     kept: the browser compiles it, and a PDF saved from it becomes a resume version."""

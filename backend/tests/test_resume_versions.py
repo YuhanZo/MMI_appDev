@@ -1,7 +1,7 @@
 """Resume versions (the Resume Studio): every change to the resume in use is kept."""
 
 from app import resume_versions
-from app.models import ProfileRecord
+from app.models import ProfileRecord, ResumeCurrentRecord
 from conftest import sign_in_as
 from test_resume import make_docx, make_pdf
 
@@ -84,17 +84,48 @@ def test_reads_one_version_with_its_text(signed_in):
     assert res.json()["text"] == "Full text here"
 
 
-def test_restoring_brings_back_an_old_version_as_a_new_one(signed_in):
+def test_using_an_earlier_version_moves_in_use_without_copying_it(signed_in):
     save_profile(signed_in, "Version one")
     first = listed(signed_in)["versions"][0]["id"]
     signed_in.post("/api/resume/versions", json={"text": "Version two", "note": "rewrite"})
 
     res = signed_in.post(f"/api/resume/versions/{first}/restore")
-    assert res.status_code == 201
-    assert (res.json()["source"], res.json()["text"]) == ("restore", "Version one")
+    assert res.status_code == 200
+    assert (res.json()["id"], res.json()["source"], res.json()["text"]) == (first, "upload", "Version one")
     assert current_text(signed_in) == "Version one"
     body = listed(signed_in)
-    assert [v["source"] for v in body["versions"]] == ["restore", "edit", "upload"]
+    assert [v["source"] for v in body["versions"]] == ["edit", "upload"]  # nothing new
+    assert body["current_id"] == first
+
+
+def test_the_version_used_wins_over_a_newer_one_with_the_same_text(signed_in):
+    save_profile(signed_in, "Same text")
+    older = listed(signed_in)["versions"][0]["id"]
+    signed_in.post("/api/resume/versions", json={"text": "Other text"})
+    signed_in.post("/api/resume/versions", json={"text": "Same text", "note": "again"})
+    newer = listed(signed_in)["versions"][0]["id"]
+    assert listed(signed_in)["current_id"] == newer
+
+    signed_in.post(f"/api/resume/versions/{older}/restore")
+    assert listed(signed_in)["current_id"] == older
+
+
+def test_a_new_version_after_using_an_old_one_becomes_the_one_in_use(signed_in):
+    save_profile(signed_in, "One")
+    first = listed(signed_in)["versions"][0]["id"]
+    signed_in.post("/api/resume/versions", json={"text": "Two"})
+    signed_in.post(f"/api/resume/versions/{first}/restore")
+
+    latest = signed_in.post("/api/resume/versions", json={"text": "Three"}).json()
+    assert listed(signed_in)["current_id"] == latest["id"]
+    assert current_text(signed_in) == "Three"
+
+
+def test_accounts_without_a_marked_version_still_find_the_one_in_use(signed_in, session):
+    save_profile(signed_in, "Older account")
+    session.query(ResumeCurrentRecord).delete()  # as before versions were marked
+    session.commit()
+    body = listed(signed_in)
     assert body["current_id"] == body["versions"][0]["id"]
 
 
@@ -157,13 +188,13 @@ def test_something_calling_itself_pdf_is_not_kept_as_one(signed_in):
     assert res.status_code == 422  # unreadable, so not uploaded at all
 
 
-def test_edits_and_restores_show_the_pdf_they_came_from(signed_in):
+def test_edits_show_the_pdf_they_came_from_and_using_it_again_shows_its_own(signed_in):
     first = upload(signed_in, "a.pdf", make_pdf("Version A text")).json()
     edited = signed_in.post("/api/resume/versions", json={"text": "Version A text, edited"}).json()
     assert edited["pdf_version_id"] == first["id"]
-    restored = signed_in.post(f"/api/resume/versions/{first['id']}/restore").json()
-    assert restored["pdf_version_id"] == first["id"]
-    assert signed_in.get(f"/api/resume/versions/{restored['id']}/pdf").status_code == 404  # the PDF lives with `first`
+    assert signed_in.get(f"/api/resume/versions/{edited['id']}/pdf").status_code == 404  # the PDF lives with `first`
+    used = signed_in.post(f"/api/resume/versions/{first['id']}/restore").json()
+    assert (used["id"], used["file_name"], used["pdf_version_id"]) == (first["id"], "a.pdf", first["id"])
 
 
 def test_only_the_newest_pdfs_are_kept(signed_in, monkeypatch):
