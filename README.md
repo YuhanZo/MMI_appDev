@@ -255,9 +255,9 @@ the audio to Google for recognition; nothing goes through our backend.
         ├── features/profile   profile overview (practice calendar, streaks, scores, interview album: a cover with the latest cards fanned out, opening every interview as a card; a one-time note at 10, 25 and 50 completed interviews) and the editable profile with resume upload,
         │                      saved to the account (ProfileProvider / useProfile); LegacyImport moves pre-account browser data over
         ├── features/journey   the top bar's Daily Check-in: a calendar stamp, marked until today is checked in, opening the month's check-ins and practice days
-        ├── features/benchmark Aivana vs a general model: anonymous A/B answers, votes
+        ├── features/benchmark (hidden) Aivana vs a general model: anonymous A/B answers, votes
         │                      (scoreboard saved in the browser)
-        ├── features/scenarios Scenario Test dashboard: 8 questions, Aivana's answers,
+        ├── features/scenarios (hidden) Scenario Test dashboard: 8 questions, Aivana's answers,
         │                      the judge's verdicts (last run saved in the browser)
         ├── App.css            layout and component styles (Google Drive-inspired)
         ├── index.css          color tokens (light + dark), base styles
@@ -512,7 +512,12 @@ The code is never run, as in a real interview.
 
 ## Benchmark (Aivana vs a general model)
 
-The Benchmark tab (sidebar, below Technical Interview) works like a chatbot arena, one
+> **Hidden.** The Benchmark and the [Scenario Test](#scenario-test) were for evaluating Aivana
+> and are no longer part of the app: they're left out of the sidebar, but their code, endpoints
+> and tests are kept. To bring both back, put `VITE_SHOW_LAB_PAGES=1` in `frontend/.env.local`
+> (git-ignored) and restart the dev server.
+
+The Benchmark tab (sidebar, below Community, when shown) works like a chatbot arena, one
 step at a time: you ask a question; Aivana and one general model answer it side by side
 as Model A and Model B, in random order and without names (a timer shows while they
 work); you vote A is better, B is better, About the same, or Both are bad; then each side
@@ -538,7 +543,7 @@ above. Only one comparison runs at a time, to stay within Aivana's rate limits.
 
 ## Scenario Test
 
-The Scenario Test tab (sidebar, below Benchmark) is a first, small benchmark run from
+The Scenario Test tab (hidden like the Benchmark; sidebar, below Benchmark, when shown) is a first, small benchmark run from
 a CSE student's point of view: eight questions a CSE student might ask, one per
 scenario type (basic Q&A, calculation, false premise, unknowable fact, CS concept,
 trade-off advice, critique, study plan). **Run scenario test** makes 9 calls: Aivana answers each question once, one at a time (effort `auto`, the question

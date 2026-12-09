@@ -24,7 +24,13 @@ import type { InterviewMode, Job } from './types'
 
 type View = 'home' | 'jobs' | 'behavioral' | 'technical' | 'community' | 'benchmark' | 'scenarios' | 'profile'
 
-const NAV: { view: View; label: string; icon: IconName }[] = [
+// Benchmark and Scenario Test compared Aivana with a general model while we evaluated it. They
+// are hidden from the app but kept: set VITE_SHOW_LAB_PAGES=1 in frontend/.env.local (and restart
+// the dev server) to bring them back.
+const SHOW_LAB_PAGES = import.meta.env.VITE_SHOW_LAB_PAGES === '1'
+const LAB_VIEWS: View[] = ['benchmark', 'scenarios']
+
+const ALL_NAV: { view: View; label: string; icon: IconName }[] = [
   { view: 'home', label: 'Home', icon: 'sparkle' },
   { view: 'jobs', label: 'Job Search', icon: 'work' },
   { view: 'behavioral', label: 'Behavioral Interview', icon: 'mic' },
@@ -33,6 +39,7 @@ const NAV: { view: View; label: string; icon: IconName }[] = [
   { view: 'benchmark', label: 'Benchmark', icon: 'chart' },
   { view: 'scenarios', label: 'Scenario Test', icon: 'flask' },
 ]
+const NAV = ALL_NAV.filter((item) => SHOW_LAB_PAGES || !LAB_VIEWS.includes(item.view))
 
 const HOME_OPTIONS: { view: View; title: string; description: string; icon: IconName }[] = [
   {
@@ -449,12 +456,16 @@ function Workspace() {
         <section hidden={shownView !== 'community'}>
           <CommunityView key={pageKey} unread={unread.topics} onActivity={unread.refresh} openRequest={openTopic} />
         </section>
-        <section hidden={shownView !== 'benchmark'}>
-          <BenchmarkView />
-        </section>
-        <section hidden={shownView !== 'scenarios'}>
-          <ScenarioTestView active={view === 'scenarios'} />
-        </section>
+        {SHOW_LAB_PAGES && (
+          <>
+            <section hidden={shownView !== 'benchmark'}>
+              <BenchmarkView />
+            </section>
+            <section hidden={shownView !== 'scenarios'}>
+              <ScenarioTestView active={view === 'scenarios'} />
+            </section>
+          </>
+        )}
         <section hidden={shownView !== 'profile'}>
           {shownView === 'profile' && <ProfilePage key={`${pageKey}-${profileVisit}`} />}
         </section>

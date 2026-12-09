@@ -440,17 +440,15 @@ describe('App', () => {
     expect(screen.queryByRole('button', { name: /^Notifications/ })).not.toBeInTheDocument()
   })
 
-  it('opens the Benchmark from the sidebar, below the interviews and the community', async () => {
+  it('lists the sections in the sidebar, without the hidden Benchmark and Scenario Test', async () => {
     mockApi()
-    const user = userEvent.setup()
     render(<App />)
 
     const nav = screen.getByRole('navigation', { name: 'Sections' })
     const items = within(nav).getAllByRole('button').map((b) => b.textContent)
-    expect(items.slice(-4)).toEqual(['Technical Interview', 'Community', 'Benchmark', 'Scenario Test'])
-    expect(items).not.toContain('Coding Interview') // it's a tab of Technical Interview
-    await user.click(within(nav).getByRole('button', { name: 'Benchmark' }))
-    expect(screen.getByRole('heading', { name: 'Benchmark' })).toBeVisible()
+    expect(items).toEqual(['Home', 'Job Search', 'Behavioral Interview', 'Technical Interview', 'Community'])
+    expect(screen.queryByRole('heading', { name: 'Benchmark' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Scenario Test' })).not.toBeInTheDocument()
   })
 
   it('opens coding practice from the Technical Interview and only then loads its problems', async () => {
@@ -465,18 +463,6 @@ describe('App', () => {
     expect(await screen.findByRole('region', { name: 'Coding Practice Setup' }, { timeout: 5000 })).toBeVisible()
     // The request goes out just after the first render, so wait for it rather than check at once.
     await waitFor(() => expect(fetchMock.mock.calls.some(([url]) => url === '/api/coding/problems')).toBe(true))
-  })
-
-  it('opens the Scenario Test from the sidebar and only then loads its questions', async () => {
-    const fetchMock = mockApi({ '/api/scenarios': [] })
-    const user = userEvent.setup()
-    render(<App />)
-    const loads = () => fetchMock.mock.calls.filter(([url]) => url === '/api/scenarios').length
-    expect(loads()).toBe(0)
-
-    await user.click(screen.getByRole('button', { name: 'Scenario Test' }))
-    expect(screen.getByRole('heading', { name: 'Scenario Test' })).toBeVisible()
-    await waitFor(() => expect(loads()).toBe(1))
   })
 
   it('lists the results without analyzing, and analyzes a job when it is opened', async () => {
