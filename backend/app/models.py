@@ -209,6 +209,17 @@ class ResumeVersionRecord(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
 
+class ResumeSourceRecord(Base):
+    """An account's Typst resume draft from the Resume Studio's editor. Only the source is
+    kept: the browser compiles it, and a PDF saved from it becomes a resume version."""
+
+    __tablename__ = "resume_sources"
+
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    source: Mapped[str] = mapped_column(Text)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
+
+
 class ResumeChatMessageRecord(Base):
     """One message in an account's conversation with Aivana about its resume."""
 

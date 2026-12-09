@@ -604,6 +604,12 @@ export interface UploadedResumeVersion extends ResumeVersion {
 }
 
 /** GET /api/resume/versions: newest first. */
+/** GET/PUT /api/resume/source: the Resume Studio editor's Typst draft. */
+export interface ResumeSource {
+  source: string // "" before the editor is first used
+  updated_at: string | null // ISO time, UTC
+}
+
 export interface ResumeVersions {
   current_id: number | null // the version that is the resume in use, if any
   versions: ResumeVersionInfo[]

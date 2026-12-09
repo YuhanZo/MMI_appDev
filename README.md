@@ -191,7 +191,7 @@ the audio to Google for recognition; nothing goes through our backend.
 │   │   ├── config.py          env-driven settings (reads .env)
 │   │   ├── db.py              engine + get_db session dependency
 │   │   ├── migrations.py      columns added to existing tables at startup (until Alembic)
-│   │   ├── models.py          SQLAlchemy tables: profiles, profile photos, saved jobs, interview and coding sessions, check-ins, applications, resume versions and chat
+│   │   ├── models.py          SQLAlchemy tables: profiles, profile photos, saved jobs, interview and coding sessions, check-ins, applications, resume versions, the editor's draft and chat
 │   │   ├── schemas.py         Pydantic models  <-- mirrors the shared format
 │   │   ├── journey_summary.py the profile's badges and weekly recap, worked out from what the account has done
 │   │   ├── resume_ai.py   the Resume Studio's coach on Aivana: the resume in the prompt, never invent facts
@@ -207,7 +207,7 @@ the audio to Google for recognition; nothing goes through our backend.
 │       ├── coding.py      /api/coding/problems, /api/coding/sessions...
 │       ├── journey.py     /api/journey/checkins, /api/journey/days (the top bar's Daily Check-in), /api/journey/summary
 │       ├── applications.py /api/applications (the Applications page)
-│       └── resume.py      /api/resume/versions, /api/resume/upload, /api/resume/chat (the Resume Studio)
+│       └── resume.py      /api/resume/versions, /api/resume/upload, /api/resume/source, /api/resume/chat (the Resume Studio)
 │   └── tests/
 │       ├── conftest.py        throwaway SQLite per test, test client, no real Aivana calls
 │       ├── test_aivana_client.py
@@ -215,6 +215,7 @@ the audio to Google for recognition; nothing goes through our backend.
 │       ├── test_resume.py
 │       ├── test_avatar.py
 │       ├── test_resume_versions.py
+│       ├── test_resume_source.py
 │       ├── test_resume_chat.py
 │       ├── test_job_summary.py
 │       ├── test_benchmark.py
@@ -352,6 +353,7 @@ drift apart.
 | DELETE | `/api/resume/chat` | signed in; Start over: hides the conversation (the day's count stays) |
 | POST | `/api/resume/versions` | signed in; `{text, note?}` → `201 ResumeVersion`: the text becomes the profile's resume, kept as an `edit` version; `422 unchanged` if it's the same |
 | POST | `/api/resume/versions/{id}/restore` | signed in; → `201 ResumeVersion`: that version's text becomes the resume again, as a new `restore` version |
+| GET / PUT | `/api/resume/source` | signed in; the editor's Typst draft `{source, updated_at}` (`""`/`null` before first use; PUT up to 100,000 characters); stored only, compiled in the browser |
 | POST | `/api/journey/checkins` | signed in; `{day}` (the browser's date today) → `201 CheckInResult {day, already_checked_in}` (`200` if already checked in); `422` unless the date is within a day of UTC's today |
 | GET | `/api/journey/days?month=YYYY-MM&tz=<IANA zone>` | signed in; `JourneyMonth {month, days: [{day, checked_in, practice}], checked_in, total_checked_in}`: the month's check-ins and practice interviews started each day in `tz` (the profile's Daily Check-in card); `422` for a bad month or zone |
 | GET | `/api/interview/questions?mode=behavioral\|technical` | five prepared questions for the selected mode |

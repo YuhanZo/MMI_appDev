@@ -13,12 +13,14 @@ from app.aivana import AivanaError
 from app.auth.deps import current_user
 from app.auth.models import User
 from app.db import get_db
-from app.models import ResumeChatMessageRecord, ResumeChatState, ResumeVersionRecord
+from app.models import ResumeChatMessageRecord, ResumeChatState, ResumeSourceRecord, ResumeVersionRecord
 from app.schemas import (
     MAX_RESUME_CHARS,
     ResumeChat,
     ResumeChatMessage,
     ResumeChatTurn,
+    ResumeSource,
+    ResumeSourceInput,
     ResumeVersion,
     ResumeVersionInfo,
     ResumeVersionInput,
@@ -155,6 +157,29 @@ def restore_version(version_id: int, user: User = Depends(current_user), db: Ses
 # The AI Mentor tab: one conversation per account, a few messages a day (each is an Aivana call).
 DAILY_CHAT_LIMIT = 20
 BUSY_FOR = timedelta(seconds=90)  # longer than Aivana takes, so a lost request frees itself
+
+
+@router.get("/source", response_model=ResumeSource)
+def get_source(user: User = Depends(current_user), db: Session = Depends(get_db)) -> ResumeSource:
+    """The editor's Typst draft; empty before the editor is first used."""
+    record = db.get(ResumeSourceRecord, user.id)
+    if record is None:
+        return ResumeSource(source="", updated_at=None)
+    return ResumeSource(source=record.source, updated_at=_utc(record.updated_at))
+
+
+@router.put("/source", response_model=ResumeSource)
+def save_source(body: ResumeSourceInput, user: User = Depends(current_user), db: Session = Depends(get_db)) -> ResumeSource:
+    """Keeps the editor's draft (the editor saves as you type). Only text is stored: the
+    browser compiles it, so the server never runs it."""
+    record = db.get(ResumeSourceRecord, user.id)
+    if record is None:
+        record = ResumeSourceRecord(user_id=user.id, source=body.source)
+        db.add(record)
+    else:
+        record.source = body.source
+    db.commit()
+    return ResumeSource(source=record.source, updated_at=_utc(record.updated_at))
 
 
 def _chat(db: Session, user_id: int) -> ResumeChat:

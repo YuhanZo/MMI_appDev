@@ -906,6 +906,17 @@ first version the first time they are listed. At most 50 are kept; past that, th
   again, as a new `restore` version (`201`), so a restore can itself be undone.
 - Another account's version is `404`; signed out, `401 not_signed_in`.
 
+### Typst editor draft
+
+The Resume Studio's editor keeps one Typst draft per account. The browser compiles it;
+the server only stores the text and never runs it.
+
+- `GET /api/resume/source` → `{ "source": "= Alex Doe\n...", "updated_at": "2026-12-09T19:00:00Z" }`;
+  `{ "source": "", "updated_at": null }` before the editor is first used.
+- `PUT /api/resume/source` takes `{ "source": "..." }` (at most 100,000 characters; `""`
+  allowed) and returns the same shape. Saving the draft doesn't change the resume in use:
+  the editor saves a compiled PDF through `POST /api/resume/upload` for that.
+
 ## 16e. Resume chat
 
 The Resume Studio's AI Mentor tab: one conversation per account with Aivana about the resume in

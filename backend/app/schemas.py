@@ -855,6 +855,24 @@ class ResumeVersions(BaseModel):
     versions: list[ResumeVersionInfo]
 
 
+MAX_RESUME_SOURCE_CHARS = 100_000  # a Typst resume is a few thousand characters
+
+
+class ResumeSourceInput(BaseModel):
+    """PUT /api/resume/source: the editor's Typst draft."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    source: str = Field(max_length=MAX_RESUME_SOURCE_CHARS)
+
+
+class ResumeSource(BaseModel):
+    """GET /api/resume/source: the draft, or "" and null before the editor is first used."""
+
+    source: str
+    updated_at: datetime | None  # UTC
+
+
 MAX_RESUME_CHAT_CHARS = 2_000
 
 
