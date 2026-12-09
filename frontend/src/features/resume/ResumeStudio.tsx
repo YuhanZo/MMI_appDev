@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import * as api from '../../api'
 import { Icon } from '../../icons'
 import type { ResumeVersion, ResumeVersionInfo, ResumeVersions } from '../../types'
@@ -7,6 +7,9 @@ import { useProfile } from '../profile/profileContext'
 import { lineDiff } from './lineDiff'
 import ResumeChatPanel, { MENTOR_HINT } from './ResumeChatPanel'
 import './resume.css'
+
+// The editor and its Typst compiler load only when it's opened.
+const ResumeEditor = lazy(() => import('./editor/ResumeEditor'))
 
 const MAX_CHARS = 15_000
 const MAX_NOTE = 120
@@ -196,6 +199,7 @@ export default function ResumeStudio() {
   const [viewing, setViewing] = useState<ResumeVersion | null>(null)
   const [restoring, setRestoring] = useState<ResumeVersionInfo | null>(null)
   const [side, setSide] = useState<'versions' | 'ai'>('versions')
+  const [editing, setEditing] = useState(false) // the Typst editor replaces the page
 
   const load = useCallback(async () => {
     const versions = await api.listResumeVersions()
@@ -232,6 +236,14 @@ export default function ResumeStudio() {
           </button>
         </div>
       </div>
+    )
+  }
+
+  if (editing) {
+    return (
+      <Suspense fallback={<p className="resume-muted">Opening the editor…</p>}>
+        <ResumeEditor onClose={() => setEditing(false)} onSavedVersion={afterChange} />
+      </Suspense>
     )
   }
 
@@ -300,7 +312,11 @@ export default function ResumeStudio() {
           if (file) void upload(file)
         }}
       />
-      <button type="button" className="btn-filled" onClick={() => fileInput.current?.click()} disabled={busy}>
+      <button type="button" className="btn-filled" onClick={() => setEditing(true)} disabled={busy}>
+        <Icon name="code" size={16} />
+        Edit online
+      </button>
+      <button type="button" className="btn-outline" onClick={() => fileInput.current?.click()} disabled={busy}>
         <Icon name="upload" size={16} />
         {busy ? 'Working…' : 'Upload new version'}
       </button>

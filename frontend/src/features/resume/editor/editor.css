@@ -1,0 +1,156 @@
+/* The Resume Studio's Typst editor: source left, preview right */
+.resume-editor-page-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--aivana-space-4);
+}
+
+.typst-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--aivana-space-2);
+}
+
+.typst-save-state {
+  margin-right: var(--aivana-space-2);
+  color: var(--aivana-color-text-secondary);
+  font-size: 13px;
+}
+
+.typst-save-state.failed {
+  color: var(--aivana-status-danger-text);
+}
+
+.typst-workspace {
+  /* Syntax colors, the same palette as the coding editor */
+  --code-keyword: #8b2fc9;
+  --code-string: #0a7d3b;
+  --code-number: #b45309;
+  --code-comment: #6b7280;
+  --code-function: #1d4ed8;
+  --code-type: #0e7490;
+  --code-punctuation: #4b5563;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--aivana-space-4);
+  height: calc(100vh - 230px);
+  min-height: 480px;
+}
+
+.typst-pane {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid var(--aivana-color-border-hairline);
+  border-radius: var(--aivana-radius-lg);
+}
+
+.typst-source {
+  flex: 1;
+  min-height: 0;
+}
+
+.typst-source .cm-editor {
+  height: 100%;
+}
+
+.typst-problems {
+  max-height: 30%;
+  margin: 0;
+  padding: var(--aivana-space-2) var(--aivana-space-3);
+  overflow: auto;
+  border-top: 1px solid var(--aivana-status-danger-border);
+  background: var(--aivana-status-danger-bg);
+  color: var(--aivana-status-danger-text);
+  font-size: 13px;
+  list-style: none;
+}
+
+.typst-problem-at {
+  font-weight: 600;
+}
+
+.typst-problems-more {
+  opacity: 0.8;
+}
+
+/* Pages sit on a grey desk, white like paper in both themes. */
+.typst-preview {
+  overflow: auto;
+  background: var(--aivana-color-surface-row);
+}
+
+.typst-preview-note {
+  margin: var(--aivana-space-6);
+}
+
+.typst-pages {
+  padding: var(--aivana-space-4);
+  transition: opacity var(--aivana-motion-fast);
+}
+
+.typst-pages.stale {
+  opacity: 0.55; /* the last version that compiled, while the source has errors */
+}
+
+/* The page itself is styled inside SvgPreview's shadow root: white paper in both themes,
+   as the PDF will look. */
+
+:root[data-theme='dark'] .typst-workspace {
+  --code-keyword: #c792ea;
+  --code-string: #a5d6a7;
+  --code-number: #f9a66c;
+  --code-comment: #8b949e;
+  --code-function: #82aaff;
+  --code-type: #7fdbca;
+  --code-punctuation: #c0c6cf;
+}
+
+@media (max-width: 900px) {
+  .typst-workspace {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 55vh 70vh;
+    height: auto;
+  }
+}
+
+.typst-note-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--aivana-space-1);
+  margin-top: var(--aivana-space-4);
+  font-weight: 600;
+}
+
+.typst-note-field input {
+  min-height: var(--aivana-touch-min);
+  padding: 0 var(--aivana-space-3);
+  border: 1px solid var(--aivana-color-border-control);
+  border-radius: var(--aivana-radius-md);
+  background: var(--aivana-color-surface-field);
+  color: var(--aivana-color-text-primary);
+  font: inherit;
+  font-weight: 400;
+}
+
+.typst-saved {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--aivana-space-2);
+  margin: 0 0 var(--aivana-space-3);
+  padding: 4px var(--aivana-space-3);
+  border: 1px solid var(--aivana-status-success-border);
+  border-radius: var(--aivana-radius-pill);
+  background: var(--aivana-status-success-bg);
+  color: var(--aivana-status-success-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.typst-saved-note {
+  font-weight: 400;
+}

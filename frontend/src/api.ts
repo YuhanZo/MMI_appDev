@@ -35,6 +35,7 @@ import type {
   Application,
   ResumeVersion,
   ResumeVersionInput,
+  ResumeSource,
   ResumeVersions,
   ResumeChat,
   ResumeChatTurn,
@@ -237,6 +238,10 @@ export const resumePdfUrl = (pdfVersionId: number) => `/api/resume/versions/${pd
 
 /** Uploads a resume file as the new resume in use (a new version, keeping a PDF itself).
  * Not through `request`, for the same reason as uploadResume. */
+export const getResumeSource = () => request<ResumeSource>('/api/resume/source')
+export const saveResumeSource = (source: string) =>
+  request<ResumeSource>('/api/resume/source', { method: 'PUT', body: JSON.stringify({ source }) })
+
 export async function uploadResumeVersion(file: File, note = ''): Promise<UploadedResumeVersion> {
   const body = new FormData()
   body.append('file', file)

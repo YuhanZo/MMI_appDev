@@ -7,6 +7,14 @@ import ResumeStudio from './ResumeStudio'
 
 afterEach(() => vi.unstubAllGlobals())
 
+// The editor's compiler is wasm, which jsdom can't run.
+vi.mock('./editor/typstEngine', () => ({
+  loadTypstEngine: async () => ({
+    compile: async () => ({ id: 1, artifact: new Uint8Array([1]), diagnostics: [] }),
+    renderSvg: async () => '<svg></svg>',
+  }),
+}))
+
 const version = (id: number, text: string, over: Partial<ResumeVersion> = {}): ResumeVersion => ({
   id,
   source: 'upload',
@@ -49,6 +57,7 @@ function mockApi(initial: ResumeVersion[]) {
       versions = [created, ...versions]
       return new Response(JSON.stringify(created), { status: 201 })
     }
+    if (url === '/api/resume/source') return new Response(JSON.stringify({ source: '= Draft', updated_at: null }), { status: 200 })
     if (url === '/api/resume/chat') return new Response(JSON.stringify({ messages: [], left_today: 20, daily_limit: 20 }), { status: 200 })
     const one = url.match(/^\/api\/resume\/versions\/(\d+)$/)
     if (one) return new Response(JSON.stringify(versions.find((v) => v.id === Number(one[1]))), { status: 200 })
@@ -67,6 +76,18 @@ async function openText() {
 }
 
 describe('ResumeStudio', () => {
+  it('opens the Typst editor and comes back', async () => {
+    mockApi([version(1, 'First')])
+    render(<ResumeStudio />, { wrapper: account() })
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit online' }))
+    expect(await screen.findByRole('heading', { name: 'Resume editor' })).toBeInTheDocument()
+    expect(await screen.findByLabelText('Resume source (Typst)')).toHaveTextContent('= Draft')
+    expect(await screen.findByRole('img', { name: 'Preview of your resume' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Back to Resume Studio' }))
+    expect(await screen.findByRole('heading', { name: 'Resume Studio' })).toBeInTheDocument()
+  })
+
   it('opens on the resume in use, with its versions', async () => {
     mockApi([version(2, 'Second'), version(1, 'First', { file_name: 'old.pdf' })])
     render(<ResumeStudio />, { wrapper: account() })

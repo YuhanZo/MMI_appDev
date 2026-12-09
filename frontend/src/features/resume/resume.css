@@ -243,7 +243,14 @@
   gap: var(--aivana-space-3);
 }
 
-.resume-upload .btn-filled {
+.resume-upload {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--aivana-space-2);
+}
+
+.resume-upload .btn-filled,
+.resume-upload .btn-outline {
   display: inline-flex;
   align-items: center;
   gap: 6px;
