@@ -9,10 +9,10 @@ import ProfileView from './ProfileView'
  * interview album and Badges the badges with this week's recap, each linking back. Each
  * page loads fresh when shown, so the overview reflects what was just edited.
  */
-export default function ProfilePage() {
+export default function ProfilePage({ onOpenResumeStudio }: { onOpenResumeStudio?: () => void } = {}) {
   const [page, setPage] = useState<'overview' | 'edit' | 'album' | 'badges'>('overview')
   const back = () => setPage('overview')
-  if (page === 'edit') return <ProfileView onBack={back} />
+  if (page === 'edit') return <ProfileView onBack={back} onOpenResumeStudio={onOpenResumeStudio} />
   if (page === 'album') return <AlbumPage onBack={back} />
   if (page === 'badges') return <BadgesPage onBack={back} />
   return (

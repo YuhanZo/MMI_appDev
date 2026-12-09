@@ -262,6 +262,7 @@ the audio to Google for recognition; nothing goes through our backend.
         ├── features/profile   profile overview (practice calendar, streaks, scores, interview album: a cover with the latest cards fanned out, opening every interview as a card; a one-time note at 10, 25 and 50 completed interviews) and the editable profile with resume upload,
         │                      saved to the account (ProfileProvider / useProfile); LegacyImport moves pre-account browser data over
         ├── features/applications the Applications page: job applications entered by hand, status changed in the table, filter by status, export to CSV
+        ├── features/resume    the Resume Studio: the resume in use as its PDF and as the text the AI reads (fixable), upload a new version, every earlier one beside it to compare line by line or restore
         ├── features/journey   the top bar's Daily Check-in: a calendar stamp, marked until today is checked in, opening the month's check-ins and practice days; the profile's Badges entry and page (this week against last, twelve badges)
         ├── features/benchmark (hidden) Aivana vs a general model: anonymous A/B answers, votes
         │                      (scoreboard saved in the browser)

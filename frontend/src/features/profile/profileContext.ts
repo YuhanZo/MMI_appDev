@@ -8,6 +8,8 @@ export interface ProfileState {
   loading: boolean
   /** Saves it to the account; resolves with what the server kept. */
   saveProfile: (profile: CareerProfile) => Promise<CareerProfile>
+  /** Fetches it again, after something else changed it on the server (e.g. the Resume Studio). */
+  reloadProfile: () => Promise<void>
 }
 
 export const ProfileContext = createContext<ProfileState | null>(null)

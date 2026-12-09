@@ -933,3 +933,14 @@ ul.career-profile-priorities {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.career-profile-studio-link {
+  margin-left: auto;
+  border: 0;
+  background: none;
+  color: var(--aivana-color-action-link);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.career-profile-studio-link:hover { text-decoration: underline; }

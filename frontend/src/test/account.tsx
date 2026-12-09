@@ -35,11 +35,13 @@ export function account({
   profile = SAMPLE_PROFILE,
   saveProfile = vi.fn(async (p: CareerProfile) => p),
   requireSignIn = vi.fn(async () => user !== null),
+  reloadProfile = vi.fn(async () => {}),
 }: {
   user?: AuthUser | null
   profile?: CareerProfile | null
   saveProfile?: ProfileState['saveProfile']
   requireSignIn?: AuthState['requireSignIn']
+  reloadProfile?: ProfileState['reloadProfile']
 } = {}) {
   const auth: AuthState = {
     user,
@@ -49,7 +51,7 @@ export function account({
     signOut: vi.fn(),
     requireSignIn,
   }
-  const profileState: ProfileState = { profile: user ? profile : null, loading: false, saveProfile }
+  const profileState: ProfileState = { profile: user ? profile : null, loading: false, saveProfile, reloadProfile }
   return function AccountWrapper({ children }: { children: ReactNode }) {
     return (
       <AuthContext.Provider value={auth}>

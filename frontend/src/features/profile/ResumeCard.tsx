@@ -10,6 +10,7 @@ export default function ResumeCard({
   error,
   onUpload,
   onRemove,
+  onOpenStudio,
 }: {
   profile: CareerProfile
   uploading: boolean
@@ -17,6 +18,7 @@ export default function ResumeCard({
   error: string
   onUpload: (file: File) => void
   onRemove: () => void
+  onOpenStudio?: () => void // to edit the text and see earlier versions
 }) {
   const fileInput = useRef<HTMLInputElement>(null)
   const [dragging, setDragging] = useState(false)
@@ -39,6 +41,11 @@ export default function ResumeCard({
     >
       <div className="career-profile-card-heading">
         <h2 id="profile-resume-title">Resume</h2>
+        {onOpenStudio && (
+          <button type="button" className="career-profile-studio-link" onClick={onOpenStudio}>
+            Open in Resume Studio →
+          </button>
+        )}
       </div>
 
       {hasResume && (

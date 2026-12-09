@@ -10,6 +10,7 @@ import CommunityView, { type OpenTopicRequest } from './features/community/Commu
 import NotificationsMenu from './features/community/NotificationsMenu'
 import CheckInMenu from './features/journey/CheckInMenu'
 import ApplicationsView from './features/applications/ApplicationsView'
+import ResumeStudio from './features/resume/ResumeStudio'
 import { useCommunityUnread } from './features/community/useCommunityUnread'
 import InterviewWorkspace, {
   type InterviewLaunchRequest,
@@ -31,6 +32,7 @@ type View =
   | 'behavioral'
   | 'technical'
   | 'applications'
+  | 'resume'
   | 'community'
   | 'benchmark'
   | 'scenarios'
@@ -48,6 +50,7 @@ const ALL_NAV: { view: View; label: string; icon: IconName }[] = [
   { view: 'behavioral', label: 'Behavioral Interview', icon: 'mic' },
   { view: 'technical', label: 'Technical Interview', icon: 'search' },
   { view: 'applications', label: 'Applications', icon: 'assignment' },
+  { view: 'resume', label: 'Resume Studio', icon: 'file' },
   { view: 'community', label: 'Community', icon: 'comment' },
   { view: 'benchmark', label: 'Benchmark', icon: 'chart' },
   { view: 'scenarios', label: 'Scenario Test', icon: 'flask' },
@@ -470,6 +473,10 @@ function Workspace() {
           {/* Loaded afresh each visit and for each account */}
           {shownView === 'applications' && <ApplicationsView key={pageKey} />}
         </section>
+        <section hidden={shownView !== 'resume'}>
+          {/* Loaded afresh each visit and for each account */}
+          {shownView === 'resume' && <ResumeStudio key={pageKey} />}
+        </section>
         <section hidden={shownView !== 'community'}>
           <CommunityView key={pageKey} unread={unread.topics} onActivity={unread.refresh} openRequest={openTopic} />
         </section>
@@ -484,7 +491,7 @@ function Workspace() {
           </>
         )}
         <section hidden={shownView !== 'profile'}>
-          {shownView === 'profile' && <ProfilePage key={`${pageKey}-${profileVisit}`} />}
+          {shownView === 'profile' && <ProfilePage key={`${pageKey}-${profileVisit}`} onOpenResumeStudio={() => setView('resume')} />}
         </section>
       </main>
     </div>

@@ -10,22 +10,24 @@ beforeEach(() => localStorage.clear())
 /** Renders the page signed in with `profile`; `saveProfile` records each save. */
 function renderPage(profile: CareerProfile | null = SAMPLE_PROFILE) {
   const saveProfile = vi.fn(async (p: CareerProfile) => p)
-  const view = render(<ProfileView />, { wrapper: account({ profile, saveProfile }) })
-  return { view, saveProfile }
+  const reloadProfile = vi.fn(async () => {})
+  const view = render(<ProfileView />, { wrapper: account({ profile, saveProfile, reloadProfile }) })
+  return { view, saveProfile, reloadProfile }
 }
 afterEach(() => {
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
 })
 
-/** Answers POST /api/profile/resume with `reply`, or an error status. */
+/** Answers POST /api/resume/upload (the upload, kept as a version) with `reply`, or an error status. */
 function mockResumeApi(reply: { filename: string; text: string; truncated: boolean } | { status: number; message: string }) {
   const fetchMock = vi.fn(async (url: string) => {
-    if (url !== '/api/profile/resume') throw new Error(`unmocked route: ${url}`)
+    if (url !== '/api/resume/upload') throw new Error(`unmocked route: ${url}`)
     if ('status' in reply) {
       return new Response(JSON.stringify({ detail: { message: reply.message, code: 'bad_resume' } }), { status: reply.status })
     }
-    return new Response(JSON.stringify(reply), { status: 200 })
+    const version = { id: 1, source: 'upload', note: '', file_name: reply.filename, chars: reply.text.length, created_at: '2026-12-09T12:00:00Z', pdf_version_id: null }
+    return new Response(JSON.stringify({ ...version, text: reply.text, truncated: reply.truncated }), { status: 201 })
   })
   vi.stubGlobal('fetch', fetchMock)
   return fetchMock
@@ -148,7 +150,7 @@ describe('ProfileView', () => {
   it('uploads a chosen resume, shows it as ready and completes the profile', async () => {
     mockResumeApi({ filename: 'resume.pdf', text: 'Jane Doe\nPython developer', truncated: false })
     const user = userEvent.setup()
-    const { saveProfile } = renderPage()
+    const { saveProfile, reloadProfile } = renderPage()
 
     await user.upload(screen.getByLabelText('Resume file'), new File(['%PDF'], 'resume.pdf', { type: 'application/pdf' }))
 
@@ -157,7 +159,9 @@ describe('ProfileView', () => {
     expect(within(resume).getByText('Ready')).toBeInTheDocument()
     expect(within(resume).getByRole('button', { name: 'Choose a new file' })).toBeInTheDocument()
     expect(within(overview()).getByText('Your profile is complete.')).toBeInTheDocument()
-    expect(saveProfile.mock.calls[0][0]).toMatchObject({ resumeText: 'Jane Doe\nPython developer', resumeFileName: 'resume.pdf' })
+    // The upload itself made it the profile's resume (and a version): fetch the profile again, don't save over it.
+    expect(reloadProfile).toHaveBeenCalled()
+    expect(saveProfile).not.toHaveBeenCalled()
 
     await user.click(within(resume).getByText('Show the text fit analysis reads'))
     expect(within(resume).getByText(/Python developer/)).toBeVisible()

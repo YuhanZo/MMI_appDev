@@ -33,6 +33,10 @@ import type {
   InterviewHistoryItem,
   CheckInRequest,
   Application,
+  ResumeVersion,
+  ResumeVersionInput,
+  ResumeVersions,
+  UploadedResumeVersion,
   ApplicationInput,
   ApplicationUpdate,
   CheckInResult,
@@ -201,6 +205,25 @@ export const getDetailedFeedback = (answer: DetailedFeedbackRequest) =>
 /** Every practice interview started since `since` (default: all of them), oldest first. */
 export const getInterviewHistory = (since = new Date(0)) =>
   request<InterviewHistoryItem[]>(`/api/interview/history?since=${encodeURIComponent(since.toISOString())}`)
+
+// The Resume Studio: the resume in use (the profile's) and every earlier version of it.
+export const listResumeVersions = () => request<ResumeVersions>('/api/resume/versions')
+export const getResumeVersion = (id: number) => request<ResumeVersion>(`/api/resume/versions/${id}`)
+export const saveResumeVersion = (input: ResumeVersionInput) => post<ResumeVersion>('/api/resume/versions', input)
+export const restoreResumeVersion = (id: number) => post<ResumeVersion>(`/api/resume/versions/${id}/restore`, {})
+/** Where a version's PDF is served, for the browser's own viewer. */
+export const resumePdfUrl = (pdfVersionId: number) => `/api/resume/versions/${pdfVersionId}/pdf`
+
+/** Uploads a resume file as the new resume in use (a new version, keeping a PDF itself).
+ * Not through `request`, for the same reason as uploadResume. */
+export async function uploadResumeVersion(file: File, note = ''): Promise<UploadedResumeVersion> {
+  const body = new FormData()
+  body.append('file', file)
+  body.append('note', note)
+  const res = await fetch('/api/resume/upload', { method: 'POST', body })
+  if (!res.ok) throw await apiError(res)
+  return res.json() as Promise<UploadedResumeVersion>
+}
 
 // The Applications page: job applications tracked by hand.
 export const listApplications = () => request<Application[]>('/api/applications')

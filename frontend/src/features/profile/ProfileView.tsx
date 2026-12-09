@@ -35,9 +35,9 @@ function Detail({ label, value }: { label: string; value: string }) {
 // how complete the profile is) and one card per section on the right. Each card is
 // edited on its own; only one card is open for editing at a time, so nothing
 // unsaved is lost by opening another.
-export default function ProfileView({ onBack }: { onBack?: () => void } = {}) {
+export default function ProfileView({ onBack, onOpenResumeStudio }: { onBack?: () => void; onOpenResumeStudio?: () => void } = {}) {
   const { user } = useAuth()
-  const { profile: savedProfile, saveProfile } = useProfile()
+  const { profile: savedProfile, saveProfile, reloadProfile } = useProfile()
   // A new account starts from a blank profile with its username as the name.
   const [profile, setProfile] = useState(() => savedProfile ?? emptyProfile(user ? displayName(user) : ''))
   const [saving, setSaving] = useState(false)
@@ -101,8 +101,11 @@ export default function ProfileView({ onBack }: { onBack?: () => void } = {}) {
     setResumeError('')
     setResumeNote('')
     try {
-      const result = await api.uploadResume(file)
-      await applyResume(result.text, result.filename)
+      // Kept as a version, with the PDF itself (see the Resume Studio).
+      const result = await api.uploadResumeVersion(file)
+      setProfile((current) => ({ ...current, resumeText: result.text, resumeFileName: result.file_name }))
+      setDraft((current) => ({ ...current, resumeText: result.text, resumeFileName: result.file_name }))
+      await reloadProfile()
       if (result.truncated) {
         setResumeNote('Your resume is long, so only the first part of its text was kept.')
       }
@@ -280,6 +283,7 @@ export default function ProfileView({ onBack }: { onBack?: () => void } = {}) {
             error={resumeError}
             onUpload={(file) => void uploadResume(file)}
             onRemove={removeResume}
+            onOpenStudio={onOpenResumeStudio}
           />
         </div>
       </div>

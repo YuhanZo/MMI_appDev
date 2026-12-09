@@ -28,11 +28,17 @@ export default function ProfileProvider({ children }: { children: ReactNode }) {
     return saved
   }, [userId])
 
+  const reloadProfile = useCallback(async () => {
+    if (userId === null) return
+    const data = await api.getProfile()
+    setLoaded({ userId, profile: data ? fromApi(data) : null })
+  }, [userId])
+
   // Only the current account's profile counts, so nothing shows from a previous one.
   const current = loaded && loaded.userId === userId ? loaded : null
   const value = useMemo<ProfileState>(
-    () => ({ profile: current?.profile ?? null, loading: userId !== null && current === null, saveProfile }),
-    [current, userId, saveProfile],
+    () => ({ profile: current?.profile ?? null, loading: userId !== null && current === null, saveProfile, reloadProfile }),
+    [current, userId, saveProfile, reloadProfile],
   )
   return <ProfileContext.Provider value={value}>{children}</ProfileContext.Provider>
 }
