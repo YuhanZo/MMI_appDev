@@ -13,6 +13,7 @@ import {
   yearWeeks,
 } from './practiceActivity'
 import { displayName, useAuth } from '../auth/authContext'
+import BadgesEntry from '../journey/BadgesEntry'
 import AlbumCover from './AlbumCover'
 import MilestoneDialog from './MilestoneDialog'
 import { dueMilestone, markMilestones, seenMilestones } from './milestones'
@@ -71,7 +72,15 @@ function ActivityCalendar({ year, days, today }: { year: number; days: Map<strin
  * The profile's front page: who the student is, how regularly they practice
  * interviews and how their answers score, with the full career profile one click away.
  */
-export default function ProfileOverview({ onEdit, onOpenAlbum }: { onEdit: () => void; onOpenAlbum: () => void }) {
+export default function ProfileOverview({
+  onEdit,
+  onOpenAlbum,
+  onOpenBadges,
+}: {
+  onEdit: () => void
+  onOpenAlbum: () => void
+  onOpenBadges: () => void
+}) {
   const { user } = useAuth()
   const profile = useProfile().profile ?? emptyProfile(user ? displayName(user) : '')
   const [today] = useState(() => new Date()) // fixed while the page is open
@@ -144,6 +153,7 @@ export default function ProfileOverview({ onEdit, onOpenAlbum }: { onEdit: () =>
             <Icon name="edit" size={16} />
             Edit Profile
           </button>
+          <BadgesEntry onOpen={onOpenBadges} />
         </section>
 
         <div className="profile-streaks">

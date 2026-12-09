@@ -37,6 +37,7 @@ import type {
   ApplicationUpdate,
   CheckInResult,
   JourneyMonth,
+  JourneySummary,
   InterviewStats,
   InterviewSummary,
   Job,
@@ -210,6 +211,10 @@ export const deleteApplication = (id: number) => request<void>(`/api/application
 
 // The profile's Daily Check-in card. `day` is the browser's own date (YYYY-MM-DD).
 export const checkIn = (day: string) => post<CheckInResult>('/api/journey/checkins', { day } satisfies CheckInRequest)
+
+/** The profile's badges and this week against last, weeks starting Monday in the browser's time zone. */
+export const getJourneySummary = (tz = Intl.DateTimeFormat().resolvedOptions().timeZone) =>
+  request<JourneySummary>(`/api/journey/summary?tz=${encodeURIComponent(tz)}`)
 
 /** One month (YYYY-MM) of check-ins and practice, days counted in the browser's time zone. */
 export const getJourneyMonth = (month: string, tz = Intl.DateTimeFormat().resolvedOptions().timeZone) =>
