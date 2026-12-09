@@ -22,48 +22,6 @@
 .resume-card-head { margin-bottom: var(--aivana-space-3); }
 .resume-muted { margin: 0; color: var(--aivana-color-text-secondary); font-size: 13px; }
 
-.resume-editor textarea {
-  width: 100%;
-  min-height: 520px;
-  padding: var(--aivana-space-4);
-  border: 1px solid var(--aivana-color-border-control);
-  border-radius: var(--aivana-radius-md);
-  background: var(--aivana-color-surface-field);
-  color: var(--aivana-color-text-primary);
-  font: 14px/1.6 var(--font-body);
-  resize: vertical;
-}
-
-.resume-save {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--aivana-space-2);
-  margin-top: var(--aivana-space-3);
-}
-
-.resume-save input {
-  flex: 1;
-  min-width: 180px;
-  padding: 8px 10px;
-  border: 1px solid var(--aivana-color-border-hairline);
-  border-radius: var(--aivana-radius-sm);
-  background: var(--aivana-color-surface-field);
-  color: var(--aivana-color-text-primary);
-}
-
-.resume-count { color: var(--aivana-color-text-secondary); font-size: 12px; }
-.resume-count.over { color: var(--aivana-status-danger-text); font-weight: 600; }
-
-.resume-unsaved {
-  padding: 2px 8px;
-  border-radius: var(--aivana-radius-pill);
-  background: var(--aivana-status-warning-bg);
-  color: var(--aivana-status-warning-text);
-  font-size: 12px;
-  font-weight: 600;
-}
-
 /* The list of versions */
 .resume-versions ol {
   display: flex;
@@ -151,7 +109,6 @@
 
 .resume-view-toggle button:disabled { opacity: 0.45; cursor: default; }
 
-.resume-text,
 .resume-diff {
   max-height: 560px;
   margin: 0;
@@ -198,7 +155,6 @@
 
 @media (max-width: 900px) {
   .resume-layout { grid-template-columns: minmax(0, 1fr); }
-  .resume-editor textarea { min-height: 360px; }
 }
 
 /* The PDF, in the browser's own viewer */
@@ -212,8 +168,7 @@
   background: var(--aivana-color-surface-field);
 }
 
-.resume-pdf-note,
-.resume-text-hint {
+.resume-pdf-note {
   margin: 0 0 var(--aivana-space-2);
   color: var(--aivana-color-text-secondary);
   font-size: 13px;
@@ -238,7 +193,7 @@
 .resume-editor-head {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: var(--aivana-space-3);
 }

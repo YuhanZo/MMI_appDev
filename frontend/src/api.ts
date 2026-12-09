@@ -34,7 +34,6 @@ import type {
   CheckInRequest,
   Application,
   ResumeVersion,
-  ResumeVersionInput,
   ResumeSource,
   ResumeVersions,
   ResumeChat,
@@ -226,7 +225,6 @@ export const getInterviewHistory = (since = new Date(0)) =>
 // The Resume Studio: the resume in use (the profile's) and every earlier version of it.
 export const listResumeVersions = () => request<ResumeVersions>('/api/resume/versions')
 export const getResumeVersion = (id: number) => request<ResumeVersion>(`/api/resume/versions/${id}`)
-export const saveResumeVersion = (input: ResumeVersionInput) => post<ResumeVersion>('/api/resume/versions', input)
 export const restoreResumeVersion = (id: number) => post<ResumeVersion>(`/api/resume/versions/${id}/restore`, {})
 // The Resume Studio's AI Mentor tab: a conversation with Aivana about the resume in use.
 export const getResumeChat = () => request<ResumeChat>('/api/resume/chat')

@@ -69,12 +69,6 @@ function mockApi(initial: ResumeVersion[]) {
 
 const versionsList = () => within(within(screen.getByRole('complementary', { name: 'Versions' })).getByRole('list')).getAllByRole('button')
 
-/** Opens the text tab (the studio opens on the PDF) and gives its editor. */
-async function openText() {
-  await userEvent.click(await screen.findByRole('button', { name: 'Text the AI reads' }))
-  return screen.getByRole('textbox', { name: 'Resume text' })
-}
-
 describe('ResumeStudio', () => {
   it('opens the Typst editor and comes back', async () => {
     mockApi([version(1, 'First')])
@@ -88,45 +82,21 @@ describe('ResumeStudio', () => {
     expect(await screen.findByRole('heading', { name: 'Resume Studio' })).toBeInTheDocument()
   })
 
-  it('opens on the resume in use, with its versions', async () => {
-    mockApi([version(2, 'Second'), version(1, 'First', { file_name: 'old.pdf' })])
+  it('opens on the resume in use, as its PDF only, with its versions', async () => {
+    mockApi([version(2, 'Second', { pdf_version_id: 2 }), version(1, 'First', { file_name: 'old.pdf' })])
     render(<ResumeStudio />, { wrapper: account() })
 
-    expect(await openText()).toHaveValue('Second')
+    expect(await screen.findByTitle('Uploaded resume.pdf (PDF)')).toHaveAttribute('src', '/api/resume/versions/2/pdf#view=FitH&navpanes=0')
     expect(versionsList().map((b) => b.textContent)).toEqual([
       expect.stringContaining('Uploaded resume.pdfIn use'),
       expect.stringContaining('Uploaded old.pdf'),
     ])
-    expect(screen.getByRole('button', { name: 'Save version' })).toBeDisabled() // nothing changed
+    // The text the AI reads isn't shown or edited here.
+    expect(screen.queryByRole('button', { name: 'Text the AI reads' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
   })
 
-  it('saves an edit as a new version, with its note, and refreshes the profile', async () => {
-    const fetchMock = mockApi([version(1, 'Python')])
-    const reloadProfile = vi.fn(async () => {})
-    render(<ResumeStudio />, { wrapper: account({ reloadProfile }) })
 
-    const text = await openText()
-    await userEvent.type(text, ', Go')
-    expect(screen.getByText('Unsaved changes')).toBeInTheDocument()
-    await userEvent.type(screen.getByRole('textbox', { name: 'Note for this version' }), 'Tailored for Stripe')
-    await userEvent.click(screen.getByRole('button', { name: 'Save version' }))
-
-    await waitFor(() => expect(screen.queryByText('Unsaved changes')).not.toBeInTheDocument())
-    const post = fetchMock.mock.calls.find(([url, init]) => url === '/api/resume/versions' && init?.method === 'POST')
-    expect(JSON.parse(String(post?.[1]?.body))).toEqual({ text: 'Python, Go', note: 'Tailored for Stripe' })
-    expect(versionsList()[0]).toHaveTextContent('EditedIn use')
-    expect(versionsList()[0]).toHaveTextContent('Tailored for Stripe')
-    expect(reloadProfile).toHaveBeenCalled()
-  })
-
-  it('discards an edit', async () => {
-    mockApi([version(1, 'Python')])
-    render(<ResumeStudio />, { wrapper: account() })
-    const text = await openText()
-    await userEvent.type(text, '!!')
-    await userEvent.click(screen.getByRole('button', { name: 'Discard' }))
-    expect(text).toHaveValue('Python')
-  })
 
   it('compares an earlier version with the resume in use, and restores it after asking', async () => {
     mockApi([version(2, 'Name\nPython, Go'), version(1, 'Name\nPython')])
@@ -139,13 +109,12 @@ describe('ResumeStudio', () => {
     expect(within(changes).getAllByRole('listitem').map((li) => li.className)).toEqual(['same', 'removed', 'added'])
     expect(screen.getByText(/From this version to the resume in use/)).toHaveTextContent('+1 −1 lines')
 
-    await userEvent.click(screen.getByRole('button', { name: 'Text' }))
-    expect(screen.getByText((_, el) => el?.tagName === 'PRE' && el.textContent === 'Name\nPython')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Text' })).not.toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: 'Restore this version' }))
     await userEvent.click(within(screen.getByRole('dialog', { name: 'Restore this version?' })).getByRole('button', { name: 'Restore' }))
-    expect(await openText()).toHaveValue('Name\nPython')
-    expect(versionsList()[0]).toHaveTextContent('RestoredIn use')
+    await waitFor(() => expect(versionsList()[0]).toHaveTextContent('RestoredIn use'))
+    expect(screen.getByRole('region', { name: 'Your resume' })).toBeInTheDocument()
   })
 
   it('has nothing to compare or restore for the version in use', async () => {
@@ -153,7 +122,7 @@ describe('ResumeStudio', () => {
     render(<ResumeStudio />, { wrapper: account() })
     await screen.findByRole('button', { name: 'Upload new version' })
     await userEvent.click(versionsList()[0])
-    expect(await screen.findByRole('button', { name: 'Text' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'PDF' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Compare with current' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Restore this version' })).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Back to your resume' }))
@@ -163,7 +132,7 @@ describe('ResumeStudio', () => {
   it('starts empty without a resume', async () => {
     mockApi([])
     render(<ResumeStudio />, { wrapper: account() })
-    expect(await openText()).toHaveValue('')
+    expect(await screen.findByText('No resume yet. Upload a PDF, or make one with Edit online.')).toBeInTheDocument()
     expect(screen.getByText('Each resume you upload or save shows up here.')).toBeInTheDocument()
   })
 
@@ -176,14 +145,11 @@ describe('ResumeStudio', () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
-  it('shows the PDF of the resume in use, and its text on the other tab', async () => {
-    mockApi([version(3, 'PDF text', { pdf_version_id: 3, file_name: 'alex.pdf' })])
+  it('only takes PDFs for upload', async () => {
+    mockApi([version(1, 'Old')])
     render(<ResumeStudio />, { wrapper: account() })
-    const pdf = await screen.findByTitle('Uploaded alex.pdf (PDF)')
-    expect(pdf).toHaveAttribute('src', '/api/resume/versions/3/pdf#view=FitH&navpanes=0')
-    expect(screen.getByRole('button', { name: 'PDF' })).toHaveAttribute('aria-pressed', 'true')
-    await userEvent.click(screen.getByRole('button', { name: 'Text the AI reads' }))
-    expect(screen.getByRole('textbox', { name: 'Resume text' })).toHaveValue('PDF text')
+    await screen.findByRole('button', { name: 'Upload new version' })
+    expect(screen.getByLabelText('Resume file to upload')).toHaveAttribute('accept', '.pdf,application/pdf')
   })
 
   it('says an edited version still shows the PDF from before its edits', async () => {
@@ -196,7 +162,7 @@ describe('ResumeStudio', () => {
   it('explains why a Word resume has no PDF', async () => {
     mockApi([version(1, 'Word text', { file_name: 'cv.docx' })])
     render(<ResumeStudio />, { wrapper: account() })
-    expect(await screen.findByText(/came from a Word file, which browsers can't show/)).toBeInTheDocument()
+    expect(await screen.findByText(/This version came from a Word file/)).toBeInTheDocument()
   })
 
   it('uploads a new version and shows its PDF', async () => {
@@ -217,13 +183,12 @@ describe('ResumeStudio', () => {
     render(<ResumeStudio />, { wrapper: account() })
     await screen.findByRole('button', { name: 'Upload new version' })
     expect(versionsList()[1]).toHaveTextContent('Earlier resume')
-    expect(versionsList()[1]).toHaveTextContent('Text only')
+    expect(versionsList()[1]).toHaveTextContent('No PDF')
     expect(versionsList()[0]).toHaveTextContent('PDF')
 
     await userEvent.click(versionsList()[1])
     expect(await screen.findByRole('button', { name: 'PDF' })).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getByText(/saved before files were kept, so only its text is here/)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Text' })).toBeInTheDocument()
+    expect(screen.getByText(/saved before files were kept/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Compare with current' })).toBeInTheDocument()
   })
 
