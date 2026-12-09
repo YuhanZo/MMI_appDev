@@ -3,8 +3,8 @@
 /* The top bar spans the window; the sidebar and page sit in a centered column at most
    --page-max wide, with at least --page-gutter of space on each side. */
 .app {
-  --page-max: 1440px;
-  --page-gutter: clamp(16px, 3vw, 48px);
+  --page-max: 1600px; /* past this the page stays centered, the rest going to both sides */
+  --page-gutter: clamp(6px, 0.6vw, 10px); /* the space left of the sidebar and right of the panel */
   --sidebar-width: 256px;
   display: grid;
   grid-template-columns:
