@@ -1,0 +1,260 @@
+import { useEffect, useId, useMemo, useState } from 'react'
+import * as api from '../../api'
+import { Icon } from '../../icons'
+import type { Application, ApplicationInput, ApplicationStatus } from '../../types'
+import { useAuth } from '../auth/authContext'
+import ApplicationDialog from './ApplicationDialog'
+import { applicationsCsv } from './csv'
+import { STATUS_LABEL, STATUSES } from './statuses'
+import './applications.css'
+
+type Filter = 'all' | ApplicationStatus
+
+/** Newest application date first; ones without a date last, newest added first. */
+function byDate(a: Application, b: Application) {
+  if (a.applied_on !== b.applied_on) {
+    if (a.applied_on === null) return 1
+    if (b.applied_on === null) return -1
+    return a.applied_on < b.applied_on ? 1 : -1
+  }
+  return b.id - a.id
+}
+
+const shortDate = (day: string) =>
+  new Date(`${day}T12:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
+
+function download(name: string, text: string) {
+  const url = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }))
+  const a = document.createElement('a')
+  a.href = url
+  a.download = name
+  a.click()
+  URL.revokeObjectURL(url)
+}
+
+function ConfirmDelete({ application, onConfirm, onClose }: { application: Application; onConfirm: () => void; onClose: () => void }) {
+  const titleId = useId()
+  return (
+    <div className="modal-backdrop" onKeyDown={(e) => e.key === 'Escape' && onClose()}>
+      <div className="modal" role="dialog" aria-modal="true" aria-labelledby={titleId}>
+        <h2 id={titleId}>Delete this application?</h2>
+        <p>
+          {application.role} at {application.company} will be removed for good.
+        </p>
+        <div className="modal-actions">
+          <button type="button" className="btn-outline" onClick={onClose} autoFocus>
+            Cancel
+          </button>
+          <button type="button" className="btn-filled danger" onClick={onConfirm}>
+            Delete
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/**
+ * The Applications page: job applications the student tracks by hand, with their status
+ * changed right in the table, a filter by status, and an export to CSV.
+ */
+export default function ApplicationsView() {
+  const { user, requireSignIn } = useAuth()
+  const [applications, setApplications] = useState<Application[] | null>(null)
+  const [loadError, setLoadError] = useState(false)
+  const [error, setError] = useState('')
+  const [filter, setFilter] = useState<Filter>('all')
+  const [dialog, setDialog] = useState<{ editing: Application | null } | null>(null)
+  const [deleting, setDeleting] = useState<Application | null>(null)
+
+  useEffect(() => {
+    if (!user) return
+    let cancelled = false
+    api
+      .listApplications()
+      .then((list) => !cancelled && setApplications(list))
+      .catch(() => !cancelled && setLoadError(true))
+    return () => {
+      cancelled = true
+    }
+  }, [user])
+
+  const sorted = useMemo(() => [...(applications ?? [])].sort(byDate), [applications])
+  const shown = filter === 'all' ? sorted : sorted.filter((a) => a.status === filter)
+  const count = (s: Filter) => (s === 'all' ? sorted.length : sorted.filter((a) => a.status === s).length)
+
+  if (!user) {
+    return (
+      <div className="applications">
+        <div className="page-head">
+          <h1>Applications</h1>
+        </div>
+        <div className="applications-empty">
+          <p>Sign in to keep track of the jobs you apply to.</p>
+          <button type="button" className="btn-filled" onClick={() => void requireSignIn()}>
+            Sign in
+          </button>
+        </div>
+      </div>
+    )
+  }
+
+  const replace = (updated: Application) =>
+    setApplications((list) => list?.map((a) => (a.id === updated.id ? updated : a)) ?? null)
+
+  async function save(input: ApplicationInput) {
+    const editing = dialog?.editing
+    if (editing) replace(await api.updateApplication(editing.id, input))
+    else {
+      const added = await api.addApplication(input)
+      setApplications((list) => [added, ...(list ?? [])])
+    }
+    setDialog(null)
+  }
+
+  async function changeStatus(application: Application, status: ApplicationStatus) {
+    setError('')
+    replace({ ...application, status }) // shown at once; put back if the server says no
+    try {
+      replace(await api.updateApplication(application.id, { status }))
+    } catch {
+      replace(application)
+      setError(`Couldn't change the status of ${application.role} at ${application.company}.`)
+    }
+  }
+
+  async function remove(application: Application) {
+    setDeleting(null)
+    setError('')
+    try {
+      await api.deleteApplication(application.id)
+      setApplications((list) => list?.filter((a) => a.id !== application.id) ?? null)
+    } catch {
+      setError(`Couldn't delete ${application.role} at ${application.company}.`)
+    }
+  }
+
+  return (
+    <div className="applications">
+      <div className="page-head applications-head">
+        <h1>Applications</h1>
+        <div className="applications-actions">
+          <button
+            type="button"
+            className="btn-outline"
+            disabled={shown.length === 0}
+            onClick={() => download('applications.csv', applicationsCsv(shown))}
+          >
+            Export CSV
+          </button>
+          <button type="button" className="btn-filled" onClick={() => setDialog({ editing: null })}>
+            + Add application
+          </button>
+        </div>
+      </div>
+
+      <div className="applications-toolbar">
+        <div className="applications-filters" role="group" aria-label="Status">
+          {(['all', ...STATUSES] as Filter[]).map((s) => (
+            <button
+              key={s}
+              type="button"
+              aria-pressed={filter === s}
+              className={`applications-filter${filter === s ? ' active' : ''}`}
+              onClick={() => setFilter(s)}
+            >
+              {s === 'all' ? 'All' : STATUS_LABEL[s]}{' '}
+              <span className="applications-count">{count(s)}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
+
+      {loadError ? (
+        <p className="error" role="alert">
+          Couldn't load your applications. Is the backend running?
+        </p>
+      ) : applications === null ? (
+        <p className="applications-note">Loading your applications…</p>
+      ) : applications.length === 0 ? (
+        <div className="applications-empty">
+          <p>Track every job you apply to, from wishlist to offer.</p>
+          <button type="button" className="btn-filled" onClick={() => setDialog({ editing: null })}>
+            + Add your first application
+          </button>
+        </div>
+      ) : shown.length === 0 ? (
+        <p className="applications-note">No applications with this status.</p>
+      ) : (
+        <table className="applications-table">
+          <thead>
+            <tr>
+              <th scope="col">Company</th>
+              <th scope="col">Role</th>
+              <th scope="col">Status</th>
+              <th scope="col">Applied</th>
+              <th scope="col">Notes</th>
+              <th scope="col">
+                <span className="visually-hidden">Actions</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {shown.map((a) => (
+              <tr key={a.id}>
+                <td data-label="Company" className="applications-company">
+                  {a.link ? (
+                    <a href={a.link} target="_blank" rel="noopener noreferrer">
+                      {a.company}
+                      <Icon name="open" size={14} />
+                    </a>
+                  ) : (
+                    a.company
+                  )}
+                </td>
+                <td data-label="Role">{a.role}</td>
+                <td data-label="Status">
+                  <select
+                    className={`applications-status status-${a.status}`}
+                    aria-label={`Status of ${a.role} at ${a.company}`}
+                    value={a.status}
+                    onChange={(e) => void changeStatus(a, e.target.value as ApplicationStatus)}
+                  >
+                    {STATUSES.map((s) => (
+                      <option key={s} value={s}>
+                        {STATUS_LABEL[s]}
+                      </option>
+                    ))}
+                  </select>
+                </td>
+                <td data-label="Applied" className="applications-date">
+                  {a.applied_on ? shortDate(a.applied_on) : '—'}
+                </td>
+                <td data-label="Notes" className="applications-notes" title={a.notes || undefined}>
+                  {a.notes}
+                </td>
+                <td className="applications-row-actions">
+                  <button type="button" aria-label={`Edit ${a.role} at ${a.company}`} onClick={() => setDialog({ editing: a })}>
+                    <Icon name="edit" size={16} />
+                  </button>
+                  <button type="button" aria-label={`Delete ${a.role} at ${a.company}`} onClick={() => setDeleting(a)}>
+                    <Icon name="trash" size={16} />
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+
+      {dialog && <ApplicationDialog editing={dialog.editing} onSave={save} onClose={() => setDialog(null)} />}
+      {deleting && <ConfirmDelete application={deleting} onConfirm={() => void remove(deleting)} onClose={() => setDeleting(null)} />}
+    </div>
+  )
+}

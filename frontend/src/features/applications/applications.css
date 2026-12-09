@@ -1,0 +1,243 @@
+/* The Applications page: the title with its actions, the status filters, then the table. */
+.applications-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--aivana-space-3);
+}
+
+.applications-toolbar {
+  margin-bottom: var(--aivana-space-4);
+}
+
+.applications-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--aivana-space-1);
+}
+
+.applications-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border: 1px solid var(--aivana-color-border-hairline);
+  border-radius: var(--aivana-radius-pill);
+  background: var(--aivana-color-surface-card);
+  color: var(--aivana-color-text-secondary);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.applications-filter:hover { color: var(--aivana-color-text-primary); }
+
+.applications-filter.active {
+  border-color: var(--aivana-color-action-primary);
+  color: var(--aivana-color-text-primary);
+  font-weight: 600;
+}
+
+.applications-count {
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: var(--aivana-radius-pill);
+  background: var(--aivana-color-surface-row);
+  color: var(--aivana-color-text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.applications-actions {
+  display: flex;
+  gap: var(--aivana-space-2);
+}
+
+.applications-note {
+  margin: 0;
+  color: var(--aivana-color-text-secondary);
+}
+
+.applications-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--aivana-space-3);
+  padding: var(--aivana-space-12) var(--aivana-space-4);
+  border: 1px dashed var(--aivana-color-border-hairline);
+  border-radius: var(--aivana-radius-lg);
+  background: var(--aivana-color-surface-card);
+  color: var(--aivana-color-text-secondary);
+  text-align: center;
+}
+
+.applications-empty p { margin: 0; }
+
+.applications-table {
+  width: 100%;
+  border: 1px solid var(--aivana-color-border-hairline);
+  border-radius: var(--aivana-radius-lg);
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: hidden;
+  background: var(--aivana-color-surface-card);
+}
+
+.applications-table th {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--aivana-color-border-hairline);
+  color: var(--aivana-color-text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.applications-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--aivana-color-border-hairline);
+  vertical-align: middle;
+}
+
+.applications-table tbody tr:last-child td { border-bottom: 0; }
+.applications-table tbody tr:hover td { background: var(--aivana-color-surface-row); }
+
+.applications-company { font-weight: 600; }
+
+.applications-company a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--aivana-color-text-primary);
+  text-decoration: none;
+}
+
+.applications-company a:hover { color: var(--aivana-color-action-link); text-decoration: underline; }
+.applications-company a svg { color: var(--aivana-color-text-secondary); }
+
+.applications-date {
+  color: var(--aivana-color-text-secondary);
+  white-space: nowrap;
+}
+
+.applications-notes {
+  max-width: 260px;
+  overflow: hidden;
+  color: var(--aivana-color-text-secondary);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The status, changed right in the table: a coloured pill that is a select */
+.applications-status {
+  padding: 3px 24px 3px 10px;
+  border: 1px solid var(--pill-border);
+  border-radius: var(--aivana-radius-pill);
+  background-color: var(--pill-bg);
+  color: var(--pill-text);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.status-wishlist { --pill-bg: var(--aivana-status-neutral-bg); --pill-border: var(--aivana-status-neutral-border); --pill-text: var(--aivana-status-neutral-text); }
+.status-applied { --pill-bg: var(--aivana-status-info-bg); --pill-border: var(--aivana-status-info-border); --pill-text: var(--aivana-status-info-text); }
+.status-oa { --pill-bg: color-mix(in srgb, var(--aivana-color-accent-violet) 10%, var(--aivana-color-surface-card)); --pill-border: color-mix(in srgb, var(--aivana-color-accent-violet) 35%, transparent); --pill-text: var(--aivana-color-accent-violet); }
+.status-interview { --pill-bg: var(--aivana-status-warning-bg); --pill-border: var(--aivana-status-warning-border); --pill-text: var(--aivana-status-warning-text); }
+.status-offer { --pill-bg: var(--aivana-status-success-bg); --pill-border: var(--aivana-status-success-border); --pill-text: var(--aivana-status-success-text); }
+.status-rejected { --pill-bg: var(--aivana-status-danger-bg); --pill-border: var(--aivana-status-danger-border); --pill-text: var(--aivana-status-danger-text); }
+
+.applications-row-actions {
+  width: 1%;
+  white-space: nowrap;
+  text-align: right;
+}
+
+.applications-row-actions button {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--aivana-color-text-secondary);
+  cursor: pointer;
+}
+
+.applications-row-actions button:hover {
+  background: var(--aivana-color-surface-field);
+  color: var(--aivana-color-text-primary);
+}
+
+/* The add / edit dialog */
+.application-dialog { width: min(560px, calc(100vw - 32px)); }
+
+.application-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--aivana-space-3);
+  margin: var(--aivana-space-4) 0;
+}
+
+.application-fields label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.application-fields .wide { grid-column: 1 / -1; }
+
+.application-fields input,
+.application-fields select,
+.application-fields textarea {
+  padding: 8px 10px;
+  border: 1px solid var(--aivana-color-border-control);
+  border-radius: var(--aivana-radius-sm);
+  background: var(--aivana-color-surface-field);
+  color: var(--aivana-color-text-primary);
+  font-weight: 400;
+}
+
+.application-fields textarea { resize: vertical; }
+.application-fields [aria-invalid='true'] { border-color: var(--aivana-status-danger-text); }
+
+.application-hint {
+  color: var(--aivana-status-danger-text);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.btn-filled.danger { background: var(--aivana-status-danger-text); }
+
+/* Narrow screens: each application a card instead of a table row */
+@media (max-width: 700px) {
+  .applications-table,
+  .applications-table tbody,
+  .applications-table tr,
+  .applications-table td {
+    display: block;
+  }
+
+  .applications-table { border: 0; background: none; }
+  .applications-table thead { display: none; }
+
+  .applications-table tr {
+    position: relative;
+    margin-bottom: var(--aivana-space-3);
+    padding: var(--aivana-space-3);
+    border: 1px solid var(--aivana-color-border-hairline);
+    border-radius: var(--aivana-radius-lg);
+    background: var(--aivana-color-surface-card);
+  }
+
+  .applications-table tbody tr:hover td { background: none; }
+  .applications-table td { padding: 3px 0; border: 0; }
+  .applications-notes { max-width: none; white-space: normal; }
+  .applications-row-actions { position: absolute; top: 8px; right: 8px; width: auto; }
+
+  .application-fields { grid-template-columns: minmax(0, 1fr); }
+}

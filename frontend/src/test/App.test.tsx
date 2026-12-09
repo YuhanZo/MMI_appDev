@@ -453,7 +453,7 @@ describe('App', () => {
 
     const nav = screen.getByRole('navigation', { name: 'Sections' })
     const items = within(nav).getAllByRole('button').map((b) => b.textContent)
-    expect(items).toEqual(['Home', 'Job Search', 'Behavioral Interview', 'Technical Interview', 'Community'])
+    expect(items).toEqual(['Home', 'Job Search', 'Behavioral Interview', 'Technical Interview', 'Applications', 'Community'])
     expect(screen.queryByRole('heading', { name: 'Benchmark' })).not.toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Scenario Test' })).not.toBeInTheDocument()
   })

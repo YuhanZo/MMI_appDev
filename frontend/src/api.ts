@@ -32,6 +32,9 @@ import type {
   InterviewQuestion,
   InterviewHistoryItem,
   CheckInRequest,
+  Application,
+  ApplicationInput,
+  ApplicationUpdate,
   CheckInResult,
   JourneyMonth,
   InterviewStats,
@@ -197,6 +200,13 @@ export const getDetailedFeedback = (answer: DetailedFeedbackRequest) =>
 /** Every practice interview started since `since` (default: all of them), oldest first. */
 export const getInterviewHistory = (since = new Date(0)) =>
   request<InterviewHistoryItem[]>(`/api/interview/history?since=${encodeURIComponent(since.toISOString())}`)
+
+// The Applications page: job applications tracked by hand.
+export const listApplications = () => request<Application[]>('/api/applications')
+export const addApplication = (input: ApplicationInput) => post<Application>('/api/applications', input)
+export const updateApplication = (id: number, changes: ApplicationUpdate) =>
+  request<Application>(`/api/applications/${id}`, { method: 'PATCH', body: JSON.stringify(changes) })
+export const deleteApplication = (id: number) => request<void>(`/api/applications/${id}`, { method: 'DELETE' })
 
 // The profile's Daily Check-in card. `day` is the browser's own date (YYYY-MM-DD).
 export const checkIn = (day: string) => post<CheckInResult>('/api/journey/checkins', { day } satisfies CheckInRequest)

@@ -9,6 +9,7 @@ import BenchmarkView from './features/benchmark/BenchmarkView'
 import CommunityView, { type OpenTopicRequest } from './features/community/CommunityView'
 import NotificationsMenu from './features/community/NotificationsMenu'
 import CheckInMenu from './features/journey/CheckInMenu'
+import ApplicationsView from './features/applications/ApplicationsView'
 import { useCommunityUnread } from './features/community/useCommunityUnread'
 import InterviewWorkspace, {
   type InterviewLaunchRequest,
@@ -24,7 +25,16 @@ import TypingTitle from './TypingTitle'
 
 import type { InterviewMode, Job } from './types'
 
-type View = 'home' | 'jobs' | 'behavioral' | 'technical' | 'community' | 'benchmark' | 'scenarios' | 'profile'
+type View =
+  | 'home'
+  | 'jobs'
+  | 'behavioral'
+  | 'technical'
+  | 'applications'
+  | 'community'
+  | 'benchmark'
+  | 'scenarios'
+  | 'profile'
 
 // Benchmark and Scenario Test compared Aivana with a general model while we evaluated it. They
 // are hidden from the app but kept: set VITE_SHOW_LAB_PAGES=1 in frontend/.env.local (and restart
@@ -37,6 +47,7 @@ const ALL_NAV: { view: View; label: string; icon: IconName }[] = [
   { view: 'jobs', label: 'Job Search', icon: 'work' },
   { view: 'behavioral', label: 'Behavioral Interview', icon: 'mic' },
   { view: 'technical', label: 'Technical Interview', icon: 'search' },
+  { view: 'applications', label: 'Applications', icon: 'assignment' },
   { view: 'community', label: 'Community', icon: 'comment' },
   { view: 'benchmark', label: 'Benchmark', icon: 'chart' },
   { view: 'scenarios', label: 'Scenario Test', icon: 'flask' },
@@ -454,6 +465,10 @@ function Workspace() {
             }
             onTryOtherMode={(m, company, position) => launchInterview(m, company, position, interviewJob?.title ?? null)}
           />
+        </section>
+        <section hidden={shownView !== 'applications'}>
+          {/* Loaded afresh each visit and for each account */}
+          {shownView === 'applications' && <ApplicationsView key={pageKey} />}
         </section>
         <section hidden={shownView !== 'community'}>
           <CommunityView key={pageKey} unread={unread.topics} onActivity={unread.refresh} openRequest={openTopic} />
