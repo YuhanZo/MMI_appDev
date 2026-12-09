@@ -453,7 +453,9 @@ describe('App', () => {
 
     const nav = screen.getByRole('navigation', { name: 'Sections' })
     const items = within(nav).getAllByRole('button').map((b) => b.textContent)
-    expect(items).toEqual(['Home', 'Job Search', 'Behavioral Interview', 'Technical Interview', 'Applications', 'Resume Studio', 'Community'])
+    expect(items).toEqual(['Home', 'Job Search', 'Behavioral Interview', 'Technical Interview', 'Community', 'Applications', 'Resume Studio'])
+    // The account's own career material is its own group
+    expect(within(nav).getByRole('heading', { name: 'My Career' })).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Benchmark' })).not.toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Scenario Test' })).not.toBeInTheDocument()
   })

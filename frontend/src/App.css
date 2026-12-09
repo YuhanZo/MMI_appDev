@@ -125,6 +125,16 @@
   color: var(--aivana-color-action-link);
 }
 
+/* A titled group of sections (My Career): a hairline above it, the title lined up with the icons */
+.nav-group {
+  margin: var(--aivana-space-3) var(--aivana-space-2) var(--aivana-space-1);
+  padding: var(--aivana-space-4) var(--aivana-space-2) 0;
+  border-top: 1px solid var(--aivana-color-border-hairline);
+  color: var(--aivana-color-text-secondary);
+  font-size: 13px;
+  font-weight: 600;
+}
+
 /* Unread replies in the Community */
 .nav-badge {
   min-width: 20px;
@@ -777,6 +787,19 @@
 
   .nav-item {
     flex-shrink: 0;
+  }
+
+  /* No room for the title in a row: a thin divider before the group instead */
+  .nav-group {
+    flex: none;
+    align-self: stretch;
+    width: 1px;
+    margin: var(--aivana-space-2) var(--aivana-space-1);
+    padding: 0;
+    overflow: hidden;
+    background: var(--aivana-color-border-hairline);
+    color: transparent;
+    font-size: 0;
   }
 
   .nav-item.active {

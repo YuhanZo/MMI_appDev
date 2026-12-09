@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
 import './App.css'
 // Aivana's mark, as served by developers.aivana.ai/favicon.svg
 import aivanaMark from './assets/aivana-mark.svg'
@@ -44,16 +44,18 @@ type View =
 const SHOW_LAB_PAGES = import.meta.env.VITE_SHOW_LAB_PAGES === '1'
 const LAB_VIEWS: View[] = ['benchmark', 'scenarios']
 
-const ALL_NAV: { view: View; label: string; icon: IconName }[] = [
+// `group` starts a titled group in the sidebar: the account's own career material comes
+// after the tools and the community, under My Career.
+const ALL_NAV: { view: View; label: string; icon: IconName; group?: string }[] = [
   { view: 'home', label: 'Home', icon: 'sparkle' },
   { view: 'jobs', label: 'Job Search', icon: 'work' },
   { view: 'behavioral', label: 'Behavioral Interview', icon: 'mic' },
   { view: 'technical', label: 'Technical Interview', icon: 'search' },
-  { view: 'applications', label: 'Applications', icon: 'assignment' },
-  { view: 'resume', label: 'Resume Studio', icon: 'file' },
   { view: 'community', label: 'Community', icon: 'comment' },
   { view: 'benchmark', label: 'Benchmark', icon: 'chart' },
   { view: 'scenarios', label: 'Scenario Test', icon: 'flask' },
+  { view: 'applications', label: 'Applications', icon: 'assignment', group: 'My Career' },
+  { view: 'resume', label: 'Resume Studio', icon: 'file' },
 ]
 const NAV = ALL_NAV.filter((item) => SHOW_LAB_PAGES || !LAB_VIEWS.includes(item.view))
 
@@ -405,22 +407,24 @@ function Workspace() {
 
       <nav className="sidebar" aria-label="Sections">
         {NAV.map((n) => (
-          <button
-            key={n.view}
-            type="button"
-            className={`nav-item${shownView === n.view ? ' active' : ''}`}
-            aria-current={shownView === n.view ? 'page' : undefined}
-            onClick={() => openView(n.view)}
-          >
-            <Icon name={n.icon} />
-            {n.label}
-            {n.view === 'community' && unread.topics > 0 && (
-              <span className="nav-badge" title={`${unread.topics} ${unread.topics === 1 ? 'topic has' : 'topics have'} unread replies`}>
-                {unread.topics}
-                <span className="visually-hidden"> unread</span>
-              </span>
-            )}
-          </button>
+          <Fragment key={n.view}>
+            {n.group && <h2 className="nav-group">{n.group}</h2>}
+            <button
+              type="button"
+              className={`nav-item${shownView === n.view ? ' active' : ''}`}
+              aria-current={shownView === n.view ? 'page' : undefined}
+              onClick={() => openView(n.view)}
+            >
+              <Icon name={n.icon} />
+              {n.label}
+              {n.view === 'community' && unread.topics > 0 && (
+                <span className="nav-badge" title={`${unread.topics} ${unread.topics === 1 ? 'topic has' : 'topics have'} unread replies`}>
+                  {unread.topics}
+                  <span className="visually-hidden"> unread</span>
+                </span>
+              )}
+            </button>
+          </Fragment>
         ))}
       </nav>
 
