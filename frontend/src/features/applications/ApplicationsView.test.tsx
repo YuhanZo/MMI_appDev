@@ -50,7 +50,9 @@ function mockApi(initial: Application[], { fail = false } = {}) {
 }
 
 const rows = () => within(screen.getByRole('table')).getAllByRole('row').slice(1)
-const companies = () => rows().map((r) => within(r).getAllByRole('cell')[0].textContent)
+const cells = (column: number) => rows().map((r) => within(r).getAllByRole('cell')[column].textContent)
+const numbers = () => cells(0)
+const companies = () => cells(1)
 
 describe('ApplicationsView', () => {
   it('lists applications by date, newest first, undated last, with counts per status', async () => {
@@ -71,6 +73,27 @@ describe('ApplicationsView', () => {
     expect(companies()).toEqual(['Undated'])
     await userEvent.click(screen.getByRole('button', { name: 'Offer 0' }))
     expect(screen.getByText('No applications with this status.')).toBeInTheDocument()
+  })
+
+  it('numbers the rows as shown, again after filtering or deleting', async () => {
+    mockApi([
+      app({ company: 'A', applied_on: '2026-12-03', status: 'offer' }),
+      app({ company: 'B', applied_on: '2026-12-02' }),
+      app({ company: 'C', applied_on: '2026-12-01', status: 'offer' }),
+    ])
+    render(<ApplicationsView />, { wrapper: account() })
+
+    await screen.findByRole('table')
+    expect(numbers()).toEqual(['1', '2', '3'])
+    await userEvent.click(screen.getByRole('button', { name: 'Offer 2' }))
+    expect(companies()).toEqual(['A', 'C'])
+    expect(numbers()).toEqual(['1', '2'])
+
+    await userEvent.click(screen.getByRole('button', { name: 'All 3' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Delete Backend Engineer at A' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    await waitFor(() => expect(companies()).toEqual(['B', 'C']))
+    expect(numbers()).toEqual(['1', '2'])
   })
 
   it('changes a status right in the table', async () => {

@@ -104,6 +104,15 @@
 
 .applications-company { font-weight: 600; }
 
+.applications-table .applications-index {
+  width: 1%;
+  padding-right: 0;
+  color: var(--aivana-color-text-secondary);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
 .applications-company a {
   display: inline-flex;
   align-items: center;
@@ -238,6 +247,8 @@
   .applications-table td { padding: 3px 0; border: 0; }
   .applications-notes { max-width: none; white-space: normal; }
   .applications-row-actions { position: absolute; top: 8px; right: 8px; width: auto; }
+  .applications-table td.applications-index { font-size: 12px; text-align: left; }
+  .applications-table td.applications-index::before { content: '#'; }
 
   .application-fields { grid-template-columns: minmax(0, 1fr); }
 }

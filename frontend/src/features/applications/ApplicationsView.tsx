@@ -195,6 +195,9 @@ export default function ApplicationsView() {
         <table className="applications-table">
           <thead>
             <tr>
+              <th scope="col" className="applications-index">
+                #
+              </th>
               <th scope="col">Company</th>
               <th scope="col">Role</th>
               <th scope="col">Status</th>
@@ -206,8 +209,10 @@ export default function ApplicationsView() {
             </tr>
           </thead>
           <tbody>
-            {shown.map((a) => (
+            {shown.map((a, i) => (
               <tr key={a.id}>
+                {/* Numbers the rows as shown (after the status filter); not stored. */}
+                <td className="applications-index">{i + 1}</td>
                 <td data-label="Company" className="applications-company">
                   {a.link ? (
                     <a href={a.link} target="_blank" rel="noopener noreferrer">
