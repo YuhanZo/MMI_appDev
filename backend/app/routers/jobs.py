@@ -9,7 +9,16 @@ from app.auth.models import User
 from app.db import get_db
 from app.fit_analysis import analyze_fit
 from app.models import SearchLog
-from app.schemas import FitAnalysisRequest, FitAnalysisResult, Job, JobSearchRequest, JobSummary, JobSummaryRequest
+from app.schemas import (
+    FitAnalysisRequest,
+    FitAnalysisResult,
+    Job,
+    JobFeed,
+    JobFeedRow,
+    JobSearchRequest,
+    JobSummary,
+    JobSummaryRequest,
+)
 
 router = APIRouter(prefix="/api/jobs", tags=["jobs"])
 
@@ -44,6 +53,33 @@ def _mock_search(req: JobSearchRequest) -> list[Job]:
     """Filters the placeholder list by job function so the UI has something to react to."""
     needles = [f.lower() for f in req.job_functions]
     return [j for j in mock_data.JOBS if any(n in j.title.lower() for n in needles)] or mock_data.JOBS
+
+
+@router.get("/feed", response_model=JobFeed)
+async def job_feed() -> JobFeed:
+    """Recommended jobs shown before any search: the same shared rows for everyone
+    (cached 3 days), so they cost a few JSearch requests for the whole app. Canned jobs
+    in mock mode. Not logged: nobody searched."""
+    if settings.job_api_mode == "mock":
+        return _mock_feed()
+    try:
+        rows = await job_api.job_feed(settings.jsearch_api_key)
+    except job_api.JobApiError as e:
+        raise HTTPException(status_code=502, detail={"message": str(e), "code": "job_api_error"}) from e
+    return JobFeed(rows=[JobFeedRow(**row) for row in rows])
+
+
+def _mock_feed() -> JobFeed:
+    jobs = {
+        "latest": mock_data.JOBS,
+        "remote": [j for j in mock_data.JOBS if j.work_model == "remote"],
+    }
+    return JobFeed(
+        rows=[
+            JobFeedRow(key=r["key"], title=r["title"], subtitle=r["subtitle"], jobs=jobs[r["key"]])
+            for r in job_api.FEED_ROWS
+        ]
+    )
 
 
 @router.post("/fit-analysis", response_model=FitAnalysisResult)

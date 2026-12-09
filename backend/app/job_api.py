@@ -22,6 +22,25 @@ JSEARCH_URL = "https://api.openwebninja.com/jsearch/search-v2"
 CACHE_DIR = Path(__file__).resolve().parent.parent / ".job_cache"
 CACHE_VERSION = "v2"  
 CACHE_TTL_SECONDS = 24 * 60 * 60
+FEED_CACHE_TTL_SECONDS = 3 * 24 * 60 * 60
+
+# The recommendations Job Search shows before any search. Every user sees the same rows,
+# so each row costs one JSearch request per cache period for the whole app, not per user
+# (the quota is 200 a month). Personal searches go through the Search button instead.
+FEED_ROWS = [
+    {
+        "key": "latest",
+        "title": "Latest postings",
+        "subtitle": "Software Engineer Intern · Columbus, OH",
+        "params": {"query": "Software Engineer Intern in Columbus, OH"},
+    },
+    {
+        "key": "remote",
+        "title": "Remote picks",
+        "subtitle": "Software Engineer · United States",
+        "params": {"query": "Software Engineer in United States", "work_from_home": "true"},
+    },
+]
 
 JOB_TYPES = {
     "full_time": "FULLTIME",
@@ -157,6 +176,7 @@ def to_job(raw: dict[str, Any]) -> dict[str, Any] | None:
         "url": raw.get("job_apply_link") or raw.get("job_google_link") or "",
         "company_logo": raw.get("employer_logo") or "",
         "posted_at": raw.get("job_posted_at") or "",
+        "posted_at_utc": raw.get("job_posted_at_datetime_utc") or "",
         "employment_type": raw.get("job_employment_type") or "",
         "work_model": work_model_of(raw) if known else "",
         "salary": salary_text(raw),
@@ -186,9 +206,11 @@ def _cache_path(params: dict[str, str]) -> Path:
     return CACHE_DIR / f"{CACHE_VERSION}-{key}.json"
 
 
-async def _fetch_listings(params: dict[str, str], api_key: str) -> list[dict[str, Any]]:
+async def _fetch_listings(
+    params: dict[str, str], api_key: str, ttl: int = CACHE_TTL_SECONDS
+) -> list[dict[str, Any]]:
     cached = _cache_path(params)
-    if cached.exists() and time.time() - cached.stat().st_mtime < CACHE_TTL_SECONDS:
+    if cached.exists() and time.time() - cached.stat().st_mtime < ttl:
         return json.loads(cached.read_text(encoding="utf-8"))
 
     try:
@@ -223,3 +245,34 @@ async def search_jobs(req: SearchFilters, api_key: str) -> list[dict[str, str]]:
 
     jobs = (to_job(raw) for raw in filter_listings(merged, req))
     return [job for job in jobs if job]
+
+
+async def job_feed(api_key: str) -> list[dict[str, Any]]:
+    """The shared recommendation rows, each {key, title, subtitle, jobs}. A row whose
+    request fails is left out; if every row fails, the first error is raised."""
+    if not api_key:
+        raise JobApiError("JSEARCH_API_KEY is not set in backend/.env")
+
+    batches = await asyncio.gather(
+        *(_fetch_listings(row["params"], api_key, ttl=FEED_CACHE_TTL_SECONDS) for row in FEED_ROWS),
+        return_exceptions=True,
+    )
+    rows, errors = [], []
+    for row, batch in zip(FEED_ROWS, batches):
+        if isinstance(batch, JobApiError):
+            errors.append(batch)
+            continue
+        if isinstance(batch, BaseException):
+            raise batch
+        jobs = [job for job in map(to_job, batch) if job]
+        if row["params"].get("work_from_home"):
+            # JSearch only returned remote jobs, but often leaves job_is_remote false.
+            for job in jobs:
+                job["work_model"] = "remote"
+        if row["key"] == "latest":
+            # ISO times sort as text; postings without a time go last.
+            jobs.sort(key=lambda job: job["posted_at_utc"], reverse=True)
+        rows.append({"key": row["key"], "title": row["title"], "subtitle": row["subtitle"], "jobs": jobs})
+    if errors and not rows:
+        raise errors[0]
+    return rows

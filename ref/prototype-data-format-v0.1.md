@@ -56,6 +56,7 @@ Normalized job data returned to the frontend.
   "url": "https://example.com/job/001",
   "company_logo": "https://example.com/logo.png",
   "posted_at": "1 day ago",
+  "posted_at_utc": "2026-12-08T00:00:00.000Z",
   "employment_type": "Full-time",
   "work_model": "onsite",
   "salary": "$90K–$116K a year",
@@ -77,6 +78,7 @@ Normalized job data returned to the frontend.
 | `url` | string (apply link) |
 | `company_logo` | string (image URL, `""` if none) |
 | `posted_at` | string (e.g. `"1 day ago"`, `""` if not listed) |
+| `posted_at_utc` | string (ISO 8601 time posted, `""` if not listed; marks new postings) |
 | `employment_type` | string (e.g. `"Full-time"`, `""` if not listed) |
 | `work_model` | `onsite` \| `hybrid` \| `remote` \| `""` (`""` when the posting doesn't say) |
 | `salary` | string (e.g. `"$90K–$116K a year"`, `""` if not listed) |
@@ -86,6 +88,33 @@ Normalized job data returned to the frontend.
 
 The fields after `company_logo` are optional (they have defaults) and are shown on the
 job's page; fit analysis also sends `salary`, `employment_type` and `work_model` to Aivana.
+
+---
+
+## 2b. JobFeed
+
+Recommended jobs shown on Job Search before any search (`GET /api/jobs/feed`). The rows
+are the same for every user.
+
+```json
+{
+  "rows": [
+    {
+      "key": "remote",
+      "title": "Remote picks",
+      "subtitle": "Software Engineer · United States",
+      "jobs": [ /* Job */ ]
+    }
+  ]
+}
+```
+
+| Field | Type |
+| --- | --- |
+| `rows[].key` | string (`latest` \| `remote`) |
+| `rows[].title` | string |
+| `rows[].subtitle` | string (what the row searched for) |
+| `rows[].jobs` | Job[] (`latest` is newest first) |
 
 ---
 

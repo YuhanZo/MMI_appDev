@@ -52,12 +52,28 @@ class Job(BaseModel):
     company_logo: str = ""  # image URL
     # Details for the job page; '' or [] when the posting doesn't say.
     posted_at: str = ""  # e.g. "1 day ago"
+    posted_at_utc: str = ""  # ISO 8601, e.g. "2026-12-04T00:00:00.000Z"; marks new postings
     employment_type: str = ""  # e.g. "Full-time"
     work_model: Literal["onsite", "hybrid", "remote", ""] = ""
     salary: str = ""  # e.g. "$28K–39K a year"
     benefits: list[str] = []
     employer_website: str = ""
     publisher: str = ""  # the site the posting is from, e.g. "Indeed"
+
+
+class JobFeedRow(BaseModel):
+    """One row of recommended jobs on Job Search, e.g. "Remote picks"."""
+
+    key: str
+    title: str
+    subtitle: str  # what the row searched for, e.g. "Software Engineer · United States"
+    jobs: list[Job]
+
+
+class JobFeed(BaseModel):
+    """GET /api/jobs/feed: the same rows for every user."""
+
+    rows: list[JobFeedRow]
 
 
 class UserProfile(BaseModel):

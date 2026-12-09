@@ -26,12 +26,26 @@ export interface Job {
   company_logo: string // image URL
   // Details for the job page; '' or [] when the posting doesn't say.
   posted_at?: string // e.g. "1 day ago"
+  posted_at_utc?: string // ISO 8601, e.g. "2026-12-08T00:00:00.000Z"; marks new postings
   employment_type?: string // e.g. "Full-time"
   work_model?: 'onsite' | 'hybrid' | 'remote' | ''
   salary?: string // e.g. "$28K–39K a year"
   benefits?: string[]
   employer_website?: string
   publisher?: string // the site the posting is from, e.g. "Indeed"
+}
+
+/** One row of recommended jobs on Job Search (GET /api/jobs/feed), e.g. "Remote picks". */
+export interface JobFeedRow {
+  key: string
+  title: string
+  subtitle: string // what the row searched for
+  jobs: Job[]
+}
+
+/** The same rows for every user. */
+export interface JobFeed {
+  rows: JobFeedRow[]
 }
 
 export interface UserProfile {

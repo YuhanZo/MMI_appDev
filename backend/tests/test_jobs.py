@@ -13,7 +13,7 @@ def _signed_in(signed_in):
 
 JOB_FIELDS = {
     "id", "title", "company", "location", "description", "url", "company_logo",
-    "posted_at", "employment_type", "work_model", "salary", "benefits", "employer_website", "publisher",
+    "posted_at", "posted_at_utc", "employment_type", "work_model", "salary", "benefits", "employer_website", "publisher",
 }
 FIT_FIELDS = {"summary", "strengths", "gaps", "recommendations"}
 
@@ -93,3 +93,12 @@ def test_the_fit_prompt_includes_pay_and_job_type_but_not_display_only_details(s
     prompt = build_prompt(FitAnalysisRequest(job=job, user_profile=sample_profile))
     assert "$116K a year" in prompt and "Full-time" in prompt and "onsite" in prompt
     assert "1 day ago" not in prompt and "Indeed" not in prompt and "acme.example" not in prompt
+
+
+def test_feed_has_canned_rows_in_mock_mode(client):
+    rows = client.get("/api/jobs/feed").json()["rows"]
+    assert [(r["key"], len(r["jobs"])) for r in rows] == [("latest", 3), ("remote", 1)]
+    for row in rows:
+        assert row["title"] and row["subtitle"]
+        for job in row["jobs"]:
+            assert set(job) == JOB_FIELDS

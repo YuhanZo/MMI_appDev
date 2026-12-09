@@ -186,7 +186,7 @@ the audio to Google for recognition; nothing goes through our backend.
 │   │   ├── baseline.py        general model for the Benchmark (OpenAI-compatible chat API)
 │   │   ├── benchmark.py       the same prompt to Aivana and the baseline: reply, speed, cost
 │   │   ├── scenarios.py       Scenario Test: 8 questions, Aivana's answers, one judge call, scores
-│   │   ├── job_api.py         JSearch client: query params, post-filters, 24 h disk cache
+│   │   ├── job_api.py         JSearch client: query params, post-filters, 24 h disk cache (3 days for the shared feed)
 │   │   ├── config.py          env-driven settings (reads .env)
 │   │   ├── db.py              engine + get_db session dependency
 │   │   ├── migrations.py      columns added to existing tables at startup (until Alembic)
@@ -301,6 +301,7 @@ drift apart.
 | POST | `/api/auth/logout` | `204`: ends this browser's session (also when signed out) |
 | GET | `/api/auth/me` | the signed-in `AuthUser`; `401 not_signed_in` otherwise |
 | POST | `/api/jobs/search` | `Job[]` from JSearch when `JOB_API_MODE=jsearch`, canned otherwise; filters: location, job functions (1-5, one JSearch request each), experience levels, job types, work models; logs the search to the DB; `502 {detail: {message, code}}` if JSearch fails |
+| GET | `/api/jobs/feed` | `JobFeed {rows: [{key, title, subtitle, jobs}]}`: the recommendations Job Search shows before a search. The same two JSearch queries for every user (latest Software Engineer Intern postings in Columbus, OH; remote Software Engineer jobs), cached 3 days, so they cost about 20 requests a month for the whole app; canned in mock mode; a row whose request fails is left out, `502` if all fail |
 | POST | `/api/jobs/fit-analysis` | signed in; `FitAnalysisResult` from Aivana in live mode (8-20 s), canned in mock mode; `502 {detail: {message, code, request_id}}` if Aivana fails |
 | POST | `/api/jobs/summary` | `{job}` → `JobSummary`: the posting boiled down for the job page (overview, duties, must-haves, nice-to-haves, work authorization and pay as stated, at most 300 words) by the baseline model (`BASELINE_MODEL`), cached in memory for 24 h per posting; canned with `BASELINE_MODE=mock`; `502 {detail: {message, code: summary_failed}}` if it can't be made |
 | POST | `/api/interview/sessions` | signed in; creates a persisted session and returns exactly five distinct Aivana-generated questions for the supplied company, position, and mode; optional `resume_text` enables resume-aware generation and stores an immutable session snapshot; requires `AIVANA_MODE=live` |

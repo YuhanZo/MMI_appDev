@@ -39,7 +39,7 @@ def no_real_jsearch(monkeypatch):
     """Same for JSearch: mock mode by default, and a real request fails the test
     (it would spend the 200/month free quota). JSearch tests fake _fetch_listings."""
 
-    async def refuse(params, api_key):
+    async def refuse(params, api_key, ttl=None):
         raise AssertionError(f"test tried to call the real JSearch API: {params}")
 
     monkeypatch.setattr(settings, "job_api_mode", "mock")
