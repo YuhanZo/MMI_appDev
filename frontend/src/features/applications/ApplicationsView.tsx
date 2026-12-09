@@ -5,7 +5,7 @@ import type { Application, ApplicationInput, ApplicationStatus } from '../../typ
 import { useAuth } from '../auth/authContext'
 import ApplicationDialog from './ApplicationDialog'
 import { applicationsCsv } from './csv'
-import { STATUS_LABEL, STATUSES } from './statuses'
+import { shortDate, STATUS_LABEL, STATUSES } from './statuses'
 import './applications.css'
 
 type Filter = 'all' | ApplicationStatus
@@ -19,9 +19,6 @@ function byDate(a: Application, b: Application) {
   }
   return b.id - a.id
 }
-
-const shortDate = (day: string) =>
-  new Date(`${day}T12:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
 
 function download(name: string, text: string) {
   const url = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }))
@@ -258,7 +255,14 @@ export default function ApplicationsView() {
         </table>
       )}
 
-      {dialog && <ApplicationDialog editing={dialog.editing} onSave={save} onClose={() => setDialog(null)} />}
+      {dialog && (
+        <ApplicationDialog
+          editing={dialog.editing}
+          existing={applications ?? []}
+          onSave={save}
+          onClose={() => setDialog(null)}
+        />
+      )}
       {deleting && <ConfirmDelete application={deleting} onConfirm={() => void remove(deleting)} onClose={() => setDeleting(null)} />}
     </div>
   )

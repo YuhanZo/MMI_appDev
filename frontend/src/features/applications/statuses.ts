@@ -11,3 +11,7 @@ export const STATUS_LABEL: Record<ApplicationStatus, string> = {
   offer: 'Offer',
   rejected: 'Rejected',
 }
+
+/** "2026-12-05" -> "Dec 5, 2026" (in the browser's language). */
+export const shortDate = (day: string) =>
+  new Date(`${day}T12:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })

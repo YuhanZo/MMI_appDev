@@ -140,6 +140,44 @@ describe('ApplicationsView', () => {
     expect(companies()).toEqual(['Stripe'])
   })
 
+  it('says when the same company and role are already tracked, and still lets it be added', async () => {
+    mockApi([
+      app({ company: 'Google', role: 'Associate Product Manager', status: 'rejected', applied_on: '2026-10-14' }),
+      app({ company: 'Google', role: 'Software Engineer' }),
+    ])
+    render(<ApplicationsView />, { wrapper: account() })
+
+    await userEvent.click(await screen.findByRole('button', { name: '+ Add application' }))
+    const dialog = screen.getByRole('dialog', { name: 'Add an application' })
+    await userEvent.type(within(dialog).getByLabelText('Company'), ' google ')
+    await userEvent.type(within(dialog).getByLabelText('Role'), 'Data Scientist')
+    expect(within(dialog).queryByRole('status')).not.toBeInTheDocument() // same company, other role: fine
+    expect(within(dialog).getByRole('button', { name: 'Add' })).toBeEnabled()
+
+    await userEvent.clear(within(dialog).getByLabelText('Role'))
+    await userEvent.type(within(dialog).getByLabelText('Role'), 'associate  product manager')
+    expect(within(dialog).getByRole('status')).toHaveTextContent(
+      /You already have Google · Associate Product Manager \(Rejected, applied Oct 14, 2026\)/,
+    )
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Add anyway' }))
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(companies()).toHaveLength(3)
+  })
+
+  it('does not count an application being edited as its own duplicate', async () => {
+    mockApi([app({ company: 'Meta', role: 'MLE' }), app({ company: 'Meta', role: 'SWE' })])
+    render(<ApplicationsView />, { wrapper: account() })
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit MLE at Meta' }))
+    const dialog = screen.getByRole('dialog', { name: 'Edit application' })
+    expect(within(dialog).queryByRole('status')).not.toBeInTheDocument()
+    await userEvent.clear(within(dialog).getByLabelText('Role'))
+    await userEvent.type(within(dialog).getByLabelText('Role'), 'SWE')
+    expect(within(dialog).getByRole('status')).toHaveTextContent('You already have Meta · SWE')
+    expect(within(dialog).getByRole('button', { name: 'Save anyway' })).toBeEnabled()
+  })
+
   it('edits an application', async () => {
     mockApi([app({ company: 'Meta', role: 'MLE', notes: 'Referral' })])
     render(<ApplicationsView />, { wrapper: account() })

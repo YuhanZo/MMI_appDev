@@ -1,19 +1,27 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import type { Application, ApplicationInput, ApplicationStatus } from '../../types'
-import { STATUS_LABEL, STATUSES } from './statuses'
+import { shortDate, STATUS_LABEL, STATUSES } from './statuses'
 
 const MAX_NOTES = 2000
+
+/** "Google ", "google" and "GOOGLE" are the same company; roles likewise. */
+const normal = (text: string) => text.trim().replace(/\s+/g, ' ').toLowerCase()
+const same = (a: string, b: string) => normal(a) === normal(b)
 
 /**
  * Adds an application, or edits one when `editing` is given. Saving calls `onSave` with
  * every field; the dialog closes once that resolves, and shows its error if it throws.
+ * If another of `existing` has the same company and role, it says so; saving is still
+ * allowed (e.g. reapplying after a rejection).
  */
 export default function ApplicationDialog({
   editing,
+  existing,
   onSave,
   onClose,
 }: {
   editing: Application | null
+  existing: Application[]
   onSave: (input: ApplicationInput) => Promise<void>
   onClose: () => void
 }) {
@@ -32,6 +40,10 @@ export default function ApplicationDialog({
 
   const linkOk = link.trim() === '' || /^https?:\/\//i.test(link.trim())
   const canSave = company.trim() !== '' && role.trim() !== '' && linkOk && !saving
+  const duplicate =
+    company.trim() && role.trim()
+      ? existing.find((a) => a.id !== editing?.id && same(a.company, company) && same(a.role, role))
+      : undefined
 
   async function submit(e: FormEvent) {
     e.preventDefault()
@@ -104,6 +116,12 @@ export default function ApplicationDialog({
             <textarea value={notes} maxLength={MAX_NOTES} rows={4} onChange={(e) => setNotes(e.target.value)} />
           </label>
         </div>
+        {duplicate && (
+          <p className="application-duplicate" role="status">
+            You already have {duplicate.company} · {duplicate.role} ({STATUS_LABEL[duplicate.status]}
+            {duplicate.applied_on ? `, applied ${shortDate(duplicate.applied_on)}` : ''}).
+          </p>
+        )}
         {error && (
           <p className="error" role="alert">
             {error}
@@ -114,7 +132,7 @@ export default function ApplicationDialog({
             Cancel
           </button>
           <button type="submit" className="btn-filled" disabled={!canSave}>
-            {saving ? 'Saving…' : editing ? 'Save' : 'Add'}
+            {saving ? 'Saving…' : `${editing ? 'Save' : 'Add'}${duplicate ? ' anyway' : ''}`}
           </button>
         </div>
       </form>

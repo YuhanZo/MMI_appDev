@@ -220,6 +220,16 @@
   font-weight: 400;
 }
 
+.application-duplicate {
+  margin: var(--aivana-space-4) 0 0;
+  padding: var(--aivana-space-2) var(--aivana-space-3);
+  border: 1px solid var(--aivana-status-warning-border);
+  border-radius: var(--aivana-radius-sm);
+  background: var(--aivana-status-warning-bg);
+  color: var(--aivana-status-warning-text);
+  font-size: 13px;
+}
+
 .btn-filled.danger { background: var(--aivana-status-danger-text); }
 
 /* Narrow screens: each application a card instead of a table row */
