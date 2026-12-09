@@ -823,6 +823,44 @@ The Applications page tracks job applications the student enters by hand.
   the date, and no other field may be `null`. `DELETE /api/applications/{id}` → `204`.
 - Unknown fields are `422`. Another account's application is `404`; signed out, `401 not_signed_in`.
 
+## 16d. Resume versions
+
+The resume in use is still the profile's `resume_text` (section 16); the Resume Studio
+keeps every change to it as a version. Uploading a resume (from the profile or the studio)
+adds an `upload` version, keeping the PDF itself when it is one; saving the profile with a
+new resume text also adds one; an account with a resume from before versions were kept gets it as its
+first version the first time they are listed. At most 50 are kept; past that, the oldest go.
+
+`GET /api/resume/versions` returns `ResumeVersions`, newest first, without the text:
+
+```json
+{
+  "current_id": 12,
+  "versions": [
+    { "id": 12, "source": "edit", "note": "Tailored for Stripe", "file_name": "resume.pdf", "chars": 3412, "created_at": "2026-12-09T15:04:05Z", "pdf_version_id": 9 }
+  ]
+}
+```
+
+- `source`: `upload` (from the profile) | `edit` (saved in the studio) | `restore`.
+- `current_id`: the newest version whose text is the resume in use, or `null`.
+- `pdf_version_id`: the version whose PDF shows with this one (itself for a PDF upload; the
+  PDF it came from for an edit or a restore), or `null` when there is none: a Word or text
+  upload, a resume from before versions were kept, or a PDF past the newest 20 (older
+  uploads keep only their text). `GET /api/resume/versions/{that id}/pdf` sends the PDF
+  (`application/pdf`, inline, with `Content-Security-Policy: sandbox`); `404` when none.
+- `POST /api/resume/upload` takes a multipart `file` (PDF, Word or text, up to 5 MB) and an
+  optional `note`, and makes its text the resume in use as a new `upload` version: `201`
+  with the `ResumeVersion` plus `truncated` (more text than the 15,000 kept); `413` over
+  5 MB, `422` when no text can be read. The PDF is kept only if it starts with `%PDF-`.
+- `GET /api/resume/versions/{id}` returns that version with its `text`.
+- `POST /api/resume/versions` takes `{text, note?}` (text 1-15,000 characters, note up to
+  120) and makes the text the resume in use, as a new `edit` version (`201`; `422` with
+  `code: unchanged` if it is the same text).
+- `POST /api/resume/versions/{id}/restore` makes that version's text the resume in use
+  again, as a new `restore` version (`201`), so a restore can itself be undone.
+- Another account's version is `404`; signed out, `401 not_signed_in`.
+
 ---
 
 ## 17. Community

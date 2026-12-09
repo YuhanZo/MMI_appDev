@@ -796,3 +796,40 @@ class JourneySummary(BaseModel):
     badges: list[Badge]  # always all twelve, in a fixed order
     this_week: WeekStats  # since Monday 00:00 in the requested time zone
     last_week: WeekStats
+
+
+ResumeVersionSource = Literal["upload", "edit", "restore"]
+
+
+class ResumeVersionInput(BaseModel):
+    """POST /api/resume/versions: the edited resume text, saved as the resume in use."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    text: str = Field(min_length=1, max_length=MAX_RESUME_CHARS)
+    note: str = Field(default="", max_length=120)
+
+
+class ResumeVersionInfo(BaseModel):
+    id: int
+    source: ResumeVersionSource  # how it came about: a profile upload, an edit, or a restore
+    note: str  # empty when none
+    file_name: str  # the uploaded file it came from, if any
+    chars: int  # length of its text
+    created_at: datetime  # UTC
+    pdf_version_id: int | None  # whose PDF shows with it (GET .../{that id}/pdf); null when there's none
+
+
+class ResumeVersion(ResumeVersionInfo):
+    text: str
+
+
+class UploadedResumeVersion(ResumeVersion):
+    truncated: bool  # the file had more text than was kept
+
+
+class ResumeVersions(BaseModel):
+    """GET /api/resume/versions: newest first."""
+
+    current_id: int | None  # the version that is the resume in use, if any
+    versions: list[ResumeVersionInfo]

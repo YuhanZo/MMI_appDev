@@ -1,14 +1,13 @@
-import asyncio
-
-from fastapi import APIRouter, Depends, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, UploadFile
 from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
-from app import resume
+from app import resume_versions
 from app.auth.deps import current_user
 from app.auth.models import User
 from app.db import get_db
 from app.models import ProfileRecord
+from app.routers.resume import read_upload
 from app.schemas import MAX_RESUME_CHARS, CareerProfile, ResumeUploadResult
 
 router = APIRouter(prefix="/api/profile", tags=["profile"])
@@ -30,8 +29,13 @@ def get_profile(user: User = Depends(current_user), db: Session = Depends(get_db
 def save_profile(
     profile: CareerProfile, user: User = Depends(current_user), db: Session = Depends(get_db)
 ) -> CareerProfile:
-    """Replaces the signed-in account's profile."""
+    """Replaces the signed-in account's profile. A new resume text is also kept as a version."""
     record = db.get(ProfileRecord, user.id)
+    old_text = ((record.data or {}).get("resume_text", "") if record else "") or ""
+    if profile.resume_text and profile.resume_text != old_text:
+        if old_text:
+            resume_versions.ensure_first_version(db, user.id)  # keep the one being replaced
+        resume_versions.record_version(db, user.id, profile.resume_text, profile.resume_file_name, "upload")
     if record is None:
         db.add(ProfileRecord(user_id=user.id, data=profile.model_dump()))
     else:
@@ -42,19 +46,9 @@ def save_profile(
 
 @router.post("/resume", response_model=ResumeUploadResult)
 async def upload_resume(file: UploadFile, user: User = Depends(current_user)) -> ResumeUploadResult:
-    """Extracts the text of an uploaded resume. The file isn't kept: the text is saved
-    with the profile (PUT /api/profile) and sent with each fit analysis."""
-    data = await file.read(resume.MAX_UPLOAD_BYTES + 1)
-    if len(data) > resume.MAX_UPLOAD_BYTES:
-        raise HTTPException(
-            status_code=413,
-            detail={"message": "That file is over 5 MB. Upload a smaller resume.", "code": "file_too_large"},
-        )
-    try:
-        text = await asyncio.to_thread(resume.extract_text, file.filename or "", data)
-    except resume.ResumeError as e:
-        raise HTTPException(status_code=422, detail={"message": str(e), "code": "bad_resume"}) from e
-
+    """Extracts the text of an uploaded resume without keeping anything; the profile and the
+    Resume Studio upload through POST /api/resume/upload, which keeps it as a version."""
+    _, text = await read_upload(file)
     return ResumeUploadResult(
         filename=file.filename or "resume",
         text=text[:MAX_RESUME_CHARS],

@@ -2,7 +2,7 @@ from datetime import date, datetime, timezone
 
 from uuid import uuid4
 
-from sqlalchemy import JSON, Date, DateTime, ForeignKey, String, Text, UniqueConstraint
+from sqlalchemy import JSON, Date, DateTime, ForeignKey, LargeBinary, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
@@ -177,3 +177,21 @@ class ApplicationRecord(Base):
     notes: Mapped[str] = mapped_column(Text, default="")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
+
+
+class ResumeVersionRecord(Base):
+    """A snapshot of an account's resume text (the Resume Studio's history). The resume in
+    use is still the profile's resume_text; each change to it is kept here."""
+
+    __tablename__ = "resume_versions"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    text: Mapped[str] = mapped_column(Text)
+    file_name: Mapped[str] = mapped_column(String(255), default="")
+    source: Mapped[str] = mapped_column(String(20))  # upload | edit | restore
+    note: Mapped[str] = mapped_column(String(120), default="")
+    # The uploaded PDF, kept with upload versions (others point at the one they came from).
+    pdf: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
+    pdf_version_id: Mapped[int | None] = mapped_column(nullable=True)  # the version whose PDF this one shows
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)

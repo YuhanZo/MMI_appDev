@@ -559,3 +559,36 @@ export interface JourneySummary {
   this_week: WeekStats // since Monday 00:00 in the requested time zone
   last_week: WeekStats
 }
+
+export type ResumeVersionSource = 'upload' | 'edit' | 'restore'
+
+/** POST /api/resume/versions: the edited resume text, saved as the resume in use. */
+export interface ResumeVersionInput {
+  text: string // 1-15,000 characters
+  note?: string // up to 120 characters
+}
+
+export interface ResumeVersionInfo {
+  id: number
+  source: ResumeVersionSource // a profile upload, an edit in the studio, or a restore
+  note: string // empty when none
+  file_name: string // the uploaded file it came from, if any
+  chars: number // length of its text
+  created_at: string // ISO time, UTC
+  pdf_version_id: number | null // whose PDF shows with it (GET .../{that id}/pdf); null when there's none
+}
+
+export interface ResumeVersion extends ResumeVersionInfo {
+  text: string
+}
+
+/** POST /api/resume/upload: the new version, and whether its text was cut short. */
+export interface UploadedResumeVersion extends ResumeVersion {
+  truncated: boolean
+}
+
+/** GET /api/resume/versions: newest first. */
+export interface ResumeVersions {
+  current_id: number | null // the version that is the resume in use, if any
+  versions: ResumeVersionInfo[]
+}
