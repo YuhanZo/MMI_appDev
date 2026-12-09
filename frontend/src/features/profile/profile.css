@@ -71,8 +71,7 @@
 }
 
 .career-profile-looking,
-.career-profile-completeness,
-.career-profile-nav {
+.career-profile-completeness {
   margin-top: var(--aivana-space-4);
   padding-top: var(--aivana-space-4);
   border-top: 1px solid var(--aivana-color-border-hairline);
@@ -119,8 +118,7 @@
   list-style: none;
 }
 
-.career-profile-missing button,
-.career-profile-nav button {
+.career-profile-missing button {
   width: 100%;
   padding: var(--aivana-space-1) 0;
   border: 0;
@@ -131,8 +129,7 @@
   text-align: left;
 }
 
-.career-profile-missing button:hover,
-.career-profile-nav button:hover {
+.career-profile-missing button:hover {
   text-decoration: underline;
 }
 
@@ -147,11 +144,6 @@
   margin: var(--aivana-space-3) 0 0;
   color: var(--aivana-status-success-text);
   font-size: 14px;
-}
-
-.career-profile-nav {
-  display: flex;
-  flex-direction: column;
 }
 
 .career-profile-card {

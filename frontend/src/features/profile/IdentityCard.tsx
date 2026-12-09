@@ -1,9 +1,10 @@
 import { Icon } from '../../icons'
 import AvatarPicker from './AvatarPicker'
-import { completenessItems, completenessPercent, SECTIONS, type SectionId } from './profileCompleteness'
+import { completenessItems, completenessPercent, type SectionId } from './profileCompleteness'
 import type { CareerProfile } from './profileStorage'
 
-/** The sticky left column: who the student is, what they're looking for, and what's left to fill in. */
+/** The sticky left column: who the student is, what they're looking for, and what's left
+ * to fill in (each missing item jumps to its section). */
 export default function IdentityCard({
   profile,
   onGoTo,
@@ -73,14 +74,6 @@ export default function IdentityCard({
           </p>
         )}
       </div>
-
-      <nav className="career-profile-nav" aria-label="Profile sections">
-        {SECTIONS.map((s) => (
-          <button key={s.id} type="button" onClick={() => onGoTo(s.id, false)}>
-            {s.title}
-          </button>
-        ))}
-      </nav>
     </aside>
   )
 }
