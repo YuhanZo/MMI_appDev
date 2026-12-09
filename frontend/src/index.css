@@ -7,6 +7,11 @@
   --font-body: 'Noto Serif Variable', 'Noto Serif', Georgia, serif;
   /* Space between a page's title (and its subtitle, if any) and the content below. */
   --page-head-gap: 20px;
+  /* Satin: fine gold diagonal lines (as on the check-in calendar). Full strength around the
+     app (top bar, sidebar, margins), fainter inside the content panel; cards stay plain. */
+  --satin-ink: #b8913a;
+  --satin: repeating-linear-gradient(115deg, color-mix(in srgb, var(--satin-ink) 4%, transparent) 0 1px, transparent 1px 6px);
+  --satin-faint: repeating-linear-gradient(115deg, color-mix(in srgb, var(--satin-ink) 2.5%, transparent) 0 1px, transparent 1px 6px);
 
   font: 14px/1.5 var(--font-body);
   color: var(--aivana-color-text-primary);
@@ -18,11 +23,12 @@
 
 :root[data-theme='dark'] {
   color-scheme: dark;
+  --satin-ink: #d9b46a;
 }
 
 body {
   margin: 0;
-  background: var(--aivana-color-surface-app);
+  background: var(--satin), var(--aivana-color-surface-app);
 }
 
 button,

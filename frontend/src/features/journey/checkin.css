@@ -45,7 +45,7 @@
   border: 1px solid var(--album-face-edge);
   border-radius: var(--aivana-radius-lg);
   background:
-    repeating-linear-gradient(115deg, color-mix(in srgb, var(--album-gold) 4%, transparent) 0 1px, transparent 1px 6px),
+    var(--satin),
     var(--aivana-color-surface-card);
   box-shadow: 0 12px 32px rgb(0 0 0 / 0.2);
 }

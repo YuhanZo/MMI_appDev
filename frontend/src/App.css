@@ -142,7 +142,7 @@
   padding: var(--aivana-space-4) var(--aivana-space-6) var(--aivana-space-6);
   border: 1px solid var(--aivana-color-border-hairline);
   border-radius: var(--aivana-radius-lg);
-  background: var(--aivana-color-surface-card);
+  background: var(--satin-faint), var(--aivana-color-surface-card);
 }
 
 /* Every page's main title: one font, size and weight across the app (Home's is larger). */
