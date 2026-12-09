@@ -906,6 +906,9 @@ first version the first time they are listed. At most 50 are kept; past that, th
 - `POST /api/resume/versions/{id}/restore` makes that version the one in use again and
   returns it (`200`). Nothing is copied: it keeps its name and note, and `current_id`
   points at it. Any other version can be used again the same way.
+- `DELETE /api/resume/versions/{id}` deletes a version for good, with its PDF (`204`). The
+  version in use can't be deleted (`409 in_use`); versions that showed its PDF then have
+  none (`pdf_version_id: null`).
 - Another account's version is `404`; signed out, `401 not_signed_in`.
 
 ### Typst editor draft

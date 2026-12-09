@@ -219,3 +219,45 @@ def test_another_account_s_pdf_is_404(signed_in):
     signed_in.cookies.clear()
     assert signed_in.get(f"/api/resume/versions/{first['id']}/pdf").status_code == 401
     assert signed_in.post("/api/resume/upload", files={"file": ("a.pdf", b"%PDF-")}).status_code == 401
+
+
+def test_deletes_a_version_that_is_not_in_use(signed_in):
+    save_profile(signed_in, "Old one")
+    old = listed(signed_in)["versions"][0]["id"]
+    signed_in.post("/api/resume/versions", json={"text": "New one"})
+
+    assert signed_in.delete(f"/api/resume/versions/{old}").status_code == 204
+    body = listed(signed_in)
+    assert [v["id"] for v in body["versions"]] == [body["current_id"]]
+    assert signed_in.get(f"/api/resume/versions/{old}").status_code == 404
+    assert current_text(signed_in) == "New one"
+
+
+def test_the_version_in_use_cannot_be_deleted(signed_in):
+    save_profile(signed_in, "In use")
+    in_use = listed(signed_in)["versions"][0]["id"]
+    res = signed_in.delete(f"/api/resume/versions/{in_use}")
+    assert res.status_code == 409
+    assert res.json()["detail"]["code"] == "in_use"
+    assert listed(signed_in)["current_id"] == in_use
+
+
+def test_deleting_a_pdf_others_borrowed_leaves_them_without_one(signed_in):
+    first = upload(signed_in, "a.pdf", make_pdf("Version A text")).json()
+    edited = signed_in.post("/api/resume/versions", json={"text": "Version A text, edited"}).json()
+    assert edited["pdf_version_id"] == first["id"]
+
+    assert signed_in.delete(f"/api/resume/versions/{first['id']}").status_code == 204
+    shown = next(v for v in listed(signed_in)["versions"] if v["id"] == edited["id"])
+    assert shown["pdf_version_id"] is None
+    assert signed_in.get(f"/api/resume/versions/{edited['id']}/pdf").status_code == 404
+
+
+def test_only_the_owner_can_delete(signed_in):
+    save_profile(signed_in, "Mine")
+    signed_in.post("/api/resume/versions", json={"text": "Mine, newer"})
+    old = listed(signed_in)["versions"][-1]["id"]
+    sign_in_as(signed_in, "other")
+    assert signed_in.delete(f"/api/resume/versions/{old}").status_code == 404
+    signed_in.post("/api/auth/logout")
+    assert signed_in.delete(f"/api/resume/versions/{old}").status_code == 401

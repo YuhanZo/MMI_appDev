@@ -107,18 +107,42 @@ function ConfirmRestore({ version, onConfirm, onClose }: { version: ResumeVersio
   )
 }
 
+function ConfirmDelete({ version, onConfirm, onClose }: { version: ResumeVersionInfo; onConfirm: () => void; onClose: () => void }) {
+  const titleId = useId()
+  return (
+    <div className="modal-backdrop" onKeyDown={(e) => e.key === 'Escape' && onClose()}>
+      <div className="modal" role="dialog" aria-modal="true" aria-labelledby={titleId}>
+        <h2 id={titleId}>Delete this version?</h2>
+        <p>
+          {sourceLabel(version)} from {when(version.created_at)} will be removed for good.
+        </p>
+        <div className="modal-actions">
+          <button type="button" className="btn-outline" onClick={onClose} autoFocus>
+            Cancel
+          </button>
+          <button type="button" className="btn-filled danger" onClick={onConfirm}>
+            Delete
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 /** An earlier version: its PDF, or how the resume in use differs from it. */
 function VersionView({
   version,
   current,
   isCurrent,
   onRestore,
+  onDelete,
   onClose,
 }: {
   version: ResumeVersion
   current: string
   isCurrent: boolean
   onRestore: () => void
+  onDelete: () => void
   onClose: () => void
 }) {
   type View = 'pdf' | 'compare'
@@ -149,9 +173,15 @@ function VersionView({
         {isCurrent ? (
           <span className="resume-current-tag">In use</span>
         ) : (
-          <button type="button" className="btn-filled" onClick={onRestore}>
-            Use this version
-          </button>
+          <div className="resume-version-actions">
+            <button type="button" className="resume-delete" onClick={onDelete}>
+              <Icon name="trash" size={16} />
+              Delete
+            </button>
+            <button type="button" className="btn-filled" onClick={onRestore}>
+              Use this version
+            </button>
+          </div>
         )}
       </div>
       {view === 'pdf' && <PdfPane version={version} />}
@@ -195,6 +225,7 @@ export default function ResumeStudio() {
   const [busy, setBusy] = useState(false)
   const [viewing, setViewing] = useState<ResumeVersion | null>(null)
   const [restoring, setRestoring] = useState<ResumeVersionInfo | null>(null)
+  const [deleting, setDeleting] = useState<ResumeVersionInfo | null>(null)
   const [side, setSide] = useState<'versions' | 'ai'>('versions')
   const [editing, setEditing] = useState(false) // the Typst editor replaces the page
 
@@ -282,6 +313,15 @@ export default function ResumeStudio() {
     }
   }
 
+  function remove(v: ResumeVersionInfo) {
+    setDeleting(null)
+    return run(async () => {
+      await api.deleteResumeVersion(v.id)
+      setViewing(null)
+      setList(await api.listResumeVersions())
+    }, "Couldn't delete that version.")
+  }
+
   function restore(v: ResumeVersionInfo) {
     setRestoring(null)
     return run(async () => afterChange(await api.restoreResumeVersion(v.id)), "Couldn't switch to that version.")
@@ -344,6 +384,7 @@ export default function ResumeStudio() {
               current={saved}
               isCurrent={viewing.id === list.current_id}
               onRestore={() => setRestoring(viewing)}
+              onDelete={() => setDeleting(viewing)}
               onClose={() => setViewing(null)}
             />
           ) : (
@@ -408,6 +449,7 @@ export default function ResumeStudio() {
         </div>
       )}
 
+      {deleting && <ConfirmDelete version={deleting} onConfirm={() => void remove(deleting)} onClose={() => setDeleting(null)} />}
       {restoring && <ConfirmRestore version={restoring} onConfirm={() => void restore(restoring)} onClose={() => setRestoring(null)} />}
     </div>
   )

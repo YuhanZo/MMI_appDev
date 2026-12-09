@@ -155,6 +155,22 @@ def restore_version(version_id: int, user: User = Depends(current_user), db: Ses
     return ResumeVersion(**_info(db, version), text=version.text)
 
 
+@router.delete("/versions/{version_id}", status_code=204)
+def delete_version(version_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)) -> Response:
+    """Deletes a version for good, with its PDF. The one in use can't be deleted (409
+    `in_use`): switch to another first, so there is always a resume in use."""
+    version = _own(version_id, user, db)
+    current = rv.current_version(db, user.id, rv.versions(db, user.id))
+    if current is not None and current.id == version.id:
+        raise HTTPException(
+            status_code=409,
+            detail={"message": "This is the version in use. Use another one first.", "code": "in_use"},
+        )
+    db.delete(version)
+    db.commit()
+    return Response(status_code=204)
+
+
 # The AI Mentor tab: one conversation per account, a few messages a day (each is an Aivana call).
 DAILY_CHAT_LIMIT = 20
 BUSY_FOR = timedelta(seconds=90)  # longer than Aivana takes, so a lost request frees itself

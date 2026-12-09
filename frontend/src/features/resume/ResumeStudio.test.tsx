@@ -62,6 +62,10 @@ function mockApi(initial: ResumeVersion[]) {
     if (url === '/api/resume/source') return new Response(JSON.stringify({ source: '= Draft', updated_at: null }), { status: 200 })
     if (url === '/api/resume/chat') return new Response(JSON.stringify({ messages: [], left_today: 20, daily_limit: 20 }), { status: 200 })
     const one = url.match(/^\/api\/resume\/versions\/(\d+)$/)
+    if (one && method === 'DELETE') {
+      versions = versions.filter((v) => v.id !== Number(one[1]))
+      return new Response(null, { status: 204 })
+    }
     if (one) return new Response(JSON.stringify(versions.find((v) => v.id === Number(one[1]))), { status: 200 })
     throw new Error(`unmocked route: ${method} ${url}`)
   })
@@ -125,6 +129,26 @@ describe('ResumeStudio', () => {
     expect(screen.getByRole('region', { name: 'Your resume' })).toBeInTheDocument()
   })
 
+  it('deletes an earlier version after asking', async () => {
+    const fetchMock = mockApi([version(2, 'Now'), version(1, 'Before', { file_name: 'old.pdf' })])
+    render(<ResumeStudio />, { wrapper: account() })
+    await screen.findByRole('button', { name: 'Upload new version' })
+
+    await userEvent.click(versionsList()[1])
+    await userEvent.click(await screen.findByRole('button', { name: 'Delete' }))
+    const dialog = screen.getByRole('dialog', { name: 'Delete this version?' })
+    expect(dialog).toHaveTextContent('Uploaded old.pdf from')
+
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+    expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'DELETE')).toBe(false)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    await userEvent.click(within(screen.getByRole('dialog', { name: 'Delete this version?' })).getByRole('button', { name: 'Delete' }))
+    await waitFor(() => expect(versionsList()).toHaveLength(1))
+    expect(fetchMock).toHaveBeenCalledWith('/api/resume/versions/1', expect.objectContaining({ method: 'DELETE' }))
+    expect(screen.getByRole('region', { name: 'Your resume' })).toBeInTheDocument()
+  })
+
   it('has nothing to compare or switch to for the version in use', async () => {
     mockApi([version(1, 'Only one')])
     render(<ResumeStudio />, { wrapper: account() })
@@ -133,6 +157,7 @@ describe('ResumeStudio', () => {
     expect(await screen.findByRole('button', { name: 'PDF' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Compare with current' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Use this version' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument() // it can't be deleted
     await userEvent.click(screen.getByRole('button', { name: 'Back to your resume' }))
     expect(screen.getByRole('region', { name: 'Your resume' })).toBeInTheDocument()
   })

@@ -324,3 +324,33 @@
 }
 
 .resume-chat-actions .resume-muted { margin-right: auto; font-size: 12px; }
+
+/* An earlier version's actions: Delete (quiet, red on hover) beside Use this version */
+.resume-version-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--aivana-space-2);
+}
+
+.resume-delete {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--aivana-touch-min);
+  padding: 0 var(--aivana-space-3);
+  border: 0;
+  border-radius: var(--aivana-radius-md);
+  background: none;
+  color: var(--aivana-color-text-secondary);
+  font-weight: 600;
+}
+
+.resume-delete:hover {
+  background: var(--aivana-status-danger-bg);
+  color: var(--aivana-status-danger-text);
+}
+
+.resume-delete:focus-visible {
+  outline: var(--aivana-focus-ring);
+  outline-offset: var(--aivana-focus-offset);
+}

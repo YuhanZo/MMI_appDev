@@ -226,6 +226,7 @@ export const getInterviewHistory = (since = new Date(0)) =>
 export const listResumeVersions = () => request<ResumeVersions>('/api/resume/versions')
 export const getResumeVersion = (id: number) => request<ResumeVersion>(`/api/resume/versions/${id}`)
 export const restoreResumeVersion = (id: number) => post<ResumeVersion>(`/api/resume/versions/${id}/restore`, {})
+export const deleteResumeVersion = (id: number) => request<void>(`/api/resume/versions/${id}`, { method: 'DELETE' })
 // The Resume Studio's AI Mentor tab: a conversation with Aivana about the resume in use.
 export const getResumeChat = () => request<ResumeChat>('/api/resume/chat')
 export const sendResumeChat = (content: string) => post<ResumeChat>('/api/resume/chat', { content } satisfies ResumeChatTurn)
