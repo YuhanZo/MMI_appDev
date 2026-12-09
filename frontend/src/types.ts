@@ -592,3 +592,21 @@ export interface ResumeVersions {
   current_id: number | null // the version that is the resume in use, if any
   versions: ResumeVersionInfo[]
 }
+
+/** POST /api/resume/chat: the student's message, 1-2,000 characters. */
+export interface ResumeChatTurn {
+  content: string
+}
+
+export interface ResumeChatMessage {
+  role: 'user' | 'assistant'
+  content: string // the assistant's is Markdown
+  created_at: string // ISO time, UTC
+}
+
+/** GET /api/resume/chat, and the answer to each message. */
+export interface ResumeChat {
+  messages: ResumeChatMessage[] // oldest first
+  left_today: number // messages the account can still send today (UTC)
+  daily_limit: number
+}

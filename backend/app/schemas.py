@@ -833,3 +833,35 @@ class ResumeVersions(BaseModel):
 
     current_id: int | None  # the version that is the resume in use, if any
     versions: list[ResumeVersionInfo]
+
+
+MAX_RESUME_CHAT_CHARS = 2_000
+
+
+class ResumeChatTurn(BaseModel):
+    """POST /api/resume/chat: the student's message."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    content: str = Field(min_length=1, max_length=MAX_RESUME_CHAT_CHARS)
+
+    @field_validator("content")
+    @classmethod
+    def _not_blank(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("the message is empty")
+        return value.strip()
+
+
+class ResumeChatMessage(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str  # the assistant's is Markdown
+    created_at: datetime  # UTC
+
+
+class ResumeChat(BaseModel):
+    """GET /api/resume/chat, and the answer to each message."""
+
+    messages: list[ResumeChatMessage]  # oldest first
+    left_today: int  # messages the account can still send today (UTC)
+    daily_limit: int

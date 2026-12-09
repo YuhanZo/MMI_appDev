@@ -861,6 +861,35 @@ first version the first time they are listed. At most 50 are kept; past that, th
   again, as a new `restore` version (`201`), so a restore can itself be undone.
 - Another account's version is `404`; signed out, `401 not_signed_in`.
 
+## 16e. Resume chat
+
+The Resume Studio's AI Mentor tab: one conversation per account with Aivana about the resume in
+use (Aivana sees its text, cut at 12,000 characters, and the newest messages that fit).
+It is told never to invent facts, only to rework what the resume says, and to use
+placeholders like `[number]` for anything the student must supply.
+
+`GET /api/resume/chat` returns a `ResumeChat`:
+
+```json
+{
+  "messages": [
+    { "role": "user", "content": "Review my resume", "created_at": "2026-12-09T15:04:05Z" },
+    { "role": "assistant", "content": "**Overall:** ...", "created_at": "2026-12-09T15:04:12Z" }
+  ],
+  "left_today": 19,
+  "daily_limit": 20
+}
+```
+
+- `POST /api/resume/chat` takes `{content}` (1-2,000 characters, not blank) and returns the
+  `ResumeChat` with Aivana's reply (Markdown) last. Nothing is saved or counted if Aivana
+  can't answer. `422 no_resume` without a resume; `429 daily_limit` past 20 messages a day
+  (UTC); `429` with `retry_after_s` while Aivana rate limits, `502` for other failures;
+  `409 busy` while the previous message is being answered.
+- `DELETE /api/resume/chat` (Start over) hides the conversation and returns the empty
+  `ResumeChat`; the day's count is kept.
+- Signed out, `401 not_signed_in`.
+
 ---
 
 ## 17. Community

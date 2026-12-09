@@ -190,9 +190,10 @@ the audio to Google for recognition; nothing goes through our backend.
 │   │   ├── config.py          env-driven settings (reads .env)
 │   │   ├── db.py              engine + get_db session dependency
 │   │   ├── migrations.py      columns added to existing tables at startup (until Alembic)
-│   │   ├── models.py          SQLAlchemy tables: profiles, saved jobs, interview and coding sessions, check-ins, applications, resume versions
+│   │   ├── models.py          SQLAlchemy tables: profiles, saved jobs, interview and coding sessions, check-ins, applications, resume versions and chat
 │   │   ├── schemas.py         Pydantic models  <-- mirrors the shared format
 │   │   ├── journey_summary.py the profile's badges and weekly recap, worked out from what the account has done
+│   │   ├── resume_ai.py   the Resume Studio's coach on Aivana: the resume in the prompt, never invent facts
 │   │   ├── resume_versions.py keeps every change to the resume in use as a version (at most 50)
 │   │   ├── mock_data.py       placeholder jobs, questions, analysis, feedback
 │   │   └── routers/
@@ -205,13 +206,14 @@ the audio to Google for recognition; nothing goes through our backend.
 │       ├── coding.py      /api/coding/problems, /api/coding/sessions...
 │       ├── journey.py     /api/journey/checkins, /api/journey/days (the top bar's Daily Check-in), /api/journey/summary
 │       ├── applications.py /api/applications (the Applications page)
-│       └── resume.py      /api/resume/versions (the Resume Studio)
+│       └── resume.py      /api/resume/versions, /api/resume/upload, /api/resume/chat (the Resume Studio)
 │   └── tests/
 │       ├── conftest.py        throwaway SQLite per test, test client, no real Aivana calls
 │       ├── test_aivana_client.py
 │       ├── test_applications.py
 │       ├── test_resume.py
 │       ├── test_resume_versions.py
+│       ├── test_resume_chat.py
 │       ├── test_job_summary.py
 │       ├── test_benchmark.py
 │       ├── test_scenarios.py
@@ -341,6 +343,9 @@ drift apart.
 | GET | `/api/resume/versions/{id}` | signed in; that `ResumeVersion` with its `text`; `404` for another account's |
 | POST | `/api/resume/upload` | signed in; multipart `file` (PDF, Word or text, ≤ 5 MB) + `note?` → `201 ResumeVersion` + `truncated`: its text becomes the resume in use as an `upload` version, keeping the PDF itself (newest 20 kept); the profile's upload uses it too |
 | GET | `/api/resume/versions/{id}/pdf` | signed in; the PDF an upload version was made from, inline and sandboxed; `404` when there's none |
+| GET | `/api/resume/chat` | signed in; `ResumeChat {messages: [{role, content, created_at}], left_today, daily_limit}`: the conversation with Aivana about the resume (the studio's AI Mentor tab) |
+| POST | `/api/resume/chat` | signed in; `{content}` → `ResumeChat` with Aivana's reply last; Aivana sees the resume in use and is told never to invent facts; `422 no_resume`, `429 daily_limit` (20 a day), `429`/`502` from Aivana, `409 busy` |
+| DELETE | `/api/resume/chat` | signed in; Start over: hides the conversation (the day's count stays) |
 | POST | `/api/resume/versions` | signed in; `{text, note?}` → `201 ResumeVersion`: the text becomes the profile's resume, kept as an `edit` version; `422 unchanged` if it's the same |
 | POST | `/api/resume/versions/{id}/restore` | signed in; → `201 ResumeVersion`: that version's text becomes the resume again, as a new `restore` version |
 | POST | `/api/journey/checkins` | signed in; `{day}` (the browser's date today) → `201 CheckInResult {day, already_checked_in}` (`200` if already checked in); `422` unless the date is within a day of UTC's today |

@@ -195,3 +195,27 @@ class ResumeVersionRecord(Base):
     pdf: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
     pdf_version_id: Mapped[int | None] = mapped_column(nullable=True)  # the version whose PDF this one shows
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
+class ResumeChatMessageRecord(Base):
+    """One message in an account's conversation with Aivana about its resume."""
+
+    __tablename__ = "resume_chat_messages"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    role: Mapped[str] = mapped_column(String(20))  # user | assistant
+    content: Mapped[str] = mapped_column(Text)
+    # Start over hides the conversation; the messages stay, so they still count toward the day.
+    cleared: Mapped[bool] = mapped_column(default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
+class ResumeChatState(Base):
+    """Whether an account's resume conversation is waiting on Aivana, so only one message
+    goes at a time (claimed with one atomic UPDATE, as coding interviews are)."""
+
+    __tablename__ = "resume_chats"
+
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    busy_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

@@ -1,18 +1,24 @@
-"""The Resume Studio: the resume in use, its earlier versions, and the PDFs they came from."""
+"""The Resume Studio: the resume in use, its earlier versions, the PDFs they came from, and a
+conversation with Aivana about the resume."""
 
 import asyncio
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Response, UploadFile
+from sqlalchemy import or_, select, update
 from sqlalchemy.orm import Session
 
-from app import resume, resume_versions as rv
+from app import resume, resume_ai, resume_versions as rv
+from app.aivana import AivanaError
 from app.auth.deps import current_user
 from app.auth.models import User
 from app.db import get_db
-from app.models import ResumeVersionRecord
+from app.models import ResumeChatMessageRecord, ResumeChatState, ResumeVersionRecord
 from app.schemas import (
     MAX_RESUME_CHARS,
+    ResumeChat,
+    ResumeChatMessage,
+    ResumeChatTurn,
     ResumeVersion,
     ResumeVersionInfo,
     ResumeVersionInput,
@@ -144,3 +150,101 @@ def restore_version(version_id: int, user: User = Depends(current_user), db: Ses
     version = rv.record_version(db, user.id, old.text, old.file_name, "restore", old.note, pdf_version_id=old.pdf_version_id)
     db.commit()
     return ResumeVersion(**_info(db, version), text=version.text)
+
+
+# The AI Mentor tab: one conversation per account, a few messages a day (each is an Aivana call).
+DAILY_CHAT_LIMIT = 20
+BUSY_FOR = timedelta(seconds=90)  # longer than Aivana takes, so a lost request frees itself
+
+
+def _chat(db: Session, user_id: int) -> ResumeChat:
+    since = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
+    records = list(
+        db.scalars(
+            select(ResumeChatMessageRecord)
+            .where(ResumeChatMessageRecord.user_id == user_id)
+            .order_by(ResumeChatMessageRecord.id)
+        )
+    )
+    sent_today = sum(1 for m in records if m.role == "user" and _utc(m.created_at) >= since)
+    return ResumeChat(
+        messages=[
+            ResumeChatMessage(role=m.role, content=m.content, created_at=_utc(m.created_at)) for m in records if not m.cleared
+        ],
+        left_today=max(0, DAILY_CHAT_LIMIT - sent_today),
+        daily_limit=DAILY_CHAT_LIMIT,
+    )
+
+
+def _claim_chat(db: Session, user_id: int) -> None:
+    """Marks the conversation as waiting on Aivana, unless it already is: one atomic UPDATE,
+    so of two messages sent at once only one goes on. 409 for the other."""
+    if db.get(ResumeChatState, user_id) is None:
+        db.add(ResumeChatState(user_id=user_id))
+        db.commit()
+    now = datetime.now(timezone.utc)
+    claimed = db.execute(
+        update(ResumeChatState)
+        .where(ResumeChatState.user_id == user_id, or_(ResumeChatState.busy_until.is_(None), ResumeChatState.busy_until < now))
+        .values(busy_until=now + BUSY_FOR)
+        .execution_options(synchronize_session=False)
+    ).rowcount
+    db.commit()
+    if not claimed:
+        raise HTTPException(status_code=409, detail={"message": "Aivana is still answering your last message.", "code": "busy"})
+
+
+def _release_chat(db: Session, user_id: int) -> None:
+    db.execute(update(ResumeChatState).where(ResumeChatState.user_id == user_id).values(busy_until=None))
+    db.commit()
+
+
+@router.get("/chat", response_model=ResumeChat)
+def get_chat(user: User = Depends(current_user), db: Session = Depends(get_db)) -> ResumeChat:
+    """The account's conversation about its resume, oldest first, and how many messages are left today."""
+    return _chat(db, user.id)
+
+
+@router.post("/chat", response_model=ResumeChat)
+def send_chat(turn: ResumeChatTurn, user: User = Depends(current_user), db: Session = Depends(get_db)) -> ResumeChat:
+    """The student's message in; the whole conversation, with Aivana's reply, out. Aivana sees
+    the resume in use. Nothing is saved (or counted) if it can't answer, so the same message
+    can be resent. 429 past the daily limit or while Aivana rate limits; 409 while busy."""
+    text, _ = rv.current_resume(db, user.id)
+    if not text.strip():
+        raise HTTPException(status_code=422, detail={"message": "Upload your resume first, so there's something to talk about.", "code": "no_resume"})
+    if _chat(db, user.id).left_today == 0:
+        raise HTTPException(
+            status_code=429,
+            detail={"message": f"That's all {DAILY_CHAT_LIMIT} messages for today. Come back tomorrow.", "code": "daily_limit"},
+        )
+    _claim_chat(db, user.id)
+    history = [resume_ai.Turn(m.role, m.content) for m in _chat(db, user.id).messages] + [resume_ai.Turn("user", turn.content)]
+    try:
+        reply = resume_ai.coach_reply(text, history)
+    except AivanaError as e:
+        _release_chat(db, user.id)
+        status = 429 if e.status == 429 else 502
+        detail = {"message": str(e), "code": e.code, "request_id": e.request_id}
+        if e.retry_after_s is not None:
+            detail["retry_after_s"] = e.retry_after_s
+        raise HTTPException(status_code=status, detail=detail) from e
+    except Exception:
+        _release_chat(db, user.id)
+        raise
+    db.add(ResumeChatMessageRecord(user_id=user.id, role="user", content=turn.content))
+    db.flush()
+    db.add(ResumeChatMessageRecord(user_id=user.id, role="assistant", content=reply))
+    db.commit()
+    _release_chat(db, user.id)
+    return _chat(db, user.id)
+
+
+@router.delete("/chat", response_model=ResumeChat)
+def clear_chat(user: User = Depends(current_user), db: Session = Depends(get_db)) -> ResumeChat:
+    """Start over: the conversation is cleared. Today's count stays (it isn't a way around the limit)."""
+    db.execute(
+        update(ResumeChatMessageRecord).where(ResumeChatMessageRecord.user_id == user.id).values(cleared=True)
+    )
+    db.commit()
+    return _chat(db, user.id)
