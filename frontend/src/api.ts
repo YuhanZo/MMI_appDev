@@ -36,6 +36,8 @@ import type {
   ResumeVersion,
   ResumeVersionInput,
   ResumeVersions,
+  ResumeChat,
+  ResumeChatTurn,
   UploadedResumeVersion,
   ApplicationInput,
   ApplicationUpdate,
@@ -211,6 +213,11 @@ export const listResumeVersions = () => request<ResumeVersions>('/api/resume/ver
 export const getResumeVersion = (id: number) => request<ResumeVersion>(`/api/resume/versions/${id}`)
 export const saveResumeVersion = (input: ResumeVersionInput) => post<ResumeVersion>('/api/resume/versions', input)
 export const restoreResumeVersion = (id: number) => post<ResumeVersion>(`/api/resume/versions/${id}/restore`, {})
+// The Resume Studio's AI Mentor tab: a conversation with Aivana about the resume in use.
+export const getResumeChat = () => request<ResumeChat>('/api/resume/chat')
+export const sendResumeChat = (content: string) => post<ResumeChat>('/api/resume/chat', { content } satisfies ResumeChatTurn)
+export const clearResumeChat = () => request<ResumeChat>('/api/resume/chat', { method: 'DELETE' })
+
 /** Where a version's PDF is served, for the browser's own viewer. */
 export const resumePdfUrl = (pdfVersionId: number) => `/api/resume/versions/${pdfVersionId}/pdf`
 

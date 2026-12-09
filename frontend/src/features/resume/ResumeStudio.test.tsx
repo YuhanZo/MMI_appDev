@@ -49,6 +49,7 @@ function mockApi(initial: ResumeVersion[]) {
       versions = [created, ...versions]
       return new Response(JSON.stringify(created), { status: 201 })
     }
+    if (url === '/api/resume/chat') return new Response(JSON.stringify({ messages: [], left_today: 20, daily_limit: 20 }), { status: 200 })
     const one = url.match(/^\/api\/resume\/versions\/(\d+)$/)
     if (one) return new Response(JSON.stringify(versions.find((v) => v.id === Number(one[1]))), { status: 200 })
     throw new Error(`unmocked route: ${method} ${url}`)
@@ -57,7 +58,7 @@ function mockApi(initial: ResumeVersion[]) {
   return fetchMock
 }
 
-const versionsList = () => within(screen.getByRole('complementary', { name: 'Versions' })).getAllByRole('button')
+const versionsList = () => within(within(screen.getByRole('complementary', { name: 'Versions' })).getByRole('list')).getAllByRole('button')
 
 /** Opens the text tab (the studio opens on the PDF) and gives its editor. */
 async function openText() {
@@ -203,5 +204,17 @@ describe('ResumeStudio', () => {
     expect(screen.getByText(/saved before files were kept, so only its text is here/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Text' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Compare with current' })).toBeInTheDocument()
+  })
+
+  it('switches the side panel to the AI Mentor', async () => {
+    mockApi([version(1, 'My resume')])
+    render(<ResumeStudio />, { wrapper: account() })
+    const mentor = await screen.findByRole('button', { name: 'AI Mentor' })
+    expect(mentor).toHaveAttribute('title', expect.stringContaining("It won't invent anything"))
+    await userEvent.click(mentor)
+    expect(await screen.findByRole('complementary', { name: 'AI Mentor' })).toBeInTheDocument()
+    expect(await screen.findByText('20 of 20 left today')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Versions' }))
+    expect(versionsList()).toHaveLength(1)
   })
 })

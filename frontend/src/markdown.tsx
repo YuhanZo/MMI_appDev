@@ -1,7 +1,7 @@
-import type { ReactNode } from 'react'
+import { Fragment, type ReactNode } from 'react'
 import './markdown.css'
 
-// Just enough Markdown for model answers: paragraphs, headings, bullet and numbered
+// Just enough Markdown for model answers: paragraphs (with hard breaks), headings, bullet and numbered
 // lists (nested by indent), fenced code, **bold**, *italic* and `code`. It builds React
 // elements only, never HTML strings, so an answer can't inject markup.
 
@@ -26,8 +26,16 @@ export function Markdown({ text }: { text: string }) {
   let para: string[] = []
   let list: { ordered: boolean; items: Item[] } | null = null
 
+  // Lines of a paragraph run together, except after a hard break (two trailing spaces).
   const flushPara = () => {
-    if (para.length) blocks.push(<p key={blocks.length}>{inline(para.join(' '))}</p>)
+    if (para.length) {
+      const parts: ReactNode[] = []
+      para.forEach((line, i) => {
+        parts.push(<Fragment key={i}>{inline(line.trimEnd())}</Fragment>)
+        if (i < para.length - 1) parts.push(/ {2,}$/.test(line) ? <br key={`br${i}`} /> : ' ')
+      })
+      blocks.push(<p key={blocks.length}>{parts}</p>)
+    }
     para = []
   }
   const flushList = () => {
@@ -84,7 +92,7 @@ export function Markdown({ text }: { text: string }) {
       continue
     }
     flushList()
-    para.push(line.trim())
+    para.push(line.trimStart()) // the end's spaces may be a hard break
   }
   flushPara()
   flushList()

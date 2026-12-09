@@ -5,6 +5,7 @@ import type { ResumeVersion, ResumeVersionInfo, ResumeVersions } from '../../typ
 import { useAuth } from '../auth/authContext'
 import { useProfile } from '../profile/profileContext'
 import { lineDiff } from './lineDiff'
+import ResumeChatPanel, { MENTOR_HINT } from './ResumeChatPanel'
 import './resume.css'
 
 const MAX_CHARS = 15_000
@@ -20,11 +21,21 @@ function sourceLabel(v: ResumeVersionInfo) {
 }
 
 /** A toggle between views of one resume, e.g. PDF / Text. */
-function Views<T extends string>({ value, options, onChange }: { value: T; options: { id: T; label: string }[]; onChange: (v: T) => void }) {
+function Views<T extends string>({
+  value,
+  options,
+  onChange,
+  label = 'Show',
+}: {
+  value: T
+  options: { id: T; label: string; hint?: string }[]
+  onChange: (v: T) => void
+  label?: string
+}) {
   return (
-    <div className="resume-view-toggle" role="group" aria-label="Show">
+    <div className="resume-view-toggle" role="group" aria-label={label}>
       {options.map((o) => (
-        <button key={o.id} type="button" aria-pressed={value === o.id} onClick={() => onChange(o.id)}>
+        <button key={o.id} type="button" aria-pressed={value === o.id} title={o.hint} onClick={() => onChange(o.id)}>
           {o.label}
         </button>
       ))}
@@ -184,6 +195,7 @@ export default function ResumeStudio() {
   const [busy, setBusy] = useState(false)
   const [viewing, setViewing] = useState<ResumeVersion | null>(null)
   const [restoring, setRestoring] = useState<ResumeVersionInfo | null>(null)
+  const [side, setSide] = useState<'versions' | 'ai'>('versions')
 
   const load = useCallback(async () => {
     const versions = await api.listResumeVersions()
@@ -404,32 +416,46 @@ export default function ResumeStudio() {
             </section>
           )}
 
-          <aside className="resume-card resume-versions" aria-label="Versions">
-            <h2>Versions</h2>
-            {list.versions.length === 0 ? (
-              <p className="resume-muted">Each resume you upload or save shows up here.</p>
+          <aside className="resume-card resume-side" aria-label={side === 'versions' ? 'Versions' : 'AI Mentor'}>
+            <Views
+              value={side}
+              options={[
+                { id: 'versions', label: 'Versions' },
+                { id: 'ai', label: 'AI Mentor', hint: MENTOR_HINT },
+              ]}
+              onChange={setSide}
+              label="Side panel"
+            />
+            {side === 'ai' ? (
+              <ResumeChatPanel hasResume={saved.trim() !== ''} />
             ) : (
-              <ol>
-                {list.versions.map((v) => (
-                  <li key={v.id}>
-                    <button
-                      type="button"
-                      className={`resume-version${viewing?.id === v.id ? ' open' : ''}`}
-                      aria-current={viewing?.id === v.id ? 'true' : undefined}
-                      onClick={() => void open(v)}
-                    >
-                      <span className="resume-version-top">
-                        <span className={`resume-source ${v.source}`}>{sourceLabel(v)}</span>
-                        {v.id === list.current_id && <span className="resume-current-tag">In use</span>}
-                      </span>
-                      {v.note && <span className="resume-version-note">{v.note}</span>}
-                      <span className="resume-muted">
-                        {when(v.created_at)} · {v.pdf_version_id !== null ? 'PDF' : 'Text only'}
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ol>
+              <div className="resume-versions">
+                {list.versions.length === 0 ? (
+                  <p className="resume-muted">Each resume you upload or save shows up here.</p>
+                ) : (
+                  <ol>
+                    {list.versions.map((v) => (
+                      <li key={v.id}>
+                        <button
+                          type="button"
+                          className={`resume-version${viewing?.id === v.id ? ' open' : ''}`}
+                          aria-current={viewing?.id === v.id ? 'true' : undefined}
+                          onClick={() => void open(v)}
+                        >
+                          <span className="resume-version-top">
+                            <span className={`resume-source ${v.source}`}>{sourceLabel(v)}</span>
+                            {v.id === list.current_id && <span className="resume-current-tag">In use</span>}
+                          </span>
+                          {v.note && <span className="resume-version-note">{v.note}</span>}
+                          <span className="resume-muted">
+                            {when(v.created_at)} · {v.pdf_version_id !== null ? 'PDF' : 'Text only'}
+                          </span>
+                        </button>
+                      </li>
+                    ))}
+                  </ol>
+                )}
+              </div>
             )}
           </aside>
         </div>
