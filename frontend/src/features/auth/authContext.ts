@@ -12,6 +12,8 @@ export interface AuthState {
   /** Resolves true at once if signed in; otherwise opens the sign-in dialog and resolves
    * true once signed in, false if it was closed. For actions that need an account. */
   requireSignIn: () => Promise<boolean>
+  /** Shows what the server now says about the signed-in account (e.g. a new photo). */
+  updateAccount: (user: AuthUser) => void
 }
 
 export const AuthContext = createContext<AuthState | null>(null)

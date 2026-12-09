@@ -1,4 +1,5 @@
 import { Icon } from '../../icons'
+import AvatarPicker from './AvatarPicker'
 import { completenessItems, completenessPercent, SECTIONS, type SectionId } from './profileCompleteness'
 import type { CareerProfile } from './profileStorage'
 
@@ -19,9 +20,7 @@ export default function IdentityCard({
 
   return (
     <aside className="career-profile-identity-card" aria-label="Profile overview">
-      <span className="avatar career-profile-avatar" aria-hidden="true">
-        {profile.initials}
-      </span>
+      <AvatarPicker initials={profile.initials} />
       <p className="career-profile-name">{profile.name}</p>
       <p className="career-profile-meta">{profile.major}</p>
       {school && <p className="career-profile-meta">{school}</p>}

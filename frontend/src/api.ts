@@ -183,6 +183,17 @@ export async function uploadResume(file: File): Promise<ResumeUploadResult> {
   return res.json() as Promise<ResumeUploadResult>
 }
 
+/** Sets the account's profile photo (already cropped); returns the account with its new avatar_url. */
+export async function uploadAvatar(photo: Blob): Promise<AuthUser> {
+  const body = new FormData()
+  body.append('file', photo, 'avatar.jpg')
+  const res = await fetch('/api/profile/avatar', { method: 'POST', body })
+  if (!res.ok) throw await apiError(res)
+  return res.json() as Promise<AuthUser>
+}
+
+export const removeAvatar = () => request<AuthUser>('/api/profile/avatar', { method: 'DELETE' })
+
 export const askBenchmark = (prompt: string) => post<BenchmarkResult>('/api/benchmark/chat', { prompt })
 
 export const getScenarios = () => request<Scenario[]>('/api/scenarios')

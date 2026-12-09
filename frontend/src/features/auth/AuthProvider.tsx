@@ -51,6 +51,11 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
     setChecking(false)
   }, [])
 
+  // Only for the account still signed in: a reply arriving after signing out is dropped.
+  const updateAccount = useCallback((u: AuthUser) => {
+    setUser((current) => (current?.id === u.id ? u : current))
+  }, [])
+
   const requireSignIn = useCallback(() => {
     if (user) return Promise.resolve(true)
     setDialogOpen(true)
@@ -76,8 +81,9 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
         settle(null)
       },
       requireSignIn,
+      updateAccount,
     }),
-    [user, checking, requireSignIn, settle],
+    [user, checking, requireSignIn, settle, updateAccount],
   )
 
   return (

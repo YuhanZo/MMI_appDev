@@ -15,6 +15,7 @@ import {
 import { displayName, useAuth } from '../auth/authContext'
 import BadgesEntry from '../journey/BadgesEntry'
 import AlbumCover from './AlbumCover'
+import AvatarPicker from './AvatarPicker'
 import MilestoneDialog from './MilestoneDialog'
 import { dueMilestone, markMilestones, seenMilestones } from './milestones'
 import { useProfile } from './profileContext'
@@ -130,9 +131,7 @@ export default function ProfileOverview({
       <div className="profile-overview-side">
         <section className="profile-overview-card profile-identity" aria-label="About you">
           <div className="profile-identity-top">
-            <span className="avatar profile-identity-avatar" aria-hidden="true">
-              {profile.initials}
-            </span>
+            <AvatarPicker initials={profile.initials} avatarClassName="profile-identity-avatar" withActions={false} />
             <div>
               <p className="profile-identity-name">{profile.name || 'Your name'}</p>
               {profile.major && <p className="profile-identity-meta">{profile.major}</p>}

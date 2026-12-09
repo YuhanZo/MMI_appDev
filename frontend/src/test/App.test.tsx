@@ -1393,3 +1393,19 @@ describe('Job Search recommendations', () => {
     expect(await screen.findByRole('list', { name: 'Job results' })).toBeInTheDocument()
   })
 })
+
+describe('Profile photo', () => {
+  it('shows the account photo in the top bar, and initials without one', async () => {
+    mockApi({ '/api/auth/me': { id: 1, username: 'student', avatar_url: '/api/profile/avatar?v=7' } })
+    const view = render(<App />)
+    const button = await screen.findByRole('button', { name: 'Account menu' })
+    await waitFor(() => expect(button.querySelector('img')).toHaveAttribute('src', '/api/profile/avatar?v=7'))
+    view.unmount()
+
+    mockApi()
+    render(<App />)
+    const plain = await screen.findByRole('button', { name: 'Account menu' })
+    await waitFor(() => expect(plain).toHaveTextContent('ST'))
+    expect(plain.querySelector('img')).toBeNull()
+  })
+})

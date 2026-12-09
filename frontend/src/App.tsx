@@ -5,6 +5,7 @@ import aivanaMark from './assets/aivana-mark.svg'
 import * as api from './api'
 import AuthProvider from './features/auth/AuthProvider'
 import { displayName, initialsOf, useAuth } from './features/auth/authContext'
+import UserAvatar from './features/auth/UserAvatar'
 import BenchmarkView from './features/benchmark/BenchmarkView'
 import CommunityView, { type OpenTopicRequest } from './features/community/CommunityView'
 import NotificationsMenu from './features/community/NotificationsMenu'
@@ -136,13 +137,13 @@ function ProfileMenu({
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
       >
-        <span className="avatar">{user ? initialsOf(displayName(user)) : <Icon name="person" size={20} />}</span>
+        <UserAvatar user={user} fallback={user ? initialsOf(displayName(user)) : <Icon name="person" size={20} />} />
       </button>
 
       {open && (
         <div className="profile-menu" role="menu">
           <div className="profile-menu-header">
-            <span className="avatar">{user ? initialsOf(displayName(user)) : <Icon name="person" size={20} />}</span>
+            <UserAvatar user={user} fallback={user ? initialsOf(displayName(user)) : <Icon name="person" size={20} />} />
             <span className="profile-menu-who">
               <span className="profile-menu-name">{user ? displayName(user) : 'Not signed in'}</span>
               {user?.name && <span className="profile-menu-username">@{user.username}</span>}
