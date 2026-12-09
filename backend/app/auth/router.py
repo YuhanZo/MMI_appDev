@@ -11,6 +11,7 @@ from app.auth.deps import current_user
 from app.auth.models import User
 from app.auth.passwords import DUMMY_HASH, hash_password, needs_rehash, verify_password
 from app.auth.sessions import COOKIE_NAME, SESSION_LIFETIME, end_session, start_session
+from app.avatars import avatar_url
 from app.config import settings
 from app.db import get_db
 from app.schemas import AuthCredentials, AuthUser
@@ -40,11 +41,11 @@ def _sign_in(response: Response, db: Session, user: User) -> AuthUser:
         secure=settings.session_cookie_secure,
         path="/",
     )
-    return _account(user)
+    return account(db, user)
 
 
-def _account(user: User) -> AuthUser:
-    return AuthUser(id=user.id, username=user.username, name=user.name)
+def account(db: Session, user: User) -> AuthUser:
+    return AuthUser(id=user.id, username=user.username, name=user.name, avatar_url=avatar_url(db, user.id))
 
 
 @router.post("/register", response_model=AuthUser, status_code=201)
@@ -97,6 +98,6 @@ def logout(request: Request, response: Response, db: Session = Depends(get_db)) 
 
 
 @router.get("/me", response_model=AuthUser)
-def me(user: User = Depends(current_user)) -> AuthUser:
+def me(user: User = Depends(current_user), db: Session = Depends(get_db)) -> AuthUser:
     """The signed-in user; 401 `not_signed_in` if nobody is."""
-    return _account(user)
+    return account(db, user)

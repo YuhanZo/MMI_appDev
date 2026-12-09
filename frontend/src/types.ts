@@ -327,6 +327,7 @@ export interface AuthUser {
   id: number
   username: string
   name?: string | null // null when none was given at sign-up
+  avatar_url?: string | null // the profile photo; null without one
 }
 
 // --- Profile and saved jobs (see ref/prototype-data-format-v0.1.md, section 16) ---

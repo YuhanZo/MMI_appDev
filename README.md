@@ -183,6 +183,7 @@ the audio to Google for recognition; nothing goes through our backend.
 │   │   ├── coding_problems.py 13 practice topics x 3 problems (easy to hard) + interviewer-only notes
 │   │   ├── coding_ai.py       coding interview: AI interviewer turns and the final score
 │   │   ├── resume.py          text from an uploaded resume (PDF, .docx, .txt)
+│   │   ├── avatars.py         profile photos: image type check, storage, the URL in AuthUser
 │   │   ├── baseline.py        general model for the Benchmark (OpenAI-compatible chat API)
 │   │   ├── benchmark.py       the same prompt to Aivana and the baseline: reply, speed, cost
 │   │   ├── scenarios.py       Scenario Test: 8 questions, Aivana's answers, one judge call, scores
@@ -190,7 +191,7 @@ the audio to Google for recognition; nothing goes through our backend.
 │   │   ├── config.py          env-driven settings (reads .env)
 │   │   ├── db.py              engine + get_db session dependency
 │   │   ├── migrations.py      columns added to existing tables at startup (until Alembic)
-│   │   ├── models.py          SQLAlchemy tables: profiles, saved jobs, interview and coding sessions, check-ins, applications, resume versions and chat
+│   │   ├── models.py          SQLAlchemy tables: profiles, profile photos, saved jobs, interview and coding sessions, check-ins, applications, resume versions and chat
 │   │   ├── schemas.py         Pydantic models  <-- mirrors the shared format
 │   │   ├── journey_summary.py the profile's badges and weekly recap, worked out from what the account has done
 │   │   ├── resume_ai.py   the Resume Studio's coach on Aivana: the resume in the prompt, never invent facts
@@ -199,7 +200,7 @@ the audio to Google for recognition; nothing goes through our backend.
 │   │   └── routers/
 │   │       ├── jobs.py        /api/jobs/search, /api/jobs/fit-analysis
 │   │       ├── interview.py   interview session, questions, and feedback APIs
-│   │       ├── profile.py     /api/profile (the account's profile), /api/profile/resume
+│   │       ├── profile.py     /api/profile (the account's profile), /api/profile/resume, /api/profile/avatar
 │   │       ├── saved_jobs.py  /api/saved-jobs
 │   │       ├── benchmark.py   /api/benchmark/chat
 │   │       ├── scenarios.py   /api/scenarios, /api/scenarios/{id}/answer, /api/scenarios/judge
@@ -212,6 +213,7 @@ the audio to Google for recognition; nothing goes through our backend.
 │       ├── test_aivana_client.py
 │       ├── test_applications.py
 │       ├── test_resume.py
+│       ├── test_avatar.py
 │       ├── test_resume_versions.py
 │       ├── test_resume_chat.py
 │       ├── test_job_summary.py
@@ -329,6 +331,7 @@ drift apart.
 | GET | `/api/saved-jobs` | the account's `SavedJob[]` `{job, saved_at}`, newest first |
 | POST | `/api/saved-jobs` | `Job` → `201 SavedJob` (`200` if already saved; `409 too_many_saved` past 500) |
 | DELETE | `/api/saved-jobs?job_id=` | `204`: unsaves it (also if it wasn't saved) |
+| POST / GET / DELETE | `/api/profile/avatar` | signed in; the profile photo. POST: multipart `file` (PNG, JPEG or WebP, up to 2 MB; the browser crops it to 256x256 first) → `AuthUser` with its new `avatar_url`, `413 avatar_too_large`, `422 bad_avatar`; GET: the image (`404 no_avatar`); DELETE: removes it → `AuthUser` |
 | POST | `/api/profile/resume` | signed in; multipart `file` (PDF, Word .docx or .txt, up to 5 MB) → `ResumeUploadResult {filename, text, truncated}`: the resume's plain text, at most 15,000 characters; the upload endpoint does not retain the file or text (starting a resume-aware interview separately stores a session snapshot); `413` over 5 MB, `422 {detail: {message, code: bad_resume}}` for an unreadable or unsupported file |
 | GET | `/api/coding/problems` | `CodingProblemInfo[]` (scores are the signed-in account's; none signed out) `{id, title, difficulty, topic_id, topic, statement, best_score, solved}`: the coding problems with the best overall score of ended interviews on each; `solved` from 7 up (the interviewer's notes stay on the server) |
 | POST | `/api/coding/sessions` | signed in; `{problem_id?, language}` → `201 CodingSession` with the interviewer's fixed opening line (no AI call); no `problem_id` picks one at random; `422` for an unknown problem |

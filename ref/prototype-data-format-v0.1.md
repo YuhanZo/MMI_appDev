@@ -695,7 +695,7 @@ is 1 once scored, `completed` once ended, and `scores` holds the `overall` score
 and return `AuthUser`, as does `GET /api/auth/me`:
 
 ```json
-{ "id": 1, "username": "alice", "name": "Alice Smith" }
+{ "id": 1, "username": "alice", "name": "Alice Smith", "avatar_url": "/api/profile/avatar?v=1765300000000" }
 ```
 
 - `username`: 3-30 characters of `a-z`, `0-9`, `_`, `-`; case-insensitive (stored and
@@ -703,6 +703,8 @@ and return `AuthUser`, as does `GET /api/auth/me`:
 - `name`: optional, sign-up only (login ignores it), up to 100 characters, trimmed.
   `AuthUser.name` is `null` when none was given. It is shown in the account menu and
   starts the Profile's name; the community never shows it.
+- `avatar_url`: the account's profile photo, or `null` without one (see section 16). It
+  changes with each new photo, so the browser may cache it for good.
 - Signing up or in sets an HttpOnly `session` cookie (30 days); the browser sends it
   back on its own, so requests need no token. `POST /api/auth/logout` ends that session
   (`204`, also when already signed out).
@@ -742,6 +744,15 @@ saved; `PUT /api/profile` replaces it and returns what was saved:
 - `work_arrangement`: `Remote` | `Hybrid` | `On-site`. `priorities`: at most 3 of `Salary`,
   `Career Growth`, `Work-Life Balance`, `Location`, `Job Stability`, `Company Culture`.
 - `resume_text`: at most 15,000 characters (from `POST /api/profile/resume`).
+
+The profile photo (shown on the Profile page and in the top bar):
+
+- `POST /api/profile/avatar`: multipart `file`, a PNG, JPEG or WebP up to 2 MB (the type
+  is read from the file's bytes). The browser crops it to a 256x256 square first. Returns
+  the `AuthUser` with its new `avatar_url`; `413 avatar_too_large`, `422 bad_avatar`.
+- `GET /api/profile/avatar` serves it (`404 no_avatar` without one).
+- `DELETE /api/profile/avatar` removes it and returns the `AuthUser` (`avatar_url: null`);
+  also `200` when there was none.
 
 `GET /api/saved-jobs` returns `SavedJob[]`, newest first:
 

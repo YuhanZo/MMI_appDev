@@ -37,6 +37,17 @@ class ProfileRecord(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
 
 
+class AvatarRecord(Base):
+    """An account's profile photo: a small square image, already cropped by the browser."""
+
+    __tablename__ = "avatars"
+
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    image: Mapped[bytes] = mapped_column(LargeBinary)
+    content_type: Mapped[str] = mapped_column(String(20))  # image/png | image/jpeg | image/webp
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
 class SavedJobRecord(Base):
     """A job one account saved (schemas.Job, stored whole as JSON)."""
 

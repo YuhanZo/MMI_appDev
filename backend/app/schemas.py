@@ -511,6 +511,7 @@ class AuthUser(BaseModel):
     id: int
     username: str
     name: str | None = None  # null when none was given at sign-up
+    avatar_url: str | None = None  # the profile photo; null without one
 
 
 # --- Community (see ref/prototype-data-format-v0.1.md, section 17) ---
