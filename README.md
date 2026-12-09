@@ -190,7 +190,7 @@ the audio to Google for recognition; nothing goes through our backend.
 │   │   ├── config.py          env-driven settings (reads .env)
 │   │   ├── db.py              engine + get_db session dependency
 │   │   ├── migrations.py      columns added to existing tables at startup (until Alembic)
-│   │   ├── models.py          SQLAlchemy tables: profiles, saved jobs, interview and coding sessions, check-ins
+│   │   ├── models.py          SQLAlchemy tables: profiles, saved jobs, interview and coding sessions, check-ins, applications
 │   │   ├── schemas.py         Pydantic models  <-- mirrors the shared format
 │   │   ├── mock_data.py       placeholder jobs, questions, analysis, feedback
 │   │   └── routers/
@@ -201,10 +201,12 @@ the audio to Google for recognition; nothing goes through our backend.
 │   │       ├── benchmark.py   /api/benchmark/chat
 │   │       ├── scenarios.py   /api/scenarios, /api/scenarios/{id}/answer, /api/scenarios/judge
 │       ├── coding.py      /api/coding/problems, /api/coding/sessions...
-│       └── journey.py     /api/journey/checkins, /api/journey/days (the profile's Daily Check-in)
+│       ├── journey.py     /api/journey/checkins, /api/journey/days (the top bar's Daily Check-in)
+│       └── applications.py /api/applications (the Applications page)
 │   └── tests/
 │       ├── conftest.py        throwaway SQLite per test, test client, no real Aivana calls
 │       ├── test_aivana_client.py
+│       ├── test_applications.py
 │       ├── test_resume.py
 │       ├── test_job_summary.py
 │       ├── test_benchmark.py
@@ -323,6 +325,10 @@ drift apart.
 | GET | `/api/coding/sessions/{id}` | signed in; `CodingSession {session_id, problem, language, status, code, messages, feedback}`, to resume after a reload; `404` if unknown |
 | POST | `/api/coding/sessions/{id}/messages` | signed in; `{content, code, language}` → the interviewer's reply (`CodingMessage`) from Aivana (canned in mock mode); saves both messages and the code only if the reply came back; `429 {detail: {retry_after_s}}` when Aivana rate limits, `502` for other Aivana failures; `409` with `code: busy` while the previous message is still with the AI, or `code: ended` once the interview has ended |
 | POST | `/api/coding/sessions/{id}/finish` | signed in; `{code, language}` → `CodingFeedback` (1-10 for understanding, approach, correctness, complexity, communication, and overall; summary, strengths, improvements) from Aivana; ends the interview; calling it again returns the stored score; `409 busy` while a message is still with the AI |
+| GET | `/api/applications` | signed in; the account's `Application[]` `{id, company, role, status, applied_on, link, notes, created_at, updated_at}`, most recently added first (the Applications page) |
+| POST | `/api/applications` | signed in; `{company, role, status?, applied_on?, link?, notes?}` → `201 Application`; status `wishlist\|applied\|oa\|interview\|offer\|rejected`; link must be http(s); `409 too_many_applications` past 500 |
+| PATCH | `/api/applications/{id}` | signed in; changes only the fields sent (`applied_on: null` clears the date) → `Application`; `404` for another account's |
+| DELETE | `/api/applications/{id}` | signed in; `204`; `404` for another account's |
 | POST | `/api/journey/checkins` | signed in; `{day}` (the browser's date today) → `201 CheckInResult {day, already_checked_in}` (`200` if already checked in); `422` unless the date is within a day of UTC's today |
 | GET | `/api/journey/days?month=YYYY-MM&tz=<IANA zone>` | signed in; `JourneyMonth {month, days: [{day, checked_in, practice}], checked_in, total_checked_in}`: the month's check-ins and practice interviews started each day in `tz` (the profile's Daily Check-in card); `422` for a bad month or zone |
 | GET | `/api/interview/questions?mode=behavioral\|technical` | five prepared questions for the selected mode |

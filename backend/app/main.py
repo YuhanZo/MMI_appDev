@@ -18,7 +18,7 @@ from app.community import reports as community_reports
 from app.config import settings
 from app.db import Base, engine
 from app.migrations import add_missing_columns, rename_old_values
-from app.routers import benchmark, coding, interview, jobs, journey, profile, saved_jobs, scenarios
+from app.routers import applications, benchmark, coding, interview, jobs, journey, profile, saved_jobs, scenarios
 
 
 @asynccontextmanager
@@ -52,6 +52,7 @@ app.include_router(benchmark.router)
 app.include_router(scenarios.router)
 app.include_router(coding.router)
 app.include_router(journey.router)
+app.include_router(applications.router)
 app.include_router(community_router.router)
 app.include_router(community_reports.router)
 app.include_router(community_moderation.router)

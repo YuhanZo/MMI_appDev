@@ -763,6 +763,34 @@ technical and coding) were started that day in the browser's IANA time zone `tz`
 - `422` for a month not written `YYYY-MM` or an unknown time zone. Both endpoints answer
   `401 not_signed_in` when signed out.
 
+## 16c. Application
+
+The Applications page tracks job applications the student enters by hand.
+`GET /api/applications` returns the account's `Application[]`, most recently added first.
+
+```json
+{
+  "id": 7,
+  "company": "Example Company",
+  "role": "Software Engineer Intern",
+  "status": "interview",
+  "applied_on": "2026-12-01",
+  "link": "https://example.com/jobs/1",
+  "notes": "Recruiter call on Friday.",
+  "created_at": "2026-12-01T15:04:05Z",
+  "updated_at": "2026-12-03T09:10:11Z"
+}
+```
+
+- `status`: `wishlist` | `applied` | `oa` | `interview` | `offer` | `rejected`.
+- `applied_on`: `YYYY-MM-DD` or `null`; `link`: empty, or an `http(s)://` URL; `notes`: up to 2000 characters.
+- `POST /api/applications` takes `{company, role, status?, applied_on?, link?, notes?}`
+  (company and role 1-200 characters; status defaults to `wishlist`) and returns the
+  `Application` (`201`; `409 too_many_applications` past 500).
+- `PATCH /api/applications/{id}` changes only the fields sent; `applied_on: null` clears
+  the date, and no other field may be `null`. `DELETE /api/applications/{id}` → `204`.
+- Unknown fields are `422`. Another account's application is `404`; signed out, `401 not_signed_in`.
+
 ---
 
 ## 17. Community

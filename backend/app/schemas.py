@@ -697,3 +697,64 @@ class JourneyMonth(BaseModel):
     days: list[JourneyDay]  # every day of the month, first to last
     checked_in: int  # days checked in this month
     total_checked_in: int  # days checked in, ever
+
+
+ApplicationStatus = Literal["wishlist", "applied", "oa", "interview", "offer", "rejected"]
+MAX_APPLICATION_NOTES = 2000
+
+
+def _web_link(link: str | None) -> str | None:
+    """A link must be http(s), so it's safe to open; empty means none."""
+    if link and not link.lower().startswith(("http://", "https://")):
+        raise ValueError("must start with http:// or https://")
+    return link
+
+
+class ApplicationInput(BaseModel):
+    """POST /api/applications: one job application, entered by hand."""
+
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+
+    company: str = Field(min_length=1, max_length=200)
+    role: str = Field(min_length=1, max_length=200)
+    status: ApplicationStatus = "wishlist"
+    applied_on: date | None = None
+    link: str = Field(default="", max_length=2048)
+    notes: str = Field(default="", max_length=MAX_APPLICATION_NOTES)
+
+    _link = field_validator("link")(_web_link)
+
+
+class ApplicationUpdate(BaseModel):
+    """PATCH /api/applications/{id}: only the fields sent change (`applied_on: null` clears it)."""
+
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+
+    company: str | None = Field(default=None, min_length=1, max_length=200)
+    role: str | None = Field(default=None, min_length=1, max_length=200)
+    status: ApplicationStatus | None = None
+    applied_on: date | None = None
+    link: str | None = Field(default=None, max_length=2048)
+    notes: str | None = Field(default=None, max_length=MAX_APPLICATION_NOTES)
+
+    _link = field_validator("link")(_web_link)
+
+    @model_validator(mode="after")
+    def _only_the_date_clears(self):
+        # Only applied_on may be sent as null; the rest are left out to stay as they are.
+        cleared = [f for f in ("company", "role", "status", "link", "notes") if f in self.model_fields_set and getattr(self, f) is None]
+        if cleared:
+            raise ValueError(f"{', '.join(cleared)} can't be null")
+        return self
+
+
+class Application(BaseModel):
+    id: int
+    company: str
+    role: str
+    status: ApplicationStatus
+    applied_on: date | None  # YYYY-MM-DD
+    link: str  # empty when none
+    notes: str
+    created_at: datetime  # UTC
+    updated_at: datetime  # UTC

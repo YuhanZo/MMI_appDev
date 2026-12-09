@@ -497,3 +497,30 @@ export interface JourneyMonth {
   checked_in: number // days checked in this month
   total_checked_in: number // days checked in, ever
 }
+
+export type ApplicationStatus = 'wishlist' | 'applied' | 'oa' | 'interview' | 'offer' | 'rejected'
+
+/** POST /api/applications: one job application, entered by hand. */
+export interface ApplicationInput {
+  company: string // 1-200 characters
+  role: string // 1-200 characters
+  status?: ApplicationStatus // default wishlist
+  applied_on?: string | null // YYYY-MM-DD
+  link?: string // empty, or http(s)://
+  notes?: string // up to 2000 characters
+}
+
+/** PATCH /api/applications/{id}: only the fields sent change (`applied_on: null` clears it). */
+export type ApplicationUpdate = Partial<ApplicationInput>
+
+export interface Application {
+  id: number
+  company: string
+  role: string
+  status: ApplicationStatus
+  applied_on: string | null // YYYY-MM-DD
+  link: string // empty when none
+  notes: string
+  created_at: string // ISO time, UTC
+  updated_at: string // ISO time, UTC
+}
