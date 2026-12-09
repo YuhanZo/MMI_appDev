@@ -753,13 +753,15 @@ class ApplicationUpdate(BaseModel):
     applied_on: date | None = None
     link: str | None = Field(default=None, max_length=2048)
     notes: str | None = Field(default=None, max_length=MAX_APPLICATION_NOTES)
+    pinned: bool | None = None  # true pins it to the top of the list, false unpins it
 
     _link = field_validator("link")(_web_link)
 
     @model_validator(mode="after")
     def _only_the_date_clears(self):
         # Only applied_on may be sent as null; the rest are left out to stay as they are.
-        cleared = [f for f in ("company", "role", "status", "link", "notes") if f in self.model_fields_set and getattr(self, f) is None]
+        fields = ("company", "role", "status", "link", "notes", "pinned")
+        cleared = [f for f in fields if f in self.model_fields_set and getattr(self, f) is None]
         if cleared:
             raise ValueError(f"{', '.join(cleared)} can't be null")
         return self
@@ -773,6 +775,7 @@ class Application(BaseModel):
     applied_on: date | None  # YYYY-MM-DD
     link: str  # empty when none
     notes: str
+    pinned_at: datetime | None  # UTC, when it was pinned to the top; null when not pinned
     created_at: datetime  # UTC
     updated_at: datetime  # UTC
 

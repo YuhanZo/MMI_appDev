@@ -849,6 +849,7 @@ The Applications page tracks job applications the student enters by hand.
   "applied_on": "2026-12-01",
   "link": "https://example.com/jobs/1",
   "notes": "Recruiter call on Friday.",
+  "pinned_at": null,
   "created_at": "2026-12-01T15:04:05Z",
   "updated_at": "2026-12-03T09:10:11Z"
 }
@@ -861,6 +862,10 @@ The Applications page tracks job applications the student enters by hand.
   `Application` (`201`; `409 too_many_applications` past 500).
 - `PATCH /api/applications/{id}` changes only the fields sent; `applied_on: null` clears
   the date, and no other field may be `null`. `DELETE /api/applications/{id}` → `204`.
+- `pinned_at`: when the student pinned it to the top of the list, or `null`. Sending
+  `{"pinned": true}` pins it (pinning again keeps the first time), `{"pinned": false}`
+  unpins it; neither changes `updated_at`. The page lists pinned ones first, most
+  recently pinned first.
 - Unknown fields are `422`. Another account's application is `404`; signed out, `401 not_signed_in`.
 
 ## 16d. Resume versions

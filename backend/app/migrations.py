@@ -12,6 +12,7 @@ ADDED_COLUMNS = [
     ("users", "name", "VARCHAR(100)"),
     ("community_comments", "reply_to_id", "INTEGER"),
     ("community_posts", "featured", "BOOLEAN NOT NULL DEFAULT FALSE"),
+    ("applications", "pinned_at", "TIMESTAMP WITH TIME ZONE"),
 ]
 
 

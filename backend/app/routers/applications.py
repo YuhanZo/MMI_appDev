@@ -9,6 +9,7 @@ from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
+from sqlalchemy.orm.attributes import flag_modified
 
 from app.auth.deps import current_user
 from app.auth.models import User
@@ -35,6 +36,7 @@ def _application(record: ApplicationRecord) -> Application:
         applied_on=record.applied_on,
         link=record.link,
         notes=record.notes,
+        pinned_at=_utc(record.pinned_at) if record.pinned_at else None,
         created_at=_utc(record.created_at),
         updated_at=_utc(record.updated_at),
     )
@@ -77,10 +79,20 @@ def add_application(body: ApplicationInput, user: User = Depends(current_user), 
 def update_application(
     application_id: int, body: ApplicationUpdate, user: User = Depends(current_user), db: Session = Depends(get_db)
 ) -> Application:
-    """Changes only the fields sent, e.g. `{"status": "interview"}`."""
+    """Changes only the fields sent, e.g. `{"status": "interview"}` or `{"pinned": true}`.
+    Pinning alone doesn't count as an update: updated_at stays."""
     record = _own(application_id, user, db)
-    for field, value in body.model_dump(exclude_unset=True).items():
+    changes = body.model_dump(exclude_unset=True)
+    pinned = changes.pop("pinned", None)
+    for field, value in changes.items():
         setattr(record, field, value)
+    if pinned is not None:
+        if pinned and record.pinned_at is None:  # pinning again keeps its place
+            record.pinned_at = datetime.now(timezone.utc)
+        elif not pinned:
+            record.pinned_at = None
+        if not changes:
+            flag_modified(record, "updated_at")  # written as it is, so onupdate leaves it
     db.commit()
     return _application(record)
 

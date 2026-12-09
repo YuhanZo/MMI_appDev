@@ -20,6 +20,16 @@ function byDate(a: Application, b: Application) {
   return b.id - a.id
 }
 
+/** Pinned ones first, most recently pinned first; then by date. */
+function byPinThenDate(a: Application, b: Application) {
+  if (a.pinned_at !== b.pinned_at) {
+    if (a.pinned_at === null) return 1
+    if (b.pinned_at === null) return -1
+    return a.pinned_at < b.pinned_at ? 1 : -1
+  }
+  return byDate(a, b)
+}
+
 function download(name: string, text: string) {
   const url = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }))
   const a = document.createElement('a')
@@ -76,7 +86,7 @@ export default function ApplicationsView() {
     }
   }, [user])
 
-  const sorted = useMemo(() => [...(applications ?? [])].sort(byDate), [applications])
+  const sorted = useMemo(() => [...(applications ?? [])].sort(byPinThenDate), [applications])
   const shown = filter === 'all' ? sorted : sorted.filter((a) => a.status === filter)
   const count = (s: Filter) => (s === 'all' ? sorted.length : sorted.filter((a) => a.status === s).length)
 
@@ -117,6 +127,18 @@ export default function ApplicationsView() {
     } catch {
       replace(application)
       setError(`Couldn't change the status of ${application.role} at ${application.company}.`)
+    }
+  }
+
+  async function togglePin(application: Application) {
+    const pin = application.pinned_at === null
+    setError('')
+    replace({ ...application, pinned_at: pin ? new Date().toISOString() : null }) // moves at once
+    try {
+      replace(await api.updateApplication(application.id, { pinned: pin }))
+    } catch {
+      replace(application)
+      setError(`Couldn't ${pin ? 'pin' : 'unpin'} ${application.role} at ${application.company}.`)
     }
   }
 
@@ -207,7 +229,7 @@ export default function ApplicationsView() {
           </thead>
           <tbody>
             {shown.map((a, i) => (
-              <tr key={a.id}>
+              <tr key={a.id} className={a.pinned_at ? 'applications-pinned' : undefined}>
                 {/* Numbers the rows as shown (after the status filter); not stored. */}
                 <td className="applications-index">{i + 1}</td>
                 <td data-label="Company" className="applications-company">
@@ -242,6 +264,16 @@ export default function ApplicationsView() {
                   {a.notes}
                 </td>
                 <td className="applications-row-actions">
+                  <button
+                    type="button"
+                    className="applications-pin"
+                    aria-pressed={a.pinned_at !== null}
+                    aria-label={`${a.pinned_at ? 'Unpin' : 'Pin'} ${a.role} at ${a.company}`}
+                    title={a.pinned_at ? 'Unpin' : 'Pin to top'}
+                    onClick={() => void togglePin(a)}
+                  >
+                    <Icon name="pin" size={16} />
+                  </button>
                   <button type="button" aria-label={`Edit ${a.role} at ${a.company}`} onClick={() => setDialog({ editing: a })}>
                     <Icon name="edit" size={16} />
                   </button>

@@ -186,6 +186,7 @@ class ApplicationRecord(Base):
     applied_on: Mapped[date | None] = mapped_column(Date, nullable=True)
     link: Mapped[str] = mapped_column(String(2048), default="")
     notes: Mapped[str] = mapped_column(Text, default="")
+    pinned_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)  # null: not pinned
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
 

@@ -107,3 +107,46 @@ def test_signed_out_gets_401(client):
     assert client.post("/api/applications", json=ONE).status_code == 401
     assert client.patch("/api/applications/1", json={"status": "oa"}).status_code == 401
     assert client.delete("/api/applications/1").status_code == 401
+
+
+def test_pins_and_unpins_without_counting_as_an_update(signed_in):
+    created = add(signed_in).json()
+    assert created["pinned_at"] is None
+    url = f"/api/applications/{created['id']}"
+
+    pinned = signed_in.patch(url, json={"pinned": True}).json()
+    assert pinned["pinned_at"] is not None
+    assert pinned["updated_at"] == created["updated_at"]
+    again = signed_in.patch(url, json={"pinned": True}).json()
+    assert again["pinned_at"] == pinned["pinned_at"]  # pinning again keeps its place
+    assert signed_in.get("/api/applications").json()[0]["pinned_at"] == pinned["pinned_at"]
+
+    unpinned = signed_in.patch(url, json={"pinned": False}).json()
+    assert unpinned["pinned_at"] is None
+    assert unpinned["updated_at"] == created["updated_at"]
+
+
+def test_pinned_cannot_be_null(signed_in):
+    created = add(signed_in).json()
+    assert signed_in.patch(f"/api/applications/{created['id']}", json={"pinned": None}).status_code == 422
+
+
+def test_another_account_cannot_pin_it(signed_in):
+    created = add(signed_in).json()
+    sign_in_as(signed_in, "other")
+    assert signed_in.patch(f"/api/applications/{created['id']}", json={"pinned": True}).status_code == 404
+
+
+def test_pinned_at_is_added_to_an_existing_applications_table():
+    from sqlalchemy import create_engine, inspect, text
+
+    from app.migrations import add_missing_columns
+
+    engine = create_engine("sqlite://")
+    with engine.begin() as conn:
+        conn.execute(text("CREATE TABLE applications (id INTEGER PRIMARY KEY, company VARCHAR(200))"))
+        conn.execute(text("INSERT INTO applications (company) VALUES ('Old')"))
+    add_missing_columns(engine)
+    assert "pinned_at" in {c["name"] for c in inspect(engine).get_columns("applications")}
+    with engine.connect() as conn:
+        assert conn.execute(text("SELECT pinned_at FROM applications")).scalar() is None

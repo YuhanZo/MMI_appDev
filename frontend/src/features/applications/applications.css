@@ -180,6 +180,12 @@
   color: var(--aivana-color-text-primary);
 }
 
+/* Pinned: a blue pin and a faint tint on the row */
+.applications-row-actions .applications-pin[aria-pressed='true'] { color: var(--aivana-color-action-link); }
+.applications-table tr.applications-pinned td {
+  background: color-mix(in srgb, var(--aivana-color-action-link) 6%, var(--aivana-color-surface-card));
+}
+
 /* The add / edit dialog */
 .application-dialog { width: min(560px, calc(100vw - 32px)); }
 
@@ -254,6 +260,11 @@
   }
 
   .applications-table tbody tr:hover td { background: none; }
+  .applications-table tr.applications-pinned {
+    border-color: color-mix(in srgb, var(--aivana-color-action-link) 35%, var(--aivana-color-border-hairline));
+    background: color-mix(in srgb, var(--aivana-color-action-link) 6%, var(--aivana-color-surface-card));
+  }
+  .applications-table tr.applications-pinned td { background: none; }
   .applications-table td { padding: 3px 0; border: 0; }
   .applications-notes { max-width: none; white-space: normal; }
   .applications-row-actions { position: absolute; top: 8px; right: 8px; width: auto; }

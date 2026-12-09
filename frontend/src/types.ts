@@ -526,7 +526,7 @@ export interface ApplicationInput {
 }
 
 /** PATCH /api/applications/{id}: only the fields sent change (`applied_on: null` clears it). */
-export type ApplicationUpdate = Partial<ApplicationInput>
+export type ApplicationUpdate = Partial<ApplicationInput> & { pinned?: boolean } // pinned: pin to the top, or unpin
 
 export interface Application {
   id: number
@@ -536,6 +536,7 @@ export interface Application {
   applied_on: string | null // YYYY-MM-DD
   link: string // empty when none
   notes: string
+  pinned_at: string | null // ISO time, UTC, when pinned to the top; null when not pinned
   created_at: string // ISO time, UTC
   updated_at: string // ISO time, UTC
 }

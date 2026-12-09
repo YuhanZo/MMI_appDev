@@ -16,6 +16,7 @@ const app = (over: Partial<Application> = {}): Application => ({
   applied_on: '2026-12-01',
   link: '',
   notes: '',
+  pinned_at: null,
   created_at: '2026-12-01T00:00:00Z',
   updated_at: '2026-12-01T00:00:00Z',
   ...over,
@@ -24,6 +25,7 @@ const app = (over: Partial<Application> = {}): Application => ({
 /** A fake /api/applications that keeps its list; `fail` makes changes answer 500. */
 function mockApi(initial: Application[], { fail = false } = {}) {
   let list = [...initial]
+  let pins = 0 // later pins get later times, even within the same millisecond
   const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
     const method = init?.method ?? 'GET'
     const body = init?.body ? JSON.parse(String(init.body)) : null
@@ -36,7 +38,11 @@ function mockApi(initial: Application[], { fail = false } = {}) {
     }
     const id = Number(url.split('/').pop())
     if (method === 'PATCH') {
-      list = list.map((a) => (a.id === id ? { ...a, ...body } : a))
+      // Like the server: `pinned` sets or clears pinned_at (pinning again keeps the first time).
+      const { pinned, ...changes } = body
+      const pinnedAt = (a: Application) =>
+        pinned === undefined ? a.pinned_at : pinned ? (a.pinned_at ?? new Date(Date.now() + (pins += 1)).toISOString()) : null
+      list = list.map((a) => (a.id === id ? { ...a, ...changes, pinned_at: pinnedAt(a) } : a))
       return new Response(JSON.stringify(list.find((a) => a.id === id)), { status: 200 })
     }
     if (method === 'DELETE') {
@@ -94,6 +100,46 @@ describe('ApplicationsView', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Delete' }))
     await waitFor(() => expect(companies()).toEqual(['B', 'C']))
     expect(numbers()).toEqual(['1', '2'])
+  })
+
+  it('pins an application to the top, and back to its place when unpinned', async () => {
+    const fetchMock = mockApi([
+      app({ company: 'A', applied_on: '2026-12-03' }),
+      app({ company: 'B', applied_on: '2026-12-02', status: 'offer' }),
+      app({ company: 'C', applied_on: '2026-12-01', status: 'offer' }),
+    ])
+    render(<ApplicationsView />, { wrapper: account() })
+    await screen.findByRole('table')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Pin Backend Engineer at C' }))
+    expect(companies()).toEqual(['C', 'A', 'B'])
+    expect(numbers()).toEqual(['1', '2', '3'])
+    const unpin = screen.getByRole('button', { name: 'Unpin Backend Engineer at C' })
+    expect(unpin).toHaveAttribute('aria-pressed', 'true')
+    const patch = fetchMock.mock.calls.find(([, init]) => init?.method === 'PATCH')
+    expect(JSON.parse(String(patch?.[1]?.body))).toEqual({ pinned: true })
+
+    // The most recently pinned comes first, also within a status.
+    await userEvent.click(screen.getByRole('button', { name: 'Pin Backend Engineer at B' }))
+    expect(companies()).toEqual(['B', 'C', 'A'])
+    await userEvent.click(screen.getByRole('button', { name: 'Offer 2' }))
+    expect(companies()).toEqual(['B', 'C'])
+
+    await userEvent.click(screen.getByRole('button', { name: 'All 3' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Unpin Backend Engineer at B' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Unpin Backend Engineer at C' }))
+    await waitFor(() => expect(companies()).toEqual(['A', 'B', 'C']))
+  })
+
+  it('puts the pin back when pinning fails', async () => {
+    mockApi([app({ company: 'A', applied_on: '2026-12-03' }), app({ company: 'B', applied_on: '2026-12-01' })], { fail: true })
+    render(<ApplicationsView />, { wrapper: account() })
+    await screen.findByRole('table')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Pin Backend Engineer at B' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't pin Backend Engineer at B.")
+    expect(companies()).toEqual(['A', 'B'])
+    expect(screen.getByRole('button', { name: 'Pin Backend Engineer at B' })).toHaveAttribute('aria-pressed', 'false')
   })
 
   it('changes a status right in the table', async () => {
