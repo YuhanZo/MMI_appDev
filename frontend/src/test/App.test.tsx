@@ -440,6 +440,13 @@ describe('App', () => {
     expect(screen.queryByRole('button', { name: /^Notifications/ })).not.toBeInTheDocument()
   })
 
+  it("shows Aivana's logo beside the app's name", () => {
+    mockApi()
+    render(<App />)
+    const brand = screen.getByText('Career Assistant').parentElement!
+    expect(within(brand).getByRole('img', { name: 'Aivana' })).toHaveAttribute('src')
+  })
+
   it('lists the sections in the sidebar, without the hidden Benchmark and Scenario Test', async () => {
     mockApi()
     render(<App />)

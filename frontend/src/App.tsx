@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import './App.css'
+// Aivana's mark, as served by developers.aivana.ai/favicon.svg
+import aivanaMark from './assets/aivana-mark.svg'
 import * as api from './api'
 import AuthProvider from './features/auth/AuthProvider'
 import { displayName, initialsOf, useAuth } from './features/auth/authContext'
@@ -353,7 +355,7 @@ function Workspace() {
       <header className="topbar">
         <div className="brand">
           <span className="brand-mark">
-            <Icon name="work" size={22} />
+            <img src={aivanaMark} alt="Aivana" width={24} height={24} />
           </span>
           <span className="brand-name">Career Assistant</span>
         </div>

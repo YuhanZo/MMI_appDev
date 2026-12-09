@@ -48,8 +48,12 @@
   width: 36px;
   height: 36px;
   border-radius: var(--aivana-radius-md);
-  background: var(--aivana-color-brand-blue);
-  color: var(--aivana-color-action-primary-foreground);
+  /* Aivana's mark on the dark tile of its own app icon: clear on light and dark top bars */
+  background: #1a181b;
+}
+
+.brand-mark img {
+  display: block;
 }
 
 .brand-name {
