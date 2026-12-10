@@ -12,41 +12,80 @@
 }
 
 .applications-filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--aivana-space-1);
+  position: relative;
+  display: inline-flex;
+  max-width: 100%;
+  gap: 2px;
+  padding: 3px;
+  overflow-x: auto;
+  border-radius: var(--aivana-radius-pill);
+  background: var(--aivana-color-surface-row);
+  scrollbar-width: none;
+}
+
+.applications-filters::-webkit-scrollbar {
+  display: none;
+}
+
+/* The white thumb under the chosen status; slides from one to the next */
+.applications-filter-thumb {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 0;
+  border-radius: var(--aivana-radius-pill);
+  background: var(--aivana-color-surface-card);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 12%);
+  transition:
+    transform 220ms cubic-bezier(0.3, 0.7, 0.3, 1),
+    width 220ms cubic-bezier(0.3, 0.7, 0.3, 1);
 }
 
 .applications-filter {
+  position: relative; /* above the thumb */
   display: inline-flex;
+  flex-shrink: 0;
   align-items: center;
   gap: 6px;
-  padding: 5px 12px;
-  border: 1px solid var(--aivana-color-border-hairline);
+  min-height: 32px;
+  padding: 0 14px;
+  border: 0;
   border-radius: var(--aivana-radius-pill);
-  background: var(--aivana-color-surface-card);
+  background: none;
   color: var(--aivana-color-text-secondary);
+  font: inherit;
   font-size: 13px;
+  white-space: nowrap;
   cursor: pointer;
+  transition: color 150ms;
 }
 
 .applications-filter:hover { color: var(--aivana-color-text-primary); }
 
 .applications-filter.active {
-  border-color: var(--aivana-color-action-primary);
   color: var(--aivana-color-text-primary);
   font-weight: 600;
 }
 
+.applications-filter:focus-visible {
+  outline: 2px solid var(--aivana-color-action-link);
+  outline-offset: -2px;
+}
+
 .applications-count {
-  min-width: 18px;
-  padding: 0 5px;
-  border-radius: var(--aivana-radius-pill);
-  background: var(--aivana-color-surface-row);
   color: var(--aivana-color-text-secondary);
-  font-size: 11px;
-  font-weight: 600;
-  text-align: center;
+  font-size: 12px;
+  font-weight: 400;
+  opacity: 0.75;
+}
+
+.applications-filter.active .applications-count {
+  color: var(--aivana-color-text-primary);
+  opacity: 0.6;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .applications-filter-thumb { transition: none; }
 }
 
 .applications-actions {

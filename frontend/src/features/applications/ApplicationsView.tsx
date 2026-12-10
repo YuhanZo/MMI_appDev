@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import * as api from '../../api'
 import { Icon } from '../../icons'
 import type { Application, ApplicationInput, ApplicationStatus } from '../../types'
@@ -90,6 +90,29 @@ export default function ApplicationsView() {
   const shown = filter === 'all' ? sorted : sorted.filter((a) => a.status === filter)
   const count = (s: Filter) => (s === 'all' ? sorted.length : sorted.filter((a) => a.status === s).length)
 
+  // The status filter's white thumb slides under the chosen status. It is placed from the
+  // chosen button's position, again whenever the counts (and so the widths) change.
+  const filtersRef = useRef<HTMLDivElement>(null)
+  const [thumb, setThumb] = useState<{ left: number; width: number } | null>(null)
+  const counts = (['all', ...STATUSES] as Filter[]).map(count).join()
+  useLayoutEffect(() => {
+    const group = filtersRef.current
+    if (!group) return
+    const place = () => {
+      const chosen = group.querySelector<HTMLElement>('.applications-filter.active')
+      if (chosen) setThumb({ left: chosen.offsetLeft, width: chosen.offsetWidth })
+    }
+    place()
+    // On a narrow screen the strip scrolls: keep the chosen status in view.
+    group
+      .querySelector<HTMLElement>('.applications-filter.active')
+      ?.scrollIntoView?.({ block: 'nearest', inline: 'nearest', behavior: 'smooth' })
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(place)
+    observer.observe(group)
+    return () => observer.disconnect()
+  }, [filter, counts])
+
   if (!user) {
     return (
       <div className="applications">
@@ -173,7 +196,14 @@ export default function ApplicationsView() {
       </div>
 
       <div className="applications-toolbar">
-        <div className="applications-filters" role="group" aria-label="Status">
+        <div className="applications-filters" role="group" aria-label="Status" ref={filtersRef}>
+          {thumb && (
+            <span
+              className="applications-filter-thumb"
+              aria-hidden="true"
+              style={{ width: thumb.width, transform: `translateX(${thumb.left}px)` }}
+            />
+          )}
           {(['all', ...STATUSES] as Filter[]).map((s) => (
             <button
               key={s}
