@@ -59,6 +59,10 @@ export default function InterviewSummary({ mode, summary, onTryOtherMode }: Inte
         <button type="button" className="interview-primary-button" onClick={onTryOtherMode}>
           Try {otherModeLabel} Interview
         </button>
+        {/* opens the browser print window, which has a Save as PDF option */}
+        <button type="button" className="interview-secondary-button" onClick={() => window.print()}>
+          Save as PDF
+        </button>
       </div>
     </section>
   )

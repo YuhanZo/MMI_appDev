@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type {
   InterviewAnswerType,
   InterviewFeedbackDetail,
@@ -10,6 +10,7 @@ import type { StoredInterviewAnswer } from './sessionState'
 import InterviewFeedback from './InterviewFeedback'
 import InterviewProgress from './InterviewProgress'
 import { useSpeechToText } from './useSpeechToText'
+import { useElapsed } from '../coding/useElapsed'
 
 interface InterviewSessionProps {
   mode: InterviewMode
@@ -64,6 +65,9 @@ export default function InterviewSession({
   const { stop } = speech
   // A new question or switching to a code answer ends the dictation.
   useEffect(() => stop(), [questionIndex, isCode]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const trimmed = answer.trim()
+  const wordCount = trimmed === '' ? 0 : trimmed.split(/\s+/).length
 
   function send() {
     stop()
@@ -165,9 +169,21 @@ export default function InterviewSession({
                 value={answer}
                 disabled={submitting}
                 onChange={(event) => onAnswerChange(event.target.value)}
+                onKeyDown={(event) => {
+                  // Ctrl+Enter (or Cmd+Enter on Mac) sends the answer
+                  if (event.key === 'Enter' && (event.ctrlKey || event.metaKey) && !submitting && trimmed) {
+                    event.preventDefault()
+                    send()
+                  }
+                }}
                 spellCheck={!isCode}
                 placeholder={isCode ? 'Write your solution or pseudocode here.' : 'Type your response here.'}
               />
+              <p className="interview-muted">
+                Time on this question: <QuestionTimer key={questionIndex} />
+                {!isCode && ` · ${wordCount} ${wordCount === 1 ? 'word' : 'words'}`}
+                {' · Ctrl+Enter to send'}
+              </p>
             </div>
 
             {error && <p className="interview-error" role="alert">{error}</p>}
@@ -220,4 +236,11 @@ export default function InterviewSession({
       />
     </section>
   )
+}
+
+// shows m:ss since this question appeared; key={questionIndex} restarts it for each question
+function QuestionTimer() {
+  const [startedAt] = useState(() => Date.now())
+  const seconds = useElapsed(startedAt)
+  return <>{Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}</>
 }
