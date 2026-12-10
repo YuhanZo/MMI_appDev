@@ -81,7 +81,7 @@
   padding: var(--aivana-space-4);
   border: 1px solid var(--scn-line);
   border-radius: var(--aivana-radius-xl);
-  background: linear-gradient(135deg, var(--scn-accent-soft), var(--aivana-color-surface-card) 75%);
+  background: var(--aivana-color-surface-card);
 }
 
 .scn-overall {
