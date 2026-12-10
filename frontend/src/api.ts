@@ -244,10 +244,12 @@ export const getResumeSource = () => request<ResumeSource>('/api/resume/source')
 export const saveResumeSource = (source: string) =>
   request<ResumeSource>('/api/resume/source', { method: 'PUT', body: JSON.stringify({ source }) })
 
-export async function uploadResumeVersion(file: File, note = ''): Promise<UploadedResumeVersion> {
+/** `typstSource`: the editor's, so the version can be opened in the editor again later. */
+export async function uploadResumeVersion(file: File, note = '', typstSource?: string): Promise<UploadedResumeVersion> {
   const body = new FormData()
   body.append('file', file)
   body.append('note', note)
+  if (typstSource !== undefined) body.append('typst_source', typstSource)
   const res = await fetch('/api/resume/upload', { method: 'POST', body })
   if (!res.ok) throw await apiError(res)
   return res.json() as Promise<UploadedResumeVersion>

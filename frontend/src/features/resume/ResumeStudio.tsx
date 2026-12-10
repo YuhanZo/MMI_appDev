@@ -129,6 +129,26 @@ function ConfirmDelete({ version, onConfirm, onClose }: { version: ResumeVersion
   )
 }
 
+function ConfirmEdit({ onConfirm, onClose }: { onConfirm: () => void; onClose: () => void }) {
+  const titleId = useId()
+  return (
+    <div className="modal-backdrop" onKeyDown={(e) => e.key === 'Escape' && onClose()}>
+      <div className="modal" role="dialog" aria-modal="true" aria-labelledby={titleId}>
+        <h2 id={titleId}>Open this version in the editor?</h2>
+        <p>It replaces your current draft.</p>
+        <div className="modal-actions">
+          <button type="button" className="btn-outline" onClick={onClose} autoFocus>
+            Cancel
+          </button>
+          <button type="button" className="btn-filled" onClick={onConfirm}>
+            Open in editor
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 /** An earlier version: its PDF, or how the resume in use differs from it. */
 function VersionView({
   version,
@@ -136,6 +156,7 @@ function VersionView({
   isCurrent,
   onRestore,
   onDelete,
+  onEdit,
   onClose,
 }: {
   version: ResumeVersion
@@ -143,6 +164,7 @@ function VersionView({
   isCurrent: boolean
   onRestore: () => void
   onDelete: () => void
+  onEdit: () => void
   onClose: () => void
 }) {
   type View = 'pdf' | 'compare'
@@ -170,19 +192,27 @@ function VersionView({
       </div>
       <div className="resume-view-bar">
         <Views value={view} options={options} onChange={setView} />
-        {isCurrent ? (
-          <span className="resume-current-tag">In use</span>
-        ) : (
-          <div className="resume-version-actions">
-            <button type="button" className="resume-delete" onClick={onDelete}>
-              <Icon name="trash" size={16} />
-              Delete
+        <div className="resume-version-actions">
+          {version.typst_source && (
+            <button type="button" className="btn-outline" onClick={onEdit}>
+              <Icon name="edit" size={16} />
+              Edit
             </button>
-            <button type="button" className="btn-filled" onClick={onRestore}>
-              Use this version
-            </button>
-          </div>
-        )}
+          )}
+          {isCurrent ? (
+            <span className="resume-current-tag">In use</span>
+          ) : (
+            <>
+              <button type="button" className="resume-delete" onClick={onDelete}>
+                <Icon name="trash" size={16} />
+                Delete
+              </button>
+              <button type="button" className="btn-filled" onClick={onRestore}>
+                Use this version
+              </button>
+            </>
+          )}
+        </div>
       </div>
       {view === 'pdf' && <PdfPane version={version} />}
       {view === 'compare' && (
@@ -226,6 +256,7 @@ export default function ResumeStudio() {
   const [viewing, setViewing] = useState<ResumeVersion | null>(null)
   const [restoring, setRestoring] = useState<ResumeVersionInfo | null>(null)
   const [deleting, setDeleting] = useState<ResumeVersionInfo | null>(null)
+  const [opening, setOpening] = useState<ResumeVersion | null>(null) // asking before it replaces the draft
   const [side, setSide] = useState<'versions' | 'ai'>('versions')
   const [editing, setEditing] = useState(false) // the Typst editor replaces the page
 
@@ -313,6 +344,15 @@ export default function ResumeStudio() {
     }
   }
 
+  function openInEditor(v: ResumeVersion) {
+    setOpening(null)
+    return run(async () => {
+      await api.saveResumeSource(v.typst_source ?? '')
+      setViewing(null)
+      setEditing(true)
+    }, "Couldn't open that version in the editor.")
+  }
+
   function remove(v: ResumeVersionInfo) {
     setDeleting(null)
     return run(async () => {
@@ -385,6 +425,7 @@ export default function ResumeStudio() {
               isCurrent={viewing.id === list.current_id}
               onRestore={() => setRestoring(viewing)}
               onDelete={() => setDeleting(viewing)}
+              onEdit={() => setOpening(viewing)}
               onClose={() => setViewing(null)}
             />
           ) : (
@@ -449,6 +490,7 @@ export default function ResumeStudio() {
         </div>
       )}
 
+      {opening && <ConfirmEdit onConfirm={() => void openInEditor(opening)} onClose={() => setOpening(null)} />}
       {deleting && <ConfirmDelete version={deleting} onConfirm={() => void remove(deleting)} onClose={() => setDeleting(null)} />}
       {restoring && <ConfirmRestore version={restoring} onConfirm={() => void restore(restoring)} onClose={() => setRestoring(null)} />}
     </div>

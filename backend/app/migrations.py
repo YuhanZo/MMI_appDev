@@ -13,6 +13,7 @@ ADDED_COLUMNS = [
     ("community_comments", "reply_to_id", "INTEGER"),
     ("community_posts", "featured", "BOOLEAN NOT NULL DEFAULT FALSE"),
     ("applications", "pinned_at", "TIMESTAMP WITH TIME ZONE"),
+    ("resume_versions", "typst_source", "TEXT"),
 ]
 
 

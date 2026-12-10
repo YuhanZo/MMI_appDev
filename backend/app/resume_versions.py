@@ -61,11 +61,14 @@ def record_version(
     note: str = "",
     pdf: bytes | None = None,
     pdf_version_id: int | None = None,
+    typst_source: str | None = None,
 ) -> ResumeVersionRecord:
     """Keeps a snapshot of `text` (with its PDF, or a pointer to the one it shows) as the
     version in use, drops the oldest past MAX_VERSIONS (never the one in use) and the PDFs
     past MAX_PDFS. The caller commits."""
-    version = ResumeVersionRecord(user_id=user_id, text=text, file_name=file_name, source=source, note=note, pdf=pdf)
+    version = ResumeVersionRecord(
+        user_id=user_id, text=text, file_name=file_name, source=source, note=note, pdf=pdf, typst_source=typst_source
+    )
     db.add(version)
     db.flush()
     version.pdf_version_id = version.id if pdf is not None else pdf_version_id

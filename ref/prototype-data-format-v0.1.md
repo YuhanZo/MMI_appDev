@@ -882,21 +882,23 @@ first version the first time they are listed. At most 50 are kept; past that, th
 {
   "current_id": 12,
   "versions": [
-    { "id": 12, "source": "edit", "note": "Tailored for Stripe", "file_name": "resume.pdf", "chars": 3412, "created_at": "2026-12-09T15:04:05Z", "pdf_version_id": 9 }
+    { "id": 12, "source": "edit", "note": "Tailored for Stripe", "file_name": "resume.pdf", "chars": 3412, "created_at": "2026-12-09T15:04:05Z", "pdf_version_id": 9, "editable": false }
   ]
 }
 ```
 
 - `source`: `upload` (from the profile) | `edit` (saved in the studio) | `restore` (older
   data only: using an earlier version no longer copies it).
+- `editable`: made in the editor, with its Typst source kept: `GET /api/resume/versions/{id}`
+  then includes `typst_source` (`null` for every other version), which the editor can open.
 - `current_id`: the version in use (the one last saved, uploaded or used again), or `null`.
 - `pdf_version_id`: the version whose PDF shows with this one (itself for a PDF upload; the
   PDF it came from for an edit or a restore), or `null` when there is none: a Word or text
   upload, a resume from before versions were kept, or a PDF past the newest 20 (older
   uploads keep only their text). `GET /api/resume/versions/{that id}/pdf` sends the PDF
   (`application/pdf`, inline, with `Content-Security-Policy: sandbox`); `404` when none.
-- `POST /api/resume/upload` takes a multipart `file` (PDF, Word or text, up to 5 MB) and an
-  optional `note`, and makes its text the resume in use as a new `upload` version: `201`
+- `POST /api/resume/upload` takes a multipart `file` (PDF, Word or text, up to 5 MB), an
+  optional `note` and an optional `typst_source` (the editor's, up to 100,000 characters), and makes its text the resume in use as a new `upload` version: `201`
   with the `ResumeVersion` plus `truncated` (more text than the 15,000 kept); `413` over
   5 MB, `422` when no text can be read. The PDF is kept only if it starts with `%PDF-`.
 - `GET /api/resume/versions/{id}` returns that version with its `text`.

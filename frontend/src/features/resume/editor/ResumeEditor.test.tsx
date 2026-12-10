@@ -21,7 +21,7 @@ const problem = (line: number, message: string): Diagnostic => ({ severity: 'err
 
 let saved: string[]
 let stored: string
-let uploads: { file: File; note: string }[]
+let uploads: { file: File; note: string; typst: string | null }[]
 let instructions: { source: string; instruction: string }[]
 let editReply: () => Response
 
@@ -46,7 +46,7 @@ function mockApi() {
     if (url === '/api/resume/source') return new Response(JSON.stringify({ source: stored, updated_at: null }))
     if (url === '/api/resume/upload') {
       const form = init?.body as FormData
-      uploads.push({ file: form.get('file') as File, note: String(form.get('note')) })
+      uploads.push({ file: form.get('file') as File, note: String(form.get('note')), typst: form.get('typst_source') as string | null })
       return new Response(JSON.stringify(UPLOADED), { status: 201 })
     }
     if (url === '/api/resume/chat') return new Response(JSON.stringify({ messages: [], left_today: 20, daily_limit: 20 }))
@@ -245,6 +245,7 @@ describe('ResumeEditor', () => {
     expect(uploads).toHaveLength(1)
     expect(uploads[0].note).toBe('For Google')
     expect(uploads[0].file.type).toBe('application/pdf')
+    expect(uploads[0].typst).toContain('#let name = "Demo User"') // kept, so it can be edited again
     expect(await screen.findByText(/^Version saved/)).toHaveTextContent('Version saved · For Google')
   })
 

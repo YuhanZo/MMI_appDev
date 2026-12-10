@@ -225,7 +225,7 @@ export default function ResumeEditor({
       } else {
         await flush()
         const label = note.trim() || DEFAULT_NOTE
-        const version = await api.uploadResumeVersion(file, label)
+        const version = await api.uploadResumeVersion(file, label, source ?? undefined)
         await onSavedVersion(version)
         setSavedNote(label)
       }

@@ -592,10 +592,12 @@ export interface ResumeVersionInfo {
   chars: number // length of its text
   created_at: string // ISO time, UTC
   pdf_version_id: number | null // whose PDF shows with it (GET .../{that id}/pdf); null when there's none
+  editable?: boolean // made in the editor, with its Typst source kept
 }
 
 export interface ResumeVersion extends ResumeVersionInfo {
   text: string
+  typst_source?: string | null // the editor's source, for a version made there
 }
 
 /** POST /api/resume/upload: the new version, and whether its text was cut short. */

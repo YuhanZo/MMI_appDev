@@ -31,8 +31,9 @@ const version = (id: number, text: string, over: Partial<ResumeVersion> = {}): R
 function mockApi(initial: ResumeVersion[]) {
   let versions = [...initial] // newest first
   let currentId: number | null = versions[0]?.id ?? null
+  let draft = '= Draft'
   let nextId = 100
-  const info = (v: ResumeVersion) => ({ id: v.id, source: v.source, note: v.note, file_name: v.file_name, chars: v.chars, created_at: v.created_at, pdf_version_id: v.pdf_version_id })
+  const info = (v: ResumeVersion) => ({ id: v.id, source: v.source, note: v.note, file_name: v.file_name, chars: v.chars, created_at: v.created_at, pdf_version_id: v.pdf_version_id, editable: Boolean(v.typst_source) })
   const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
     const method = init?.method ?? 'GET'
     if (url === '/api/resume/versions' && method === 'GET') {
@@ -59,7 +60,11 @@ function mockApi(initial: ResumeVersion[]) {
       currentId = used.id // nothing copied
       return new Response(JSON.stringify(used), { status: 200 })
     }
-    if (url === '/api/resume/source') return new Response(JSON.stringify({ source: '= Draft', updated_at: null }), { status: 200 })
+    if (url === '/api/resume/source' && method === 'PUT') {
+      draft = JSON.parse(String(init?.body)).source
+      return new Response(JSON.stringify({ source: draft, updated_at: '2026-12-09T00:00:00Z' }), { status: 200 })
+    }
+    if (url === '/api/resume/source') return new Response(JSON.stringify({ source: draft, updated_at: null }), { status: 200 })
     if (url === '/api/resume/chat') return new Response(JSON.stringify({ messages: [], left_today: 20, daily_limit: 20 }), { status: 200 })
     const one = url.match(/^\/api\/resume\/versions\/(\d+)$/)
     if (one && method === 'DELETE') {
@@ -127,6 +132,28 @@ describe('ResumeStudio', () => {
     expect(versionsList()).toHaveLength(2)
     expect(versionsList()[1]).not.toHaveTextContent('In use')
     expect(screen.getByRole('region', { name: 'Your resume' })).toBeInTheDocument()
+  })
+
+  it('opens a version made in the editor in the editor again, after asking', async () => {
+    const fetchMock = mockApi([version(2, 'Now'), version(1, 'Made in the editor', { typst_source: '= For Google' })])
+    render(<ResumeStudio />, { wrapper: account() })
+    await screen.findByRole('button', { name: 'Upload new version' })
+
+    await userEvent.click(versionsList()[0])
+    expect(await screen.findByRole('button', { name: 'PDF' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument() // no source kept
+    await userEvent.click(screen.getByRole('button', { name: 'Back to your resume' }))
+
+    await userEvent.click(versionsList()[1])
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit' }))
+    await userEvent.click(within(screen.getByRole('dialog', { name: 'Open this version in the editor?' })).getByRole('button', { name: 'Cancel' }))
+    expect(fetchMock.mock.calls.some(([url, init]) => url === '/api/resume/source' && init?.method === 'PUT')).toBe(false)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Edit' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Open in editor' }))
+    expect(await screen.findByRole('heading', { name: 'Resume editor' })).toBeInTheDocument()
+    const put = fetchMock.mock.calls.find(([url, init]) => url === '/api/resume/source' && init?.method === 'PUT')
+    expect(JSON.parse(String(put?.[1]?.body))).toEqual({ source: '= For Google' })
   })
 
   it('deletes an earlier version after asking', async () => {

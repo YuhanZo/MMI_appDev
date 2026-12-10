@@ -261,3 +261,49 @@ def test_only_the_owner_can_delete(signed_in):
     assert signed_in.delete(f"/api/resume/versions/{old}").status_code == 404
     signed_in.post("/api/auth/logout")
     assert signed_in.delete(f"/api/resume/versions/{old}").status_code == 401
+
+
+TYPST = '#let name = "Alex Doe"\n= #name\n'
+
+
+def test_a_version_from_the_editor_keeps_its_typst_source(signed_in):
+    res = signed_in.post(
+        "/api/resume/upload",
+        files={"file": ("resume.pdf", make_pdf("Alex Doe from the editor"), "application/pdf")},
+        data={"note": "For Google", "typst_source": TYPST},
+    )
+    assert res.status_code == 201
+    made = res.json()
+    assert (made["editable"], made["typst_source"]) == (True, TYPST)
+    assert listed(signed_in)["versions"][0]["editable"] is True
+    assert signed_in.get(f"/api/resume/versions/{made['id']}").json()["typst_source"] == TYPST
+
+
+def test_an_uploaded_pdf_has_no_source_and_isnt_editable(signed_in):
+    made = upload(signed_in, "a.pdf", make_pdf("Uploaded resume text")).json()
+    assert (made["editable"], made["typst_source"]) == (False, None)
+    assert signed_in.get(f"/api/resume/versions/{made['id']}").json()["typst_source"] is None
+
+
+def test_the_source_is_at_most_100_000_characters(signed_in):
+    res = signed_in.post(
+        "/api/resume/upload",
+        files={"file": ("resume.pdf", make_pdf("Too long a source"), "application/pdf")},
+        data={"typst_source": "x" * 100_001},
+    )
+    assert res.status_code == 422
+
+
+def test_typst_source_is_added_to_an_existing_versions_table():
+    from sqlalchemy import create_engine, inspect, text
+
+    from app.migrations import add_missing_columns
+
+    engine = create_engine("sqlite://")
+    with engine.begin() as conn:
+        conn.execute(text("CREATE TABLE resume_versions (id INTEGER PRIMARY KEY, text TEXT)"))
+        conn.execute(text("INSERT INTO resume_versions (text) VALUES ('old')"))
+    add_missing_columns(engine)
+    assert "typst_source" in {c["name"] for c in inspect(engine).get_columns("resume_versions")}
+    with engine.connect() as conn:
+        assert conn.execute(text("SELECT typst_source FROM resume_versions")).scalar() is None

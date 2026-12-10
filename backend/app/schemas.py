@@ -838,10 +838,12 @@ class ResumeVersionInfo(BaseModel):
     chars: int  # length of its text
     created_at: datetime  # UTC
     pdf_version_id: int | None  # whose PDF shows with it (GET .../{that id}/pdf); null when there's none
+    editable: bool = False  # made in the editor, with its Typst source kept, so it can be edited again
 
 
 class ResumeVersion(ResumeVersionInfo):
     text: str
+    typst_source: str | None = None  # the editor's source, for a version made there; null otherwise
 
 
 class UploadedResumeVersion(ResumeVersion):

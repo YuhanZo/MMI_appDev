@@ -16,6 +16,7 @@ from app.db import get_db
 from app.models import ResumeChatMessageRecord, ResumeChatState, ResumeEditUseRecord, ResumeSourceRecord, ResumeVersionRecord
 from app.schemas import (
     MAX_RESUME_CHARS,
+    MAX_RESUME_SOURCE_CHARS,
     ResumeChat,
     ResumeChatMessage,
     ResumeChatTurn,
@@ -48,6 +49,7 @@ def _info(db: Session, v: ResumeVersionRecord) -> dict:
         "chars": len(v.text),
         "created_at": _utc(v.created_at),
         "pdf_version_id": v.pdf_version_id if rv.has_pdf(db, v) else None,
+        "editable": v.typst_source is not None,
     }
 
 
@@ -88,7 +90,7 @@ def list_versions(user: User = Depends(current_user), db: Session = Depends(get_
 @router.get("/versions/{version_id}", response_model=ResumeVersion)
 def get_version(version_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)) -> ResumeVersion:
     version = _own(version_id, user, db)
-    return ResumeVersion(**_info(db, version), text=version.text)
+    return ResumeVersion(**_info(db, version), text=version.text, typst_source=version.typst_source)
 
 
 @router.get("/versions/{version_id}/pdf")
@@ -113,10 +115,15 @@ def get_pdf(version_id: int, user: User = Depends(current_user), db: Session = D
 
 @router.post("/upload", response_model=UploadedResumeVersion, status_code=201)
 async def upload_version(
-    file: UploadFile, note: str = Form(default="", max_length=120), user: User = Depends(current_user), db: Session = Depends(get_db)
+    file: UploadFile,
+    note: str = Form(default="", max_length=120),
+    typst_source: str | None = Form(default=None, max_length=MAX_RESUME_SOURCE_CHARS),
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db),
 ) -> UploadedResumeVersion:
     """Uploads a resume (PDF, Word or text): its text becomes the resume in use, as a new
-    version. A real PDF (one that starts with %PDF-) is kept to be shown as it looks."""
+    version. A real PDF (one that starts with %PDF-) is kept to be shown as it looks. The
+    editor sends its Typst source too, so the version can be edited again later."""
     data, text = await read_upload(file)
     if not text.strip():
         raise HTTPException(status_code=422, detail={"message": "No text could be read from that file.", "code": "bad_resume"})
@@ -125,9 +132,11 @@ async def upload_version(
     rv.ensure_first_version(db, user.id)
     rv.set_current_resume(db, user.id, kept, file_name)
     pdf = data if data.startswith(b"%PDF-") else None
-    version = rv.record_version(db, user.id, kept, file_name, "upload", note.strip(), pdf=pdf)
+    version = rv.record_version(db, user.id, kept, file_name, "upload", note.strip(), pdf=pdf, typst_source=typst_source)
     db.commit()
-    return UploadedResumeVersion(**_info(db, version), text=version.text, truncated=len(text) > MAX_RESUME_CHARS)
+    return UploadedResumeVersion(
+        **_info(db, version), text=version.text, typst_source=version.typst_source, truncated=len(text) > MAX_RESUME_CHARS
+    )
 
 
 @router.post("/versions", response_model=ResumeVersion, status_code=201)
@@ -144,7 +153,7 @@ def save_version(body: ResumeVersionInput, user: User = Depends(current_user), d
         db, user.id, body.text, file_name, "edit", body.note.strip(), pdf_version_id=current.pdf_version_id if current else None
     )
     db.commit()
-    return ResumeVersion(**_info(db, version), text=version.text)
+    return ResumeVersion(**_info(db, version), text=version.text, typst_source=version.typst_source)
 
 
 @router.post("/versions/{version_id}/restore", response_model=ResumeVersion)
@@ -155,7 +164,7 @@ def restore_version(version_id: int, user: User = Depends(current_user), db: Ses
     rv.set_current_resume(db, user.id, version.text, version.file_name)
     rv.set_current_version(db, user.id, version.id)
     db.commit()
-    return ResumeVersion(**_info(db, version), text=version.text)
+    return ResumeVersion(**_info(db, version), text=version.text, typst_source=version.typst_source)
 
 
 @router.delete("/versions/{version_id}", status_code=204)

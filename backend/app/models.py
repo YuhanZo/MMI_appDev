@@ -206,6 +206,8 @@ class ResumeVersionRecord(Base):
     # The uploaded PDF, kept with upload versions (others point at the one they came from).
     pdf: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
     pdf_version_id: Mapped[int | None] = mapped_column(nullable=True)  # the version whose PDF this one shows
+    # The editor's Typst source, for versions saved from the editor (so they can be edited again).
+    typst_source: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
 
