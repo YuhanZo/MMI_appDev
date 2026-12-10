@@ -134,7 +134,7 @@ async function startInterview(mode: 'behavioral' | 'technical') {
   const user = userEvent.setup()
   render(<InterviewWorkspace mode={mode} onTryOtherMode={vi.fn()} />)
   await user.type(screen.getByLabelText('Company'), 'Aivana')
-  await user.type(screen.getByLabelText('Position / Job Title'), 'Engineer')
+  await user.type(screen.getByLabelText('Role'), 'Engineer')
   await startForFoundRole(user)
   return user
 }
@@ -147,6 +147,32 @@ afterEach(() => {
 })
 
 describe('InterviewWorkspace', () => {
+  it('opens the Resume Studio from the resume tag', async () => {
+    mockInterviewApi()
+    const onOpenResume = vi.fn()
+    render(<InterviewWorkspace mode="behavioral" onTryOtherMode={vi.fn()} onOpenResume={onOpenResume} />)
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Resume status' }))
+    expect(onOpenResume).toHaveBeenCalled()
+    expect(screen.getByRole('heading', { name: 'Practice for a role' })).toBeInTheDocument()
+  })
+
+  it('fills the form from a popular role and looks it up', async () => {
+    const google = { ...ROLE, id: 'role-g', company: 'Google', title: 'Software Engineer Intern' }
+    const fetchMock = mockInterviewApi({ roles: [google] })
+    const user = userEvent.setup()
+    render(<InterviewWorkspace mode="behavioral" onTryOtherMode={vi.fn()} />)
+
+    const popular = screen.getByRole('region', { name: 'Popular roles' })
+    expect(within(popular).getAllByRole('button')).toHaveLength(6)
+    await user.click(within(popular).getByRole('button', { name: 'Google, Software Engineer Intern' }))
+
+    expect(screen.getByLabelText('Company')).toHaveValue('Google')
+    expect(screen.getByLabelText('Role')).toHaveValue('Software Engineer Intern')
+    expect(await screen.findByRole('button', { name: 'Start interview for this role' })).toBeInTheDocument()
+    const search = fetchMock.mock.calls.find(([url]) => url === '/api/jobs/search')!
+    expect(String(search[1]?.body)).toContain('software engineer intern at Google')
+  })
+
   it('opens a fixed behavioral setup without a mode switch', async () => {
     const fetchMock = mockInterviewApi()
     render(<InterviewWorkspace mode="behavioral" onTryOtherMode={vi.fn()} />)
@@ -154,7 +180,7 @@ describe('InterviewWorkspace', () => {
     expect(screen.getByRole('region', { name: 'Behavioral Interview Setup' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Technical Interview' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Find this role' })).toBeDisabled()
-    expect(screen.getByText('No Resume Uploaded')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Resume status' })).toHaveTextContent('No resume · Add one')
     // Only this week's count is loaded; nothing else until the role is looked up.
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1))
     expect(String(fetchMock.mock.calls[0][0])).toMatch(/^\/api\/interview\/stats\?mode=behavioral&since=/)
@@ -171,9 +197,9 @@ describe('InterviewWorkspace', () => {
     const user = userEvent.setup()
     const { rerender } = render(<InterviewWorkspace mode="behavioral" onTryOtherMode={vi.fn()} />)
 
-    expect(screen.getByText('Resume Uploaded')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Resume status' })).toHaveTextContent('Using your resume')
     await user.type(screen.getByLabelText('Company'), 'Aivana')
-    await user.type(screen.getByLabelText('Position / Job Title'), 'Engineer')
+    await user.type(screen.getByLabelText('Role'), 'Engineer')
     await startForFoundRole(user)
 
     const createCall = fetchMock.mock.calls.find(([url]) => url === '/api/interview/sessions')
@@ -187,7 +213,7 @@ describe('InterviewWorkspace', () => {
     profileNow = { ...profile, resumeText: '', resumeFileName: '' }
     rerender(<InterviewWorkspace mode="behavioral" onTryOtherMode={vi.fn()} />)
     await user.click(screen.getByRole('button', { name: 'Back to Interview Setup' }))
-    expect(screen.getByText('No Resume Uploaded')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Resume status' })).toHaveTextContent('No resume · Add one')
   })
 
   it('renders resume-based feedback only when the summary contains it', () => {
@@ -317,12 +343,12 @@ describe('InterviewWorkspace', () => {
     render(<InterviewWorkspace mode="behavioral" onTryOtherMode={vi.fn()} />)
 
     await user.type(screen.getByLabelText('Company'), 'Aivana')
-    await user.type(screen.getByLabelText('Position / Job Title'), 'Engineer')
+    await user.type(screen.getByLabelText('Role'), 'Engineer')
     await startForFoundRole(user)
 
     expect(await screen.findByRole('alert')).toHaveTextContent('500 Error')
     expect(screen.getByLabelText('Company')).toHaveValue('Aivana')
-    expect(screen.getByLabelText('Position / Job Title')).toHaveValue('Engineer')
+    expect(screen.getByLabelText('Role')).toHaveValue('Engineer')
     expect(screen.getByRole('region', { name: 'Behavioral Interview Setup' })).toBeInTheDocument()
   })
 
@@ -338,7 +364,7 @@ describe('InterviewWorkspace', () => {
     expect(new Date(since).getTime()).toBe(startOfWeek().getTime())
 
     await user.type(screen.getByLabelText('Company'), 'Aivana')
-    await user.type(screen.getByLabelText('Position / Job Title'), 'Engineer')
+    await user.type(screen.getByLabelText('Role'), 'Engineer')
     await startForFoundRole(user)
     for (let index = 1; index <= 5; index += 1) {
       await user.type(await screen.findByLabelText('Your Answer'), `Answer ${index}`)
@@ -376,7 +402,7 @@ describe('InterviewWorkspace', () => {
     const user = userEvent.setup()
     render(<InterviewWorkspace mode="behavioral" onTryOtherMode={vi.fn()} />)
     await user.type(screen.getByLabelText('Company'), 'aivana')
-    await user.type(screen.getByLabelText('Position / Job Title'), 'engineer{Enter}') // Enter looks it up
+    await user.type(screen.getByLabelText('Role'), 'engineer{Enter}') // Enter looks it up
 
     const list = await screen.findByRole('group', { name: /Found 2 open roles at Aivana/ })
     expect(within(list).getAllByRole('radio').map((r) => r.closest('label')!.textContent)).toEqual([
@@ -399,7 +425,7 @@ describe('InterviewWorkspace', () => {
     const user = userEvent.setup()
     render(<InterviewWorkspace mode="behavioral" onTryOtherMode={vi.fn()} />)
     await user.type(screen.getByLabelText('Company'), 'nvidia')
-    await user.type(screen.getByLabelText('Position / Job Title'), 'swe')
+    await user.type(screen.getByLabelText('Role'), 'swe')
     await user.click(screen.getByRole('button', { name: 'Find this role' }))
 
     expect(await screen.findByRole('radio', { name: /Senior Software Engineer, Networking/ })).toBeChecked()
@@ -413,7 +439,7 @@ describe('InterviewWorkspace', () => {
     const user = userEvent.setup()
     render(<InterviewWorkspace mode="behavioral" onTryOtherMode={vi.fn()} />)
     await user.type(screen.getByLabelText('Company'), 'Aivana')
-    await user.type(screen.getByLabelText('Position / Job Title'), 'robotics')
+    await user.type(screen.getByLabelText('Role'), 'robotics')
     await user.click(screen.getByRole('button', { name: 'Find this role' }))
 
     expect(await screen.findByText(/No “robotics” roles open at Aivana right now\. Other open roles there:/)).toBeInTheDocument()
@@ -431,7 +457,7 @@ describe('InterviewWorkspace', () => {
     const user = userEvent.setup()
     render(<InterviewWorkspace mode="behavioral" onTryOtherMode={vi.fn()} />)
     await user.type(screen.getByLabelText('Company'), 'microsoft')
-    await user.type(screen.getByLabelText('Position / Job Title'), 'robotics')
+    await user.type(screen.getByLabelText('Role'), 'robotics')
     await user.click(screen.getByRole('button', { name: 'Find this role' }))
 
     expect(await screen.findByText(/Other open roles there:/)).toBeInTheDocument()
@@ -453,7 +479,7 @@ describe('InterviewWorkspace', () => {
     const user = userEvent.setup()
     render(<InterviewWorkspace mode="behavioral" onTryOtherMode={vi.fn()} />)
     await user.type(screen.getByLabelText('Company'), 'nvidia')
-    await user.type(screen.getByLabelText('Position / Job Title'), 'software')
+    await user.type(screen.getByLabelText('Role'), 'software')
     await user.click(screen.getByRole('button', { name: 'Find this role' }))
 
     // While NVIDIA is still loading, switch to Microsoft and look that up.
@@ -478,7 +504,7 @@ describe('InterviewWorkspace', () => {
     const user = userEvent.setup()
     const { unmount } = render(<InterviewWorkspace mode="behavioral" onTryOtherMode={vi.fn()} />)
     await user.type(screen.getByLabelText('Company'), 'microsoft')
-    await user.type(screen.getByLabelText('Position / Job Title'), 'software')
+    await user.type(screen.getByLabelText('Role'), 'software')
     await user.click(screen.getByRole('button', { name: 'Find this role' }))
     unmount()
 
@@ -492,7 +518,7 @@ describe('InterviewWorkspace', () => {
     const user = userEvent.setup()
     render(<InterviewWorkspace mode="behavioral" onTryOtherMode={vi.fn()} />)
     await user.type(screen.getByLabelText('Company'), 'microsoft')
-    await user.type(screen.getByLabelText('Position / Job Title'), 'software')
+    await user.type(screen.getByLabelText('Role'), 'software')
     await user.click(screen.getByRole('button', { name: 'Find this role' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('This search found no openings at “microsoft”')
@@ -511,11 +537,11 @@ describe('InterviewWorkspace', () => {
     const user = userEvent.setup()
     render(<InterviewWorkspace mode="behavioral" onTryOtherMode={vi.fn()} />)
     await user.type(screen.getByLabelText('Company'), 'Aivana')
-    await user.type(screen.getByLabelText('Position / Job Title'), 'Engineer')
+    await user.type(screen.getByLabelText('Role'), 'Engineer')
     await user.click(screen.getByRole('button', { name: 'Find this role' }))
     await screen.findByRole('button', { name: 'Start interview for this role' })
 
-    await user.type(screen.getByLabelText('Position / Job Title'), 'ing')
+    await user.type(screen.getByLabelText('Role'), 'ing')
     expect(screen.queryByRole('group', { name: /Found/ })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Find this role' })).toBeEnabled()
   })
@@ -525,7 +551,7 @@ describe('InterviewWorkspace', () => {
     const user = userEvent.setup()
     render(<InterviewWorkspace mode="behavioral" onTryOtherMode={vi.fn()} />)
     await user.type(screen.getByLabelText('Company'), 'Aivana')
-    await user.type(screen.getByLabelText('Position / Job Title'), 'Engineer')
+    await user.type(screen.getByLabelText('Role'), 'Engineer')
     await user.click(screen.getByRole('button', { name: 'Find this role' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't look up roles")
@@ -540,7 +566,7 @@ describe('InterviewWorkspace', () => {
 
     expect(screen.getByRole('region', { name: 'Technical Interview Setup' })).toBeInTheDocument()
     expect(screen.getByLabelText('Company')).toHaveValue('')
-    expect(screen.getByLabelText('Position / Job Title')).toHaveValue('')
+    expect(screen.getByLabelText('Role')).toHaveValue('')
   })
 
   it('completes five questions, shows the summary, and launches the other mode', async () => {
@@ -550,7 +576,7 @@ describe('InterviewWorkspace', () => {
     render(<InterviewWorkspace mode="behavioral" onTryOtherMode={onTryOtherMode} />)
 
     await user.type(screen.getByLabelText('Company'), 'Aivana')
-    await user.type(screen.getByLabelText('Position / Job Title'), 'Engineer')
+    await user.type(screen.getByLabelText('Role'), 'Engineer')
     await startForFoundRole(user)
 
     for (let index = 1; index <= 5; index += 1) {

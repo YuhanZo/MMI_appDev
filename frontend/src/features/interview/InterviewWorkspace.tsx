@@ -38,6 +38,7 @@ interface InterviewWorkspaceProps {
   onTryOtherMode: (mode: InterviewMode, company: string, position: string) => void
   // Shown just under the page's header card or title (the Technical Interview's format tabs).
   tabs?: ReactNode
+  onOpenResume?: () => void // the setup's resume tag opens the Resume Studio
 }
 
 export default function InterviewWorkspace({
@@ -47,6 +48,7 @@ export default function InterviewWorkspace({
   back = null,
   onTryOtherMode,
   tabs = null,
+  onOpenResume,
 }: InterviewWorkspaceProps) {
   const [session, setSession] = useState<InterviewSessionState>(() => createSetupResetState(mode))
   const [questions, setQuestions] = useState<InterviewQuestion[]>([])
@@ -291,6 +293,7 @@ export default function InterviewWorkspace({
             onCompanyChange={(company) => updateSession({ company, error: '' })}
             onPositionChange={(position) => updateSession({ position, error: '' })}
             onStart={startInterview}
+            onOpenResume={onOpenResume}
           />
         </>
       )}

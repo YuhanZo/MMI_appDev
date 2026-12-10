@@ -608,7 +608,7 @@ describe('App', () => {
     await user.click(within(screen.getByRole('navigation', { name: 'Sections' })).getByRole('button', { name: 'Behavioral Interview' }))
     const setup = screen.getByRole('region', { name: 'Behavioral Interview Setup' })
     expect(within(setup).getByLabelText('Company')).toHaveValue('')
-    expect(within(setup).getByLabelText('Position / Job Title')).toHaveValue('')
+    expect(within(setup).getByLabelText('Role')).toHaveValue('')
     expect(screen.queryByRole('button', { name: /^Back to/ })).not.toBeInTheDocument()
   })
 
@@ -1172,7 +1172,7 @@ describe('App', () => {
     await user.click(screen.getByRole('button', { name: 'Behavioral Interview' }))
     const setup = screen.getByRole('region', { name: 'Behavioral Interview Setup' })
     await user.type(within(setup).getByLabelText('Company'), 'Example Company')
-    await user.type(within(setup).getByLabelText('Position / Job Title'), 'Software Engineer Intern')
+    await user.type(within(setup).getByLabelText('Role'), 'Software Engineer Intern')
     await user.click(within(setup).getByRole('button', { name: 'Find this role' }))
     await user.click(await within(setup).findByRole('button', { name: 'Start interview for this role' }))
 
@@ -1204,7 +1204,7 @@ describe('App', () => {
     await user.click(screen.getByRole('button', { name: 'Behavioral Interview' }))
     const setup = screen.getByRole('region', { name: 'Behavioral Interview Setup' })
     await user.type(within(setup).getByLabelText('Company'), 'Example Company')
-    await user.type(within(setup).getByLabelText('Position / Job Title'), 'Software Engineer Intern')
+    await user.type(within(setup).getByLabelText('Role'), 'Software Engineer Intern')
     await user.click(within(setup).getByRole('button', { name: 'Find this role' }))
     await user.click(await within(setup).findByRole('button', { name: 'Start interview for this role' }))
     expect(await screen.findByText(/Tell me about a challenging software project/)).toBeInTheDocument()
@@ -1236,7 +1236,7 @@ describe('App', () => {
     await user.click(screen.getByRole('button', { name: 'Behavioral Interview' }))
     const setup = screen.getByRole('region', { name: 'Behavioral Interview Setup' })
     await user.type(within(setup).getByLabelText('Company'), 'Example Company')
-    await user.type(within(setup).getByLabelText('Position / Job Title'), 'Software Engineer Intern')
+    await user.type(within(setup).getByLabelText('Role'), 'Software Engineer Intern')
     await user.click(within(setup).getByRole('button', { name: 'Find this role' }))
     await user.click(await within(setup).findByRole('button', { name: 'Start interview for this role' }))
 

@@ -92,73 +92,32 @@
   color: var(--aivana-status-warning-text);
 }
 
-/* Setup header: big title on the left, this week's count on the right */
+/* The header: the title on the left, this week's numbers on the right */
 .interview-hero {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
-  gap: var(--aivana-space-6);
-  padding: var(--aivana-space-6) var(--aivana-space-8);
-  border: 1px solid var(--aivana-color-border-hairline);
-  border-radius: var(--aivana-radius-xl);
-  /* Pastel blobs blended into the card colour: strong on light, faint on dark. */
-  --hero-mix: 75%;
-  --hero-a: #b9a6ff; /* lavender */
-  --hero-b: #ffc7a8; /* peach */
-  --hero-c: #ffc6e4; /* pink */
-  background:
-    radial-gradient(circle at 0% 0%, color-mix(in srgb, var(--hero-a) var(--hero-mix), transparent), transparent 55%),
-    radial-gradient(circle at 100% 100%, color-mix(in srgb, var(--hero-b) var(--hero-mix), transparent), transparent 55%),
-    radial-gradient(circle at 70% 20%, color-mix(in srgb, var(--hero-c) var(--hero-mix), transparent), transparent 50%),
-    var(--aivana-color-surface-card);
+  gap: var(--aivana-space-2) var(--aivana-space-6);
+  padding: var(--aivana-space-2) 0;
 }
 
-.interview-hero.technical {
-  --hero-a: #a8d8ff; /* sky */
-  --hero-b: #fff1b8; /* cream */
-  --hero-c: #d9c8ff; /* lilac */
-}
-
-:root[data-theme='dark'] .interview-hero {
-  --hero-mix: 22%;
-}
-
-.interview-hero h1 {
-  margin: 0 0 var(--aivana-space-3);
-}
-
-.interview-hero h1 span {
-  color: var(--aivana-color-accent-violet);
+.panel .interview-hero h1 {
+  margin: 0;
 }
 
 .interview-stats {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--aivana-space-3);
+  gap: var(--aivana-space-4);
 }
 
-/* See-through tiles: the hero's gradient shows through a light frosted layer. */
 .interview-stat {
-  min-width: 150px;
-  padding: var(--aivana-space-3) var(--aivana-space-4);
-  border: 1px solid color-mix(in srgb, var(--aivana-color-surface-card) 70%, transparent);
-  border-radius: var(--aivana-radius-lg);
-  background: color-mix(in srgb, var(--aivana-color-surface-card) 35%, transparent);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
-}
-
-.interview-stat p {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 6px;
-  margin: 0 0 var(--aivana-space-1);
   color: var(--aivana-color-text-secondary);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: 13px;
 }
 
 .interview-stat svg {
@@ -166,8 +125,9 @@
 }
 
 .interview-stat strong {
-  font-size: 24px;
-  font-weight: 800;
+  color: var(--aivana-color-text-primary);
+  font-size: 15px;
+  font-weight: 700;
 }
 
 .interview-stat strong.met {
@@ -212,32 +172,79 @@
 }
 
 /* Fields */
+.interview-setup-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--aivana-space-2);
+}
+
+.interview-setup-head h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+/* Which resume the questions can draw on; opens the Resume Studio */
+.interview-resume-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px var(--aivana-space-3);
+  border: 1px solid var(--aivana-color-border-hairline);
+  border-radius: var(--aivana-radius-pill);
+  background: var(--aivana-color-surface-card);
+  color: var(--aivana-color-text-secondary);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.interview-resume-pill.uploaded {
+  border-color: var(--aivana-status-success-border);
+  background: var(--aivana-status-success-bg);
+  color: var(--aivana-status-success-text);
+}
+
+.interview-resume-pill:hover:not(:disabled) {
+  filter: brightness(0.97);
+}
+
+.interview-resume-pill:disabled {
+  cursor: default;
+}
+
+/* Company, role and the button in one row; stacked on phones */
 .interview-setup-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--aivana-space-4);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--aivana-space-3);
   margin-top: var(--aivana-space-4);
 }
 
-.interview-resume-status {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin-bottom: var(--aivana-space-4);
-  padding: var(--aivana-space-3);
-  border: 1px solid var(--aivana-color-border);
-  border-radius: var(--aivana-radius-md);
+.interview-setup-grid .interview-field input {
+  border-color: var(--aivana-color-border-hairline);
+  background: var(--aivana-color-surface-card);
+}
+
+.interview-setup-grid .interview-field input:hover {
+  border-color: var(--aivana-color-border-control);
+}
+
+.interview-setup-grid .interview-primary-button:disabled {
+  border-color: var(--aivana-color-border-hairline);
   background: var(--aivana-color-surface-row);
+  color: var(--aivana-color-text-disabled);
+  opacity: 1;
 }
 
-.interview-resume-status strong {
-  color: var(--aivana-color-text-secondary);
+@media (max-width: 640px) {
+  .interview-setup-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
-
-.interview-resume-status.uploaded strong {
-  color: var(--aivana-color-success, #188038);
-}
-
 
 .interview-field {
   display: grid;
@@ -766,5 +773,154 @@
   .interview-secondary-button,
   .interview-ghost-button {
     width: 100%;
+  }
+}
+
+/* Popular roles under the setup card: a two-column list of companies, one click fills the
+   form and looks the role up */
+.interview-popular {
+  margin-top: var(--aivana-space-6);
+}
+
+.interview-setup-head h2,
+.interview-popular h2 {
+  display: flex;
+  align-items: center;
+  gap: var(--aivana-space-2);
+}
+
+.interview-setup-head h2 svg,
+.interview-popular h2 svg {
+  color: var(--aivana-color-text-secondary);
+}
+
+.interview-popular h2 {
+  margin: 0 0 var(--aivana-space-3);
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.interview-popular-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--aivana-color-border-hairline);
+  border-radius: var(--aivana-radius-lg);
+  background: var(--aivana-color-surface-card);
+  list-style: none;
+}
+
+/* Hairlines between rows, and between the two columns */
+.interview-popular-list li {
+  border-bottom: 1px solid var(--aivana-color-border-hairline);
+}
+
+.interview-popular-list li:nth-child(odd) {
+  border-right: 1px solid var(--aivana-color-border-hairline);
+}
+
+.interview-popular-list li:nth-last-child(-n + 2):nth-child(odd),
+.interview-popular-list li:nth-last-child(1) {
+  border-bottom: 0;
+}
+
+.interview-popular-row {
+  display: flex;
+  align-items: center;
+  gap: var(--aivana-space-3);
+  width: 100%;
+  padding: var(--aivana-space-3) var(--aivana-space-4);
+  border: 0;
+  background: transparent;
+  color: var(--aivana-color-text-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--aivana-motion-fast);
+}
+
+.interview-popular-row:hover:not(:disabled) {
+  background: var(--aivana-color-surface-row);
+}
+
+.interview-popular-row:focus-visible {
+  outline: var(--aivana-focus-ring);
+  outline-offset: -2px;
+}
+
+.interview-popular-row:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+/* The logo sits on a white tile in both themes, so dark marks (Apple) stay visible */
+.interview-popular-logo {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  overflow: hidden;
+  border: 1px solid var(--aivana-color-border-hairline);
+  border-radius: var(--aivana-radius-md);
+  background: #fff;
+  color: #1f2937;
+  font-weight: 700;
+}
+
+.interview-popular-logo img {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+}
+
+/* Raster logos already carry their own background: let them fill the tile */
+.interview-popular-logo img[src$='.png'] {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.interview-popular-text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.interview-popular-text strong {
+  font-size: 15px;
+}
+
+.interview-popular-text span {
+  overflow: hidden;
+  color: var(--aivana-color-text-secondary);
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.interview-popular-row > svg {
+  flex-shrink: 0;
+  color: var(--aivana-color-text-secondary);
+  transform: rotate(-90deg);
+}
+
+@media (max-width: 640px) {
+  .interview-popular-list {
+    grid-template-columns: 1fr;
+  }
+
+  .interview-popular-list li:nth-child(odd) {
+    border-right: 0;
+  }
+
+  .interview-popular-list li:nth-last-child(-n + 2):nth-child(odd) {
+    border-bottom: 1px solid var(--aivana-color-border-hairline);
+  }
+
+  .interview-popular-list li:nth-last-child(1) {
+    border-bottom: 0;
   }
 }

@@ -452,6 +452,7 @@ function Workspace() {
           <InterviewWorkspace
             key={pageKey}
             mode="behavioral"
+            onOpenResume={() => openView('resume')}
             launchRequest={interviewLaunch?.mode === 'behavioral' ? interviewLaunch : null}
             resetRequest={interviewReset.behavioral}
             back={
@@ -465,6 +466,7 @@ function Workspace() {
         <section hidden={shownView !== 'technical'}>
           <TechnicalInterview
             key={pageKey}
+            onOpenResume={() => openView('resume')}
             launchRequest={interviewLaunch?.mode === 'technical' ? interviewLaunch : null}
             resetRequest={interviewReset.technical}
             back={
