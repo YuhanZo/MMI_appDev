@@ -3,7 +3,6 @@ import * as api from '../../api'
 import { Icon } from '../../icons'
 import type { JourneyMonth } from '../../types'
 import { dayKey } from '../profile/practiceActivity'
-import '../profile/album.css'
 import './checkin.css'
 
 /** Days checked in within one month that each light a mark. */
@@ -136,7 +135,7 @@ export default function CheckInMenu() {
       </button>
 
       {open && (
-        <section className="checkin-panel album-skin" aria-label="Daily check-in">
+        <section className="checkin-panel" aria-label="Daily check-in">
           <div className="checkin-head">
             <h2>Daily Check-in</h2>
             <div className="checkin-month">
