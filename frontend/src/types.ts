@@ -537,6 +537,7 @@ export interface Application {
   link: string // empty when none
   notes: string
   pinned_at: string | null // ISO time, UTC, when pinned to the top; null when not pinned
+  position: number | null // its place in the order the student dragged (lower first); null until they first do
   created_at: string // ISO time, UTC
   updated_at: string // ISO time, UTC
 }

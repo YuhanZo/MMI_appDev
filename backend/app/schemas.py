@@ -776,8 +776,17 @@ class Application(BaseModel):
     link: str  # empty when none
     notes: str
     pinned_at: datetime | None  # UTC, when it was pinned to the top; null when not pinned
+    position: int | None  # its place in the order the student dragged (lower first); null until they first do
     created_at: datetime  # UTC
     updated_at: datetime  # UTC
+
+
+class ApplicationOrder(BaseModel):
+    """PUT /api/applications/order: every one of the account's applications, in the new order."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    ids: list[int] = Field(max_length=500)
 
 
 BadgeId = Literal[

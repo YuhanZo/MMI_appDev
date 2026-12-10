@@ -850,6 +850,7 @@ The Applications page tracks job applications the student enters by hand.
   "link": "https://example.com/jobs/1",
   "notes": "Recruiter call on Friday.",
   "pinned_at": null,
+  "position": null,
   "created_at": "2026-12-01T15:04:05Z",
   "updated_at": "2026-12-03T09:10:11Z"
 }
@@ -866,6 +867,12 @@ The Applications page tracks job applications the student enters by hand.
   `{"pinned": true}` pins it (pinning again keeps the first time), `{"pinned": false}`
   unpins it; neither changes `updated_at`. The page lists pinned ones first, most
   recently pinned first.
+- `position`: its place in the order the student dragged the list into (lower first), or
+  `null` until they first do; until then the page orders by date. `PUT /api/applications/order`
+  takes `{"ids": [...]}`, every one of the account's applications once, in the new order
+  (`422 bad_order` otherwise), sets `position` 0, 1, 2, ... without changing `updated_at`,
+  and returns them in that order. Once the list has positions, a new application, and one
+  newly pinned, get a place above all the others.
 - Unknown fields are `422`. Another account's application is `404`; signed out, `401 not_signed_in`.
 
 ## 16d. Resume versions

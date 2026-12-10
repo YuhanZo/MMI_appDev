@@ -258,6 +258,9 @@ export const listApplications = () => request<Application[]>('/api/applications'
 export const addApplication = (input: ApplicationInput) => post<Application>('/api/applications', input)
 export const updateApplication = (id: number, changes: ApplicationUpdate) =>
   request<Application>(`/api/applications/${id}`, { method: 'PATCH', body: JSON.stringify(changes) })
+/** Saves the order the list was dragged into: every application's id, once each. */
+export const reorderApplications = (ids: number[]) =>
+  request<Application[]>('/api/applications/order', { method: 'PUT', body: JSON.stringify({ ids }) })
 export const deleteApplication = (id: number) => request<void>(`/api/applications/${id}`, { method: 'DELETE' })
 
 // The profile's Daily Check-in card. `day` is the browser's own date (YYYY-MM-DD).

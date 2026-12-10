@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { account } from '../../test/account'
@@ -17,6 +17,7 @@ const app = (over: Partial<Application> = {}): Application => ({
   link: '',
   notes: '',
   pinned_at: null,
+  position: null,
   created_at: '2026-12-01T00:00:00Z',
   updated_at: '2026-12-01T00:00:00Z',
   ...over,
@@ -35,6 +36,11 @@ function mockApi(initial: Application[], { fail = false } = {}) {
       const created = app({ applied_on: null, ...body })
       list = [created, ...list]
       return new Response(JSON.stringify(created), { status: 201 })
+    }
+    if (url === '/api/applications/order' && method === 'PUT') {
+      const ids: number[] = body.ids
+      list = list.map((a) => ({ ...a, position: ids.indexOf(a.id) }))
+      return new Response(JSON.stringify(ids.map((i) => list.find((a) => a.id === i))), { status: 200 })
     }
     const id = Number(url.split('/').pop())
     if (method === 'PATCH') {
@@ -59,6 +65,84 @@ const rows = () => within(screen.getByRole('table')).getAllByRole('row').slice(1
 const cells = (column: number) => rows().map((r) => within(r).getAllByRole('cell')[column].textContent)
 const numbers = () => cells(0)
 const companies = () => cells(1)
+
+const handle = (company: string) => screen.getByRole('button', { name: new RegExp(`^Move .* at ${company}$`) })
+const savedOrders = (fetchMock: ReturnType<typeof mockApi>) =>
+  fetchMock.mock.calls
+    .filter(([url, init]) => url === '/api/applications/order' && init?.method === 'PUT')
+    .map(([, init]) => JSON.parse(String(init?.body)).ids as number[])
+
+/** jsdom lays nothing out: rows 50 px tall, one under another, and a pointer that can be captured. */
+function layOutRows() {
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+    const index = [...(this.parentElement?.children ?? [])].indexOf(this)
+    return { top: index * 50, height: 50, bottom: index * 50 + 50, left: 0, right: 0, width: 0, x: 0, y: index * 50, toJSON() {} } as DOMRect
+  })
+  HTMLElement.prototype.setPointerCapture = () => {}
+}
+
+describe('ApplicationsView reordering', () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  it('drags a row to a new place, renumbers, and saves the order', async () => {
+    const [a, b, c] = [app({ company: 'A', applied_on: '2026-12-03' }), app({ company: 'B', applied_on: '2026-12-02' }), app({ company: 'C', applied_on: '2026-12-01' })]
+    const fetchMock = mockApi([a, b, c])
+    layOutRows()
+    render(<ApplicationsView />, { wrapper: account() })
+    await screen.findByRole('table')
+    expect(companies()).toEqual(['A', 'B', 'C'])
+
+    fireEvent.pointerDown(handle('A'), { button: 0, clientY: 25, pointerId: 1 })
+    fireEvent.pointerMove(handle('A'), { clientY: 130, pointerId: 1 }) // past C's middle (125)
+    fireEvent.pointerUp(handle('A'), { clientY: 130, pointerId: 1 })
+
+    await waitFor(() => expect(companies()).toEqual(['B', 'C', 'A']))
+    expect(numbers()).toEqual(['1', '2', '3'])
+    expect(savedOrders(fetchMock)).toEqual([[b.id, c.id, a.id]])
+  })
+
+  it('moves a row with the arrow keys', async () => {
+    const [a, b] = [app({ company: 'A', applied_on: '2026-12-03' }), app({ company: 'B', applied_on: '2026-12-02' })]
+    const fetchMock = mockApi([a, b])
+    render(<ApplicationsView />, { wrapper: account() })
+    await screen.findByRole('table')
+    fireEvent.keyDown(handle('A'), { key: 'ArrowDown' })
+    await waitFor(() => expect(companies()).toEqual(['B', 'A']))
+    expect(savedOrders(fetchMock)).toEqual([[b.id, a.id]])
+    fireEvent.keyDown(handle('A'), { key: 'ArrowDown' }) // already last: nothing happens
+    expect(savedOrders(fetchMock)).toHaveLength(1)
+  })
+
+  it('keeps unpinned rows below the pinned ones', async () => {
+    const pinned = app({ company: 'Pinned', pinned_at: '2026-12-05T00:00:00Z' })
+    const other = app({ company: 'Other' })
+    const fetchMock = mockApi([pinned, other])
+    render(<ApplicationsView />, { wrapper: account() })
+    await screen.findByRole('table')
+    fireEvent.keyDown(handle('Other'), { key: 'ArrowUp' })
+    expect(companies()).toEqual(['Pinned', 'Other'])
+    expect(savedOrders(fetchMock)).toEqual([])
+  })
+
+  it('reorders only in All', async () => {
+    mockApi([app({ company: 'A', status: 'applied' }), app({ company: 'B', status: 'applied' })])
+    const user = userEvent.setup()
+    render(<ApplicationsView />, { wrapper: account() })
+    await screen.findByRole('table')
+    await user.click(screen.getByRole('button', { name: 'Applied 2' }))
+    expect(handle('A')).toBeDisabled()
+    expect(handle('A')).toHaveAttribute('title', 'Show All to reorder')
+  })
+
+  it('puts the order back when saving it fails', async () => {
+    mockApi([app({ company: 'A', applied_on: '2026-12-03' }), app({ company: 'B', applied_on: '2026-12-02' })], { fail: true })
+    render(<ApplicationsView />, { wrapper: account() })
+    await screen.findByRole('table')
+    fireEvent.keyDown(handle('A'), { key: 'ArrowDown' })
+    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't save the new order.")
+    expect(companies()).toEqual(['A', 'B'])
+  })
+})
 
 describe('ApplicationsView', () => {
   it('lists applications by date, newest first, undated last, with counts per status', async () => {

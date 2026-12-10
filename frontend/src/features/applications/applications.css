@@ -143,6 +143,76 @@
 
 .applications-company { font-weight: 600; }
 
+/* Drag to reorder: a grip before the number (shown only in All) */
+.applications-table td.applications-index {
+  padding-left: var(--aivana-space-2);
+}
+
+.applications-handle {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 28px;
+  margin-right: 4px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--aivana-radius-sm, 6px);
+  background: none;
+  color: var(--aivana-color-text-secondary);
+  vertical-align: middle;
+  cursor: grab;
+  opacity: 0.45;
+  touch-action: none;
+  transition: opacity var(--aivana-motion-fast), background var(--aivana-motion-fast);
+}
+
+.applications-handle svg { fill: currentColor; }
+
+.applications-table tbody tr:hover .applications-handle,
+.applications-handle:focus-visible {
+  opacity: 1;
+}
+
+.applications-handle:hover:not(:disabled) { background: var(--aivana-color-surface-row); }
+
+.applications-handle:focus-visible {
+  outline: var(--aivana-focus-ring);
+  outline-offset: 1px;
+}
+
+.applications-handle:disabled {
+  cursor: default;
+  opacity: 0.2;
+}
+
+.applications-number { vertical-align: middle; }
+
+/* While dragging: the other rows slide out of the way; the lifted one follows the pointer */
+.applications-dragging tr {
+  transition: transform 160ms ease;
+}
+
+.applications-dragging tr.applications-lifted {
+  position: relative;
+  z-index: 2;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 14%);
+  transition: none;
+}
+
+.applications-dragging tr.applications-lifted td {
+  background: var(--aivana-color-surface-card);
+}
+
+.applications-dragging,
+.applications-dragging .applications-handle {
+  cursor: grabbing;
+  user-select: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .applications-dragging tr { transition: none; }
+}
+
 .applications-table .applications-index {
   width: 1%;
   padding-right: 0;
@@ -308,7 +378,7 @@
   .applications-notes { max-width: none; white-space: normal; }
   .applications-row-actions { position: absolute; top: 8px; right: 8px; width: auto; }
   .applications-table td.applications-index { font-size: 12px; text-align: left; }
-  .applications-table td.applications-index::before { content: '#'; }
+  .applications-table td.applications-index .applications-number::before { content: '#'; }
 
   .application-fields { grid-template-columns: minmax(0, 1fr); }
 }

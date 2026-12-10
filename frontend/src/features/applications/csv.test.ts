@@ -11,6 +11,7 @@ const app = (over: Partial<Application> = {}): Application => ({
   link: 'https://example.com/jobs/1',
   notes: '',
   pinned_at: null,
+  position: null,
   created_at: '2026-12-01T00:00:00Z',
   updated_at: '2026-12-01T00:00:00Z',
   ...over,

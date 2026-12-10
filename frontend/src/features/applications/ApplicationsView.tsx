@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import * as api from '../../api'
 import { Icon } from '../../icons'
 import type { Application, ApplicationInput, ApplicationStatus } from '../../types'
@@ -20,14 +20,37 @@ function byDate(a: Application, b: Application) {
   return b.id - a.id
 }
 
-/** Pinned ones first, most recently pinned first; then by date. */
-function byPinThenDate(a: Application, b: Application) {
-  if (a.pinned_at !== b.pinned_at) {
-    if (a.pinned_at === null) return 1
-    if (b.pinned_at === null) return -1
-    return a.pinned_at < b.pinned_at ? 1 : -1
-  }
+/**
+ * Pinned ones first. Within each group, the order the student dragged them into; before
+ * they first do, the most recently pinned first, then by date.
+ */
+function byPinThenOrder(a: Application, b: Application) {
+  if ((a.pinned_at === null) !== (b.pinned_at === null)) return a.pinned_at === null ? 1 : -1
+  if (a.position !== null && b.position !== null && a.position !== b.position) return a.position - b.position
+  if (a.pinned_at !== b.pinned_at) return a.pinned_at! < b.pinned_at! ? 1 : -1
   return byDate(a, b)
+}
+
+const samePinGroup = (a: Application, b: Application) => (a.pinned_at === null) === (b.pinned_at === null)
+
+/** `list` with the item at `from` moved to `to`. */
+function moved<T>(list: T[], from: number, to: number): T[] {
+  const next = [...list]
+  const [item] = next.splice(from, 1)
+  next.splice(to, 0, item)
+  return next
+}
+
+interface Drag {
+  id: number
+  from: number // its index in the sorted list
+  to: number // where it would land
+  startY: number
+  dy: number
+  height: number
+  mids: number[] // each row's vertical middle when the drag began
+  lo: number // the first and last index it may land on: its pin group
+  hi: number
 }
 
 function download(name: string, text: string) {
@@ -86,7 +109,10 @@ export default function ApplicationsView() {
     }
   }, [user])
 
-  const sorted = useMemo(() => [...(applications ?? [])].sort(byPinThenDate), [applications])
+  const sorted = useMemo(() => [...(applications ?? [])].sort(byPinThenOrder), [applications])
+  const [drag, setDrag] = useState<Drag | null>(null)
+  const bodyRef = useRef<HTMLTableSectionElement>(null)
+  const canReorder = filter === 'all'
   const shown = filter === 'all' ? sorted : sorted.filter((a) => a.status === filter)
   const count = (s: Filter) => (s === 'all' ? sorted.length : sorted.filter((a) => a.status === s).length)
 
@@ -163,6 +189,87 @@ export default function ApplicationsView() {
       replace(application)
       setError(`Couldn't ${pin ? 'pin' : 'unpin'} ${application.role} at ${application.company}.`)
     }
+  }
+
+  // Saves a new order: shown at once, put back if the server says no.
+  async function reorder(from: number, to: number) {
+    if (from === to) return
+    const before = applications
+    const ids = moved(sorted, from, to).map((a) => a.id)
+    setError('')
+    setApplications((list) => list?.map((a) => ({ ...a, position: ids.indexOf(a.id) })) ?? null)
+    try {
+      await api.reorderApplications(ids)
+    } catch {
+      setApplications(before)
+      setError("Couldn't save the new order.")
+    }
+  }
+
+  // The range a row may move within: the rows pinned like it.
+  function groupRange(index: number) {
+    let lo = index
+    let hi = index
+    while (lo > 0 && samePinGroup(sorted[lo - 1], sorted[index])) lo -= 1
+    while (hi < sorted.length - 1 && samePinGroup(sorted[hi + 1], sorted[index])) hi += 1
+    return { lo, hi }
+  }
+
+  function startDrag(e: PointerEvent<HTMLButtonElement>, index: number) {
+    if (!canReorder || e.button !== 0) return
+    const rows = [...(bodyRef.current?.querySelectorAll<HTMLElement>('tr[data-id]') ?? [])]
+    const rects = rows.map((r) => r.getBoundingClientRect())
+    e.currentTarget.setPointerCapture(e.pointerId)
+    e.preventDefault()
+    setDrag({
+      id: sorted[index].id,
+      from: index,
+      to: index,
+      startY: e.clientY,
+      dy: 0,
+      // A row's step: the distance to its neighbour (cards on a phone have gaps between them).
+      height:
+        index < rects.length - 1
+          ? rects[index + 1].top - rects[index].top
+          : index > 0
+            ? rects[index].top - rects[index - 1].top
+            : rects[index].height,
+      mids: rects.map((r) => r.top + r.height / 2),
+      ...groupRange(index),
+    })
+  }
+
+  function moveDrag(e: PointerEvent<HTMLButtonElement>) {
+    if (!drag) return
+    const dy = e.clientY - drag.startY
+    const y = drag.mids[drag.from] + dy
+    let to = drag.from
+    while (to < drag.hi && y > drag.mids[to + 1]) to += 1
+    while (to > drag.lo && y < drag.mids[to - 1]) to -= 1
+    setDrag({ ...drag, dy, to })
+  }
+
+  function endDrag() {
+    if (!drag) return
+    setDrag(null)
+    void reorder(drag.from, drag.to)
+  }
+
+  // ↑ / ↓ on the handle moves the row one place within its group.
+  function keyMove(e: KeyboardEvent<HTMLButtonElement>, index: number) {
+    if (!canReorder || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return
+    e.preventDefault()
+    const { lo, hi } = groupRange(index)
+    const to = e.key === 'ArrowUp' ? index - 1 : index + 1
+    if (to >= lo && to <= hi) void reorder(index, to)
+  }
+
+  // How far a row is pushed while another is dragged past it.
+  function shift(index: number) {
+    if (!drag || index === drag.from) return 0
+    if (drag.from < drag.to && index > drag.from && index <= drag.to) return -drag.height
+    if (drag.to < drag.from && index >= drag.to && index < drag.from) return drag.height
+    return 0
   }
 
   async function remove(application: Application) {
@@ -257,11 +364,45 @@ export default function ApplicationsView() {
               </th>
             </tr>
           </thead>
-          <tbody>
+          <tbody ref={bodyRef} className={drag ? 'applications-dragging' : undefined}>
             {shown.map((a, i) => (
-              <tr key={a.id} className={a.pinned_at ? 'applications-pinned' : undefined}>
+              <tr
+                key={a.id}
+                data-id={a.id}
+                className={[a.pinned_at ? 'applications-pinned' : '', drag?.id === a.id ? 'applications-lifted' : '']
+                  .filter(Boolean)
+                  .join(' ') || undefined}
+                style={
+                  drag
+                    ? { transform: `translateY(${drag.id === a.id ? drag.dy : shift(i)}px)` }
+                    : undefined
+                }
+              >
                 {/* Numbers the rows as shown (after the status filter); not stored. */}
-                <td className="applications-index">{i + 1}</td>
+                <td className="applications-index">
+                  <button
+                    type="button"
+                    className="applications-handle"
+                    aria-label={`Move ${a.role} at ${a.company}`}
+                    title={canReorder ? 'Drag to reorder' : 'Show All to reorder'}
+                    disabled={!canReorder}
+                    onPointerDown={(e) => startDrag(e, i)}
+                    onPointerMove={moveDrag}
+                    onPointerUp={endDrag}
+                    onPointerCancel={() => setDrag(null)}
+                    onKeyDown={(e) => keyMove(e, i)}
+                  >
+                    <svg width="12" height="16" viewBox="0 0 12 16" aria-hidden="true">
+                      {[3, 8, 13].map((y) => (
+                        <g key={y}>
+                          <circle cx="3.5" cy={y} r="1.4" />
+                          <circle cx="8.5" cy={y} r="1.4" />
+                        </g>
+                      ))}
+                    </svg>
+                  </button>
+                  <span className="applications-number">{i + 1}</span>
+                </td>
                 <td data-label="Company" className="applications-company">
                   {a.link ? (
                     <a href={a.link} target="_blank" rel="noopener noreferrer">

@@ -15,7 +15,7 @@ from app.auth.deps import current_user
 from app.auth.models import User
 from app.db import get_db
 from app.models import ApplicationRecord
-from app.schemas import Application, ApplicationInput, ApplicationUpdate
+from app.schemas import Application, ApplicationInput, ApplicationOrder, ApplicationUpdate
 
 router = APIRouter(prefix="/api/applications", tags=["applications"])
 
@@ -37,9 +37,16 @@ def _application(record: ApplicationRecord) -> Application:
         link=record.link,
         notes=record.notes,
         pinned_at=_utc(record.pinned_at) if record.pinned_at else None,
+        position=record.position,
         created_at=_utc(record.created_at),
         updated_at=_utc(record.updated_at),
     )
+
+
+def _top_position(user: User, db: Session) -> int | None:
+    """A place above every other, once the student has arranged the list; None before that."""
+    lowest = db.scalar(select(func.min(ApplicationRecord.position)).where(ApplicationRecord.user_id == user.id))
+    return None if lowest is None else lowest - 1
 
 
 def _own(application_id: int, user: User, db: Session) -> ApplicationRecord:
@@ -69,10 +76,30 @@ def add_application(body: ApplicationInput, user: User = Depends(current_user), 
                 "code": "too_many_applications",
             },
         )
-    record = ApplicationRecord(user_id=user.id, **body.model_dump())
+    # Once the list has been arranged, a new one goes to the top (under the pinned ones).
+    record = ApplicationRecord(user_id=user.id, position=_top_position(user, db), **body.model_dump())
     db.add(record)
     db.commit()
     return _application(record)
+
+
+@router.put("/order", response_model=list[Application])
+def reorder_applications(
+    body: ApplicationOrder, user: User = Depends(current_user), db: Session = Depends(get_db)
+) -> list[Application]:
+    """Saves the order the student dragged the list into: `ids` must be every one of their
+    applications, each once. Returns them in that order."""
+    records = {r.id: r for r in db.scalars(select(ApplicationRecord).where(ApplicationRecord.user_id == user.id))}
+    if len(body.ids) != len(set(body.ids)) or set(body.ids) != set(records):
+        raise HTTPException(
+            status_code=422,
+            detail={"message": "Send each of your applications once, in the new order.", "code": "bad_order"},
+        )
+    for place, application_id in enumerate(body.ids):
+        records[application_id].position = place
+        flag_modified(records[application_id], "updated_at")  # moving one isn't an edit
+    db.commit()
+    return [_application(records[i]) for i in body.ids]
 
 
 @router.patch("/{application_id}", response_model=Application)
@@ -89,6 +116,8 @@ def update_application(
     if pinned is not None:
         if pinned and record.pinned_at is None:  # pinning again keeps its place
             record.pinned_at = datetime.now(timezone.utc)
+            if record.position is not None:  # the top of the pinned ones
+                record.position = _top_position(user, db)
         elif not pinned:
             record.pinned_at = None
         if not changes:

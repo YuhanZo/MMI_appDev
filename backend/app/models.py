@@ -2,7 +2,7 @@ from datetime import date, datetime, timezone
 
 from uuid import uuid4
 
-from sqlalchemy import JSON, Date, DateTime, ForeignKey, LargeBinary, String, Text, UniqueConstraint
+from sqlalchemy import JSON, Date, DateTime, ForeignKey, Integer, LargeBinary, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
@@ -187,6 +187,8 @@ class ApplicationRecord(Base):
     link: Mapped[str] = mapped_column(String(2048), default="")
     notes: Mapped[str] = mapped_column(Text, default="")
     pinned_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)  # null: not pinned
+    # Its place in the list the student arranged by dragging (lower first); null until they first do.
+    position: Mapped[int | None] = mapped_column(Integer, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
 

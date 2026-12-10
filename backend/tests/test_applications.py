@@ -107,6 +107,7 @@ def test_signed_out_gets_401(client):
     assert client.post("/api/applications", json=ONE).status_code == 401
     assert client.patch("/api/applications/1", json={"status": "oa"}).status_code == 401
     assert client.delete("/api/applications/1").status_code == 401
+    assert client.put("/api/applications/order", json={"ids": []}).status_code == 401
 
 
 def test_pins_and_unpins_without_counting_as_an_update(signed_in):
@@ -147,6 +148,44 @@ def test_pinned_at_is_added_to_an_existing_applications_table():
         conn.execute(text("CREATE TABLE applications (id INTEGER PRIMARY KEY, company VARCHAR(200))"))
         conn.execute(text("INSERT INTO applications (company) VALUES ('Old')"))
     add_missing_columns(engine)
-    assert "pinned_at" in {c["name"] for c in inspect(engine).get_columns("applications")}
+    assert {"pinned_at", "position"} <= {c["name"] for c in inspect(engine).get_columns("applications")}
     with engine.connect() as conn:
-        assert conn.execute(text("SELECT pinned_at FROM applications")).scalar() is None
+        assert conn.execute(text("SELECT pinned_at, position FROM applications")).one() == (None, None)
+
+
+def order(client, ids):
+    return client.put("/api/applications/order", json={"ids": ids})
+
+
+def test_keeps_the_order_the_student_drags_without_counting_as_an_update(signed_in):
+    a, b, c = (add(signed_in, company=name).json() for name in "ABC")
+    assert a["position"] is None  # until the list is first arranged
+    res = order(signed_in, [b["id"], c["id"], a["id"]])
+    assert res.status_code == 200
+    assert [(x["company"], x["position"]) for x in res.json()] == [("B", 0), ("C", 1), ("A", 2)]
+    assert res.json()[2]["updated_at"] == a["updated_at"]
+    positions = {x["company"]: x["position"] for x in signed_in.get("/api/applications").json()}
+    assert positions == {"A": 2, "B": 0, "C": 1}
+
+
+def test_once_arranged_a_new_or_newly_pinned_one_goes_to_the_top(signed_in):
+    a, b = (add(signed_in, company=name).json() for name in "AB")
+    order(signed_in, [a["id"], b["id"]])
+    assert add(signed_in, company="New").json()["position"] == -1
+    pinned = signed_in.patch(f"/api/applications/{b['id']}", json={"pinned": True}).json()
+    assert pinned["position"] == -2
+    # Unpinned, it keeps that place: the top of the unpinned ones.
+    assert signed_in.patch(f"/api/applications/{b['id']}", json={"pinned": False}).json()["position"] == -2
+
+
+@pytest.mark.parametrize("ids", ["missing", "repeated", "foreign"])
+def test_order_must_list_each_of_your_applications_once(signed_in, ids):
+    a, b = (add(signed_in, company=name).json() for name in "AB")
+    sign_in_as(signed_in, "other")
+    theirs = add(signed_in, company="Theirs").json()
+    sign_in_as(signed_in, "student")
+    sent = {"missing": [a["id"]], "repeated": [a["id"], a["id"], b["id"]], "foreign": [a["id"], b["id"], theirs["id"]]}[ids]
+    res = order(signed_in, sent)
+    assert res.status_code == 422
+    assert res.json()["detail"]["code"] == "bad_order"
+    assert all(x["position"] is None for x in signed_in.get("/api/applications").json())
