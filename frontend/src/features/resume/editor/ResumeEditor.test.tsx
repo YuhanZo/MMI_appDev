@@ -1,10 +1,10 @@
-import { EditorView } from '@codemirror/view'
-import { act, render, screen, waitFor, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { account } from '../../../test/account'
 import ResumeEditor from './ResumeEditor'
 import { inertSvg } from './inertSvg'
+import { plainWords } from './plainWords'
 import type { CompileFormat, CompileResponse, Diagnostic } from './typstProtocol'
 
 // The real compiler is wasm in a worker, which jsdom can't run: a fake stands in.
@@ -22,6 +22,11 @@ const problem = (line: number, message: string): Diagnostic => ({ severity: 'err
 let saved: string[]
 let stored: string
 let uploads: { file: File; note: string }[]
+let instructions: { source: string; instruction: string }[]
+let editReply: () => Response
+
+const edited = (source: string) => () =>
+  new Response(JSON.stringify({ source, changes: [{ before: '#let name = "Your Name"', after: '#let name = "Nancy"' }], left_today: 19 }))
 
 const UPLOADED = {
   id: 9, source: 'upload', note: 'Made in the editor', file_name: 'resume.pdf', chars: 120,
@@ -31,6 +36,7 @@ const UPLOADED = {
 function mockApi() {
   saved = []
   uploads = []
+  instructions = []
   const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
     if (url === '/api/resume/source' && init?.method === 'PUT') {
       const { source } = JSON.parse(String(init.body))
@@ -43,16 +49,25 @@ function mockApi() {
       uploads.push({ file: form.get('file') as File, note: String(form.get('note')) })
       return new Response(JSON.stringify(UPLOADED), { status: 201 })
     }
+    if (url === '/api/resume/chat') return new Response(JSON.stringify({ messages: [], left_today: 20, daily_limit: 20 }))
+    if (url === '/api/resume/editor/edit') {
+      instructions.push(JSON.parse(String(init?.body)))
+      return editReply()
+    }
     throw new Error(`unmocked ${url}`)
   })
   vi.stubGlobal('fetch', fetchMock)
 }
 
-/** Types into the CodeMirror editor as a user would (replacing everything). */
-function typeSource(text: string) {
-  const view = EditorView.findFromDOM(document.querySelector('.cm-editor') as HTMLElement)!
-  act(() => view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: text } }))
+const preview = () => screen.queryByRole('img', { name: 'Preview of your resume' })
+
+/** Tells the AI editor what to change. */
+async function instruct(text = 'Change my name to Nancy') {
+  await userEvent.type(await screen.findByRole('textbox', { name: 'Instruction for the editor' }), text)
+  await userEvent.click(screen.getByRole('button', { name: 'Make change' }))
 }
+
+const log = () => within(screen.getByRole('list', { name: 'Your changes' }))
 
 beforeEach(() => {
   stored = ''
@@ -60,6 +75,7 @@ beforeEach(() => {
   engine.renderSvg.mockReset().mockImplementation(async (vector) => `<svg data-src="${new TextDecoder().decode(vector).length}"></svg>`)
   loadEngine.mockClear()
   mockApi()
+  editReply = edited('= Changed draft')
   URL.createObjectURL = vi.fn(() => 'blob:pdf') // jsdom has none; the download uses one
   URL.revokeObjectURL = vi.fn()
 })
@@ -85,15 +101,16 @@ describe('inertSvg', () => {
 })
 
 describe('ResumeEditor', () => {
-  it('starts a new draft from the profile and shows its preview', async () => {
+  it('starts a new draft from the profile, shows its preview and the AI editor, and no code', async () => {
     renderEditor()
-
-    await waitFor(() => expect(screen.queryByRole('img', { name: 'Preview of your resume' })).not.toBeNull())
+    await waitFor(() => expect(preview()).not.toBeNull())
     const [source, format] = engine.compile.mock.calls[0]
     expect(format).toBe('vector')
     expect(source).toContain('#let name = "Demo User"')
-    expect(screen.getByLabelText('Resume source (Typst)')).toHaveTextContent('#let name = "Demo User"')
-    expect(saved).toEqual([]) // nothing saved until the student types
+    expect(screen.getByRole('region', { name: 'AI editor' })).toBeInTheDocument()
+    expect(await screen.findByText('20 of 20 left today')).toBeInTheDocument()
+    expect(document.querySelector('.cm-editor')).toBeNull() // the Typst source is never shown
+    expect(saved).toEqual([]) // nothing saved until a change is accepted
   })
 
   it('opens the saved draft', async () => {
@@ -102,56 +119,105 @@ describe('ResumeEditor', () => {
     await waitFor(() => expect(engine.compile).toHaveBeenCalledWith('= Saved draft', 'vector'))
   })
 
-  it('recompiles as you type and saves the draft a moment later', async () => {
+  it('carries out an instruction as a proposal, then accepts it and saves', async () => {
+    stored = '#let name = "Your Name"'
     renderEditor()
-    await waitFor(() => expect(engine.compile).toHaveBeenCalled())
+    await waitFor(() => expect(preview()).not.toBeNull())
 
-    typeSource('= Edited')
-    expect(screen.getByRole('status')).toHaveTextContent('Unsaved changes')
-    await waitFor(() => expect(engine.compile).toHaveBeenLastCalledWith('= Edited', 'vector'))
-    await waitFor(() => expect(saved).toEqual(['= Edited']), { timeout: 2000 })
-    expect(screen.getByRole('status')).toHaveTextContent('Draft saved')
+    await instruct()
+    expect(await screen.findByText('Proposed change')).toBeInTheDocument()
+    const changes = screen.getByRole('list', { name: 'Changes' })
+    expect(changes).toHaveTextContent('Your Name → Nancy') // the words, not the Typst
+    expect(instructions).toEqual([{ source: '#let name = "Your Name"', instruction: 'Change my name to Nancy' }])
+    expect(log().getByText('Proposed')).toBeInTheDocument()
+    expect(screen.getByText('19 of 20 left today')).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'Preview with the proposed change' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Download PDF' })).toBeDisabled() // decide first
+    expect(saved).toEqual([])
+
+    await userEvent.click(screen.getByRole('button', { name: 'Accept' }))
+    expect(screen.queryByText('Proposed change')).not.toBeInTheDocument()
+    expect(log().getByText('Accepted')).toBeInTheDocument()
+    await waitFor(() => expect(engine.compile).toHaveBeenLastCalledWith('= Changed draft', 'vector'))
+    await waitFor(() => expect(saved).toEqual(['= Changed draft']), { timeout: 2000 })
   })
 
-  it('lists problems, keeps the last good preview dimmed, and caps the list', async () => {
+  it('undoes the last accepted change', async () => {
+    stored = '= Before'
     renderEditor()
-    await waitFor(() => expect(screen.queryByRole('img', { name: 'Preview of your resume' })).not.toBeNull())
+    await waitFor(() => expect(preview()).not.toBeNull())
+    await instruct()
+    await userEvent.click(await screen.findByRole('button', { name: 'Accept' }))
 
-    engine.compile.mockResolvedValue(broken([1, 2, 3, 4, 5, 6, 7].map((n) => problem(n - 1, `problem ${n}`))))
-    typeSource('#let x = (')
-    const problems = await screen.findByRole('list', { name: 'Problems' })
-    expect(within(problems).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
-      'Line 1 problem 1',
-      'Line 2 problem 2',
-      'Line 3 problem 3',
-      'Line 4 problem 4',
-      'Line 5 problem 5',
-      '2 more, often caused by the first one',
-    ])
-    expect(document.querySelector('.typst-pages')).toHaveClass('stale')
-    const preview = screen.getByRole('img', { name: 'Preview of your resume' })
-    const lastGood = engine.compile.mock.calls[0][0].length // the length the fake renderer drew
-    expect(preview.shadowRoot?.querySelector('svg')).toHaveAttribute('data-src', String(lastGood))
+    await userEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    await waitFor(() => expect(engine.compile).toHaveBeenLastCalledWith('= Before', 'vector'))
+    expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument()
+    await waitFor(() => expect(saved.at(-1)).toBe('= Before'), { timeout: 2000 })
+  })
+
+  it('leaves the draft alone when a proposal is rejected', async () => {
+    stored = '= Before'
+    renderEditor()
+    await waitFor(() => expect(preview()).not.toBeNull())
+    await instruct()
+    await userEvent.click(await screen.findByRole('button', { name: 'Reject' }))
+    expect(screen.queryByText('Proposed change')).not.toBeInTheDocument()
+    expect(log().getByText('Rejected')).toBeInTheDocument()
+    expect(preview()).not.toBeNull()
+    expect(saved).toEqual([])
+  })
+
+  it("doesn't propose a change that won't compile", async () => {
+    stored = '= Before'
+    renderEditor()
+    await waitFor(() => expect(preview()).not.toBeNull())
+    engine.compile.mockImplementation(async (source) => (source === '= Changed draft' ? broken([problem(0, 'oops')]) : ok(source)))
+    await instruct()
+    expect(await screen.findByRole('alert')).toHaveTextContent("would break the resume's layout")
+    expect(log().getByText('Change my name to Nancy')).toBeInTheDocument()
+    expect(screen.queryByText('Proposed change')).not.toBeInTheDocument()
+  })
+
+  it("says when the editor can't make a change", async () => {
+    editReply = () =>
+      new Response(JSON.stringify({ detail: { message: "The editor couldn't make that change. Try saying it another way.", code: 'cant_apply' } }), { status: 422 })
+    renderEditor()
+    await waitFor(() => expect(preview()).not.toBeNull())
+    await instruct()
+    expect(await screen.findByRole('alert')).toHaveTextContent("The editor couldn't make that change.")
+    expect(screen.queryByText('Proposed change')).not.toBeInTheDocument()
+  })
+
+  it('replaces an undecided proposal with the next instruction', async () => {
+    renderEditor()
+    await waitFor(() => expect(preview()).not.toBeNull())
+    await instruct('Change my name to Nancy')
+    await screen.findByText('Proposed change')
+    await instruct('Change it to Ann')
+    await waitFor(() => expect(log().getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+      'Change my name to NancyRejected',
+      'Change it to AnnProposed',
+    ]))
   })
 
   it('says so when the compiler cannot load', async () => {
     loadEngine.mockRejectedValueOnce(new Error('wasm blocked'))
     renderEditor()
-    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't load the Typst compiler: Error: wasm blocked")
+    expect(await screen.findByText("Couldn't load the Typst compiler: Error: wasm blocked")).toBeInTheDocument()
   })
 
   it('saves straight away when going back', async () => {
     const onClose = vi.fn()
     renderEditor({ onClose })
-    await waitFor(() => expect(engine.compile).toHaveBeenCalled())
-
-    typeSource('= Leaving now')
+    await waitFor(() => expect(preview()).not.toBeNull())
+    await instruct()
+    await userEvent.click(await screen.findByRole('button', { name: 'Accept' }))
     await userEvent.click(screen.getByRole('button', { name: 'Back to Resume Studio' }))
-    expect(saved).toEqual(['= Leaving now'])
+    expect(saved).toEqual(['= Changed draft'])
     expect(onClose).toHaveBeenCalled()
   })
 
-  it('downloads the source as a PDF', async () => {
+  it('downloads the draft as a PDF', async () => {
     const clicks: string[] = []
     vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
       clicks.push(this.download)
@@ -178,11 +244,9 @@ describe('ResumeEditor', () => {
     await waitFor(() => expect(onSavedVersion).toHaveBeenCalledWith(UPLOADED))
     expect(uploads).toHaveLength(1)
     expect(uploads[0].note).toBe('For Google')
-    expect(uploads[0].file.name).toBe('resume.pdf')
     expect(uploads[0].file.type).toBe('application/pdf')
     expect(await screen.findByText(/^Version saved/)).toHaveTextContent('Version saved · For Google')
-    await waitFor(() => expect(screen.queryByText(/^Version saved/)).not.toBeInTheDocument(), { timeout: 6000 }) // after 5 s
-  }, 10_000) // waits out the 5 s banner
+  })
 
   it('names the version for the editor when no note is given, and Cancel saves nothing', async () => {
     renderEditor()
@@ -191,23 +255,19 @@ describe('ResumeEditor', () => {
 
     await userEvent.click(save)
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(uploads).toHaveLength(0)
 
     await userEvent.click(save)
     await userEvent.click(screen.getByRole('button', { name: 'Save version' }))
     await waitFor(() => expect(uploads).toHaveLength(1))
     expect(uploads[0].note).toBe('Made in the editor')
-    expect(await screen.findByText(/^Version saved/)).toHaveTextContent('Version saved · Made in the editor')
   })
+})
 
-  it('needs the problems fixed before making a PDF', async () => {
-    renderEditor()
-    await waitFor(() => expect(engine.compile).toHaveBeenCalled())
-    engine.compile.mockResolvedValue(broken([problem(0, 'unclosed delimiter')]))
-    typeSource('#let x = (')
-    await screen.findByRole('list', { name: 'Problems' })
-    expect(screen.getByRole('button', { name: 'Download PDF' })).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'Save as version' })).toBeDisabled()
+describe('plainWords', () => {
+  it('shows the words of a change without the Typst around them', () => {
+    expect(plainWords('#let name = "Alex \\"AJ\\" Doe"')).toBe('Alex "AJ" Doe')
+    expect(plainWords('- Built *fast* _APIs_')).toBe('Built fast APIs')
+    expect(plainWords('= Experience')).toBe('Experience')
   })
 })

@@ -38,6 +38,8 @@ import type {
   ResumeVersions,
   ResumeChat,
   ResumeChatTurn,
+  ResumeEditRequest,
+  ResumeEditResult,
   UploadedResumeVersion,
   ApplicationInput,
   ApplicationUpdate,
@@ -230,6 +232,7 @@ export const deleteResumeVersion = (id: number) => request<void>(`/api/resume/ve
 // The Resume Studio's AI Mentor tab: a conversation with Aivana about the resume in use.
 export const getResumeChat = () => request<ResumeChat>('/api/resume/chat')
 export const sendResumeChat = (content: string) => post<ResumeChat>('/api/resume/chat', { content } satisfies ResumeChatTurn)
+export const editResumeDraft = (req: ResumeEditRequest) => post<ResumeEditResult>('/api/resume/editor/edit', req)
 export const clearResumeChat = () => request<ResumeChat>('/api/resume/chat', { method: 'DELETE' })
 
 /** Where a version's PDF is served, for the browser's own viewer. */

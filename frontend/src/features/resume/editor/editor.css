@@ -25,14 +25,6 @@
 }
 
 .typst-workspace {
-  /* Syntax colors, the same palette as the coding editor */
-  --code-keyword: #8b2fc9;
-  --code-string: #0a7d3b;
-  --code-number: #b45309;
-  --code-comment: #6b7280;
-  --code-function: #1d4ed8;
-  --code-type: #0e7490;
-  --code-punctuation: #4b5563;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: var(--aivana-space-4);
@@ -47,35 +39,6 @@
   overflow: hidden;
   border: 1px solid var(--aivana-color-border-hairline);
   border-radius: var(--aivana-radius-lg);
-}
-
-.typst-source {
-  flex: 1;
-  min-height: 0;
-}
-
-.typst-source .cm-editor {
-  height: 100%;
-}
-
-.typst-problems {
-  max-height: 30%;
-  margin: 0;
-  padding: var(--aivana-space-2) var(--aivana-space-3);
-  overflow: auto;
-  border-top: 1px solid var(--aivana-status-danger-border);
-  background: var(--aivana-status-danger-bg);
-  color: var(--aivana-status-danger-text);
-  font-size: 13px;
-  list-style: none;
-}
-
-.typst-problem-at {
-  font-weight: 600;
-}
-
-.typst-problems-more {
-  opacity: 0.8;
 }
 
 /* Pages sit on a grey desk, white like paper in both themes. */
@@ -99,16 +62,6 @@
 
 /* The page itself is styled inside SvgPreview's shadow root: white paper in both themes,
    as the PDF will look. */
-
-:root[data-theme='dark'] .typst-workspace {
-  --code-keyword: #c792ea;
-  --code-string: #a5d6a7;
-  --code-number: #f9a66c;
-  --code-comment: #8b949e;
-  --code-function: #82aaff;
-  --code-type: #7fdbca;
-  --code-punctuation: #c0c6cf;
-}
 
 @media (max-width: 900px) {
   .typst-workspace {
@@ -153,4 +106,160 @@
 
 .typst-saved-note {
   font-weight: 400;
+}
+
+/* The AI editor beside the preview */
+.typst-ai {
+  padding: var(--aivana-space-4);
+}
+
+.editor-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--aivana-space-3);
+  height: 100%;
+  min-height: 0;
+}
+
+.editor-panel-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.editor-log {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--aivana-space-3);
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.editor-empty {
+  color: var(--aivana-color-text-secondary);
+  font-size: 13px;
+}
+
+.editor-empty ul {
+  margin: var(--aivana-space-1) 0 0;
+  padding-left: var(--aivana-space-4);
+}
+
+.editor-entry p {
+  margin: 0;
+}
+
+.editor-instruction {
+  width: fit-content;
+  max-width: 90%;
+  margin-left: auto !important;
+  padding: var(--aivana-space-2) var(--aivana-space-3);
+  border-radius: var(--aivana-radius-md);
+  background: var(--aivana-status-info-bg);
+  white-space: pre-wrap;
+}
+
+.editor-outcome {
+  margin-top: 4px !important;
+  color: var(--aivana-color-text-secondary);
+  font-size: 12px;
+  text-align: right;
+}
+
+.editor-entry.proposed .editor-outcome { color: var(--aivana-color-action-link); font-weight: 600; }
+.editor-entry.accepted .editor-outcome { color: var(--aivana-status-success-text); font-weight: 600; }
+.editor-entry.failed .editor-outcome { color: var(--aivana-status-danger-text); }
+
+.editor-form textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: var(--aivana-space-2) var(--aivana-space-3);
+  border: 1px solid var(--aivana-color-border-control);
+  border-radius: var(--aivana-radius-md);
+  background: var(--aivana-color-surface-field);
+  color: var(--aivana-color-text-primary);
+  font: inherit;
+  resize: vertical;
+}
+
+.editor-form-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--aivana-space-2);
+  margin-top: var(--aivana-space-2);
+}
+
+.typst-proposal-instruction {
+  color: var(--aivana-color-text-secondary);
+}
+
+/* A proposed change, above the preview of it */
+.typst-proposal {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: var(--aivana-space-3) var(--aivana-space-3) 0;
+  padding: var(--aivana-space-3);
+  border: 1px solid var(--aivana-status-info-border);
+  border-radius: var(--aivana-radius-md);
+  background: var(--aivana-status-info-bg);
+  color: var(--aivana-color-text-primary);
+  font-size: 13px;
+}
+
+.typst-proposal-title {
+  font-weight: 600;
+}
+
+.typst-proposal ul {
+  margin: var(--aivana-space-2) 0;
+  padding-left: var(--aivana-space-4);
+}
+
+.typst-proposal del {
+  color: var(--aivana-status-danger-text);
+}
+
+.typst-proposal ins {
+  color: var(--aivana-status-success-text);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.typst-proposal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--aivana-space-2);
+}
+
+.typst-proposal-actions button {
+  min-height: 32px;
+}
+
+.typst-undo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--aivana-space-2);
+  margin: var(--aivana-space-3) var(--aivana-space-3) 0;
+  padding: 4px var(--aivana-space-3);
+  border: 1px solid var(--aivana-status-success-border);
+  border-radius: var(--aivana-radius-pill);
+  background: var(--aivana-status-success-bg);
+  color: var(--aivana-status-success-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.typst-undo button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--aivana-color-action-link);
+  font-weight: 600;
+  text-decoration: underline;
 }

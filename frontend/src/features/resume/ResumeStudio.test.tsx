@@ -82,7 +82,7 @@ describe('ResumeStudio', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: 'Edit online' }))
     expect(await screen.findByRole('heading', { name: 'Resume editor' })).toBeInTheDocument()
-    expect(await screen.findByLabelText('Resume source (Typst)')).toHaveTextContent('= Draft')
+    expect(await screen.findByRole('region', { name: 'AI editor' })).toBeInTheDocument()
     expect(await screen.findByRole('img', { name: 'Preview of your resume' })).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Back to Resume Studio' }))
     expect(await screen.findByRole('heading', { name: 'Resume Studio' })).toBeInTheDocument()
