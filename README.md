@@ -907,8 +907,7 @@ Experience section's posts moved to Life at startup). The code lives in `backend
   first; Hot is the last two weeks by replies x2 + Helpful x3 + views / 20. Every
   category shows together by default, each topic with its category under the title
   (click it to see only that category); replies and views turn orange as a topic gets
-  busier, and the three hottest topics (the top of Hot) get a 🔥. Under the title, a line
-  says how many topics and members there are and how many topics are new this week. It pages 20 at a time.
+  busier, and the three hottest topics (the top of Hot) get a 🔥. It pages 20 at a time.
 - **Comments and votes**: signed-in members comment and mark posts helpful (once each,
   not their own). Counts are kept on the post so lists sort by votes without counting.
 - **The page** (`frontend/src/features/community`, in the sidebar) looks like a forum:

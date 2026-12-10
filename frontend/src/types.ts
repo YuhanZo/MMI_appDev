@@ -389,7 +389,7 @@ export interface PostSummary {
   featured?: boolean // chosen by moderators as a good post
 }
 
-/** GET /api/community/stats: the line under the Community title. */
+/** GET /api/community/stats: how big the community is (not shown in the app at the moment). */
 export interface CommunityStats {
   topics: number
   members: number // people who have posted or replied

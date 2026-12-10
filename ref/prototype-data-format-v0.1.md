@@ -1027,7 +1027,7 @@ up to its newest reply for the signed-in user, and returns a `Post`: a `PostSumm
 
 `GET /api/community/stats` returns `{"topics": 42, "members": 18, "this_week": 6}`: visible
 topics, the people who have posted or replied, and topics started in the last 7 days.
-Open to everyone.
+Open to everyone. The app doesn't show these numbers at the moment.
 
 `GET /api/community/unread` returns `{"topics": 3, "notifications": 2}`: how many tracked
 posts have unread replies, and how many notifications are unread (for badges); `401`

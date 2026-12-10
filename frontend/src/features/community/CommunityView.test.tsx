@@ -76,7 +76,6 @@ function mockApi({
     const body = init?.body ? JSON.parse(String(init.body)) : undefined
     const path = url.split('?')[0]
     if (path === '/api/community/me') return json({ label: ME, moderator })
-    if (path === '/api/community/stats') return json({ topics: posts.size, members: 1, this_week: 1 })
     if (path === '/api/community/reports' && method === 'GET') return json(REPORTED)
     if (path === '/api/community/moderate') return json(null, 204)
     if (path === '/api/community/posts' && method === 'GET') {
@@ -221,12 +220,6 @@ describe('CommunityView', () => {
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Example Corp SWE intern: OA and two rounds' })).not.toBeInTheDocument())
     expect(String(calls(fetchMock, 'GET', '/api/community/posts?').at(-1)?.[0])).toContain('view=featured')
     expect(requireSignIn).not.toHaveBeenCalled() // open to everyone
-  })
-
-  it('shows how big the community is under the title', async () => {
-    mockApi()
-    render(<CommunityView />, { wrapper: account() })
-    expect(await screen.findByText('2 topics · 1 member · 1 new this week')).toBeInTheDocument()
   })
 
   it('marks the hottest topics with a flame', async () => {

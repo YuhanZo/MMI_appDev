@@ -606,7 +606,7 @@ class VoteResult(BaseModel):
 
 
 class CommunityStats(BaseModel):
-    """GET /api/community/stats: for the line under the page title."""
+    """GET /api/community/stats: how big the community is (not shown in the app at the moment)."""
 
     topics: int  # visible topics
     members: int  # people who have posted or replied

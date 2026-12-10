@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import * as api from '../../api'
 import { Icon } from '../../icons'
-import type { CommunityStats, PostSection, PostSummary } from '../../types'
+import type { PostSection, PostSummary } from '../../types'
 import Avatar from './Avatar'
 import CategoryMenu from './CategoryMenu'
 import { ago, compact, sectionName } from './labels'
@@ -10,7 +10,6 @@ const PAGE = 20
 
 type Tab = 'latest' | 'hot' | 'featured' | 'unread' | 'mine'
 
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 
 // Replies and views turn more orange the busier a topic is, like Discourse's heat colors;
 // the thresholds suit a small community.
@@ -70,18 +69,6 @@ export default function PostList({
   const [error, setError] = useState<{ key: string; message: string } | null>(null)
   const [loadingMore, setLoadingMore] = useState(false)
   const [draft, setDraft] = useState(filters.q)
-  // The line under the title; asked again when posts change. Left out if it can't load.
-  const [stats, setStats] = useState<CommunityStats | null>(null)
-  useEffect(() => {
-    let live = true
-    api
-      .communityStats()
-      .then((s) => live && setStats(s))
-      .catch(() => {})
-    return () => {
-      live = false
-    }
-  }, [version])
 
   useEffect(() => {
     let live = true
@@ -137,11 +124,6 @@ export default function PostList({
     <>
       <div className="page-head">
         <h1>Community</h1>
-        {stats && (
-          <p className="community-stats">
-            {plural(stats.topics, 'topic')} · {plural(stats.members, 'member')} · {stats.this_week} new this week
-          </p>
-        )}
       </div>
 
       <div className="community-toolbar-wrap">
