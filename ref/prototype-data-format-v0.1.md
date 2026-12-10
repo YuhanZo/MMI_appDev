@@ -949,6 +949,23 @@ placeholders like `[number]` for anything the student must supply.
   `409 busy` while the previous message is being answered.
 - `DELETE /api/resume/chat` (Start over) hides the conversation and returns the empty
   `ResumeChat`; the day's count is kept.
+- `POST /api/resume/editor/edit` is the editor page's AI editor, a separate role from the
+  Mentor (it doesn't ask or comment, it carries out the instruction). It takes
+  `{source, instruction}` (the Typst draft, and 1-2,000 characters) and returns the draft
+  changed, unsaved, for the student to accept or reject:
+
+  ```json
+  {
+    "source": "...the Typst draft, changed...",
+    "changes": [{ "before": "\"Your Name\"", "after": "\"Nancy\"" }],
+    "left_today": 19
+  }
+  ```
+
+  One Aivana call, counted toward the same 20 a day as Mentor messages only when it
+  produces a change. Edits whose text isn't in the draft exactly once are dropped;
+  `422 cant_apply` when none fit (not counted), `429 daily_limit`, `409 busy`, `502` from
+  Aivana (not counted).
 - Signed out, `401 not_signed_in`.
 
 ---

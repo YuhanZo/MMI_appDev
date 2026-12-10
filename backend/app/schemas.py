@@ -897,6 +897,35 @@ class ResumeChatMessage(BaseModel):
     created_at: datetime  # UTC
 
 
+class ResumeEditRequest(BaseModel):
+    """POST /api/resume/editor/edit: an instruction for the AI editor, and the draft it edits."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    source: str = Field(min_length=1, max_length=MAX_RESUME_SOURCE_CHARS)
+    instruction: str = Field(min_length=1, max_length=MAX_RESUME_CHAT_CHARS)
+
+    @field_validator("instruction")
+    @classmethod
+    def _instruction_not_blank(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("instruction can't be blank")
+        return value.strip()
+
+
+class ResumeEditChange(BaseModel):
+    before: str  # text of the draft (Typst), as it was
+    after: str  # what replaced it
+
+
+class ResumeEditResult(BaseModel):
+    """The draft with the instruction carried out, not saved: the student accepts or rejects it."""
+
+    source: str
+    changes: list[ResumeEditChange]
+    left_today: int  # AI uses left today, shared with the Mentor's messages
+
+
 class ResumeChat(BaseModel):
     """GET /api/resume/chat, and the answer to each message."""
 

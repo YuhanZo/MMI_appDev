@@ -620,6 +620,19 @@ export interface ResumeChatTurn {
   content: string
 }
 
+/** POST /api/resume/editor/edit: an instruction for the editor page's AI editor. */
+export interface ResumeEditRequest {
+  source: string // the Typst draft
+  instruction: string
+}
+
+/** The draft with the instruction carried out, unsaved, for the student to accept or reject. */
+export interface ResumeEditResult {
+  source: string
+  changes: { before: string; after: string }[]
+  left_today: number // AI uses left today, shared with the Mentor's messages
+}
+
 export interface ResumeChatMessage {
   role: 'user' | 'assistant'
   content: string // the assistant's is Markdown

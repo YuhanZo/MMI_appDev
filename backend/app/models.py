@@ -245,6 +245,17 @@ class ResumeChatMessageRecord(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
 
+class ResumeEditUseRecord(Base):
+    """One AI edit of the editor's draft (an Aivana call), so it counts toward the AI
+    Mentor's daily limit alongside the messages."""
+
+    __tablename__ = "resume_edit_uses"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
 class ResumeChatState(Base):
     """Whether an account's resume conversation is waiting on Aivana, so only one message
     goes at a time (claimed with one atomic UPDATE, as coding interviews are)."""

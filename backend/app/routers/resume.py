@@ -8,17 +8,20 @@ from fastapi import APIRouter, Depends, Form, HTTPException, Response, UploadFil
 from sqlalchemy import or_, select, update
 from sqlalchemy.orm import Session
 
-from app import resume, resume_ai, resume_versions as rv
+from app import resume, resume_ai, resume_edit, resume_versions as rv
 from app.aivana import AivanaError
 from app.auth.deps import current_user
 from app.auth.models import User
 from app.db import get_db
-from app.models import ResumeChatMessageRecord, ResumeChatState, ResumeSourceRecord, ResumeVersionRecord
+from app.models import ResumeChatMessageRecord, ResumeChatState, ResumeEditUseRecord, ResumeSourceRecord, ResumeVersionRecord
 from app.schemas import (
     MAX_RESUME_CHARS,
     ResumeChat,
     ResumeChatMessage,
     ResumeChatTurn,
+    ResumeEditChange,
+    ResumeEditRequest,
+    ResumeEditResult,
     ResumeSource,
     ResumeSourceInput,
     ResumeVersion,
@@ -209,11 +212,16 @@ def _chat(db: Session, user_id: int) -> ResumeChat:
         )
     )
     sent_today = sum(1 for m in records if m.role == "user" and _utc(m.created_at) >= since)
+    edits_today = sum(
+        1
+        for at in db.scalars(select(ResumeEditUseRecord.created_at).where(ResumeEditUseRecord.user_id == user_id))
+        if _utc(at) >= since
+    )
     return ResumeChat(
         messages=[
             ResumeChatMessage(role=m.role, content=m.content, created_at=_utc(m.created_at)) for m in records if not m.cleared
         ],
-        left_today=max(0, DAILY_CHAT_LIMIT - sent_today),
+        left_today=max(0, DAILY_CHAT_LIMIT - sent_today - edits_today),
         daily_limit=DAILY_CHAT_LIMIT,
     )
 
@@ -280,6 +288,46 @@ def send_chat(turn: ResumeChatTurn, user: User = Depends(current_user), db: Sess
     db.commit()
     _release_chat(db, user.id)
     return _chat(db, user.id)
+
+
+@router.post("/editor/edit", response_model=ResumeEditResult)
+def edit_draft(body: ResumeEditRequest, user: User = Depends(current_user), db: Session = Depends(get_db)) -> ResumeEditResult:
+    """The AI editor carries out an instruction on the draft and returns the result, unsaved.
+    One Aivana call, counted toward the daily limit (shared with the Mentor) only when it
+    produces a change. 422 `cant_apply` when nothing it returned fits the draft."""
+    if _chat(db, user.id).left_today == 0:
+        raise HTTPException(
+            status_code=429,
+            detail={"message": f"That's all {DAILY_CHAT_LIMIT} for today. Come back tomorrow.", "code": "daily_limit"},
+        )
+    _claim_chat(db, user.id)
+    try:
+        edits = resume_edit.ai_edits(body.source, body.instruction)
+    except AivanaError as e:
+        _release_chat(db, user.id)
+        status = 429 if e.status == 429 else 502
+        detail = {"message": str(e), "code": e.code, "request_id": e.request_id}
+        if e.retry_after_s is not None:
+            detail["retry_after_s"] = e.retry_after_s
+        raise HTTPException(status_code=status, detail=detail) from e
+    except Exception:
+        _release_chat(db, user.id)
+        raise
+    new_source, applied = resume_edit.apply_edits(body.source, edits)
+    if applied:
+        db.add(ResumeEditUseRecord(user_id=user.id))
+        db.commit()
+    _release_chat(db, user.id)
+    if not applied:
+        raise HTTPException(
+            status_code=422,
+            detail={"message": "The editor couldn't make that change. Try saying it another way.", "code": "cant_apply"},
+        )
+    return ResumeEditResult(
+        source=new_source,
+        changes=[ResumeEditChange(before=e.find, after=e.replace) for e in applied],
+        left_today=_chat(db, user.id).left_today,
+    )
 
 
 @router.delete("/chat", response_model=ResumeChat)
