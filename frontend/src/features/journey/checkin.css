@@ -30,7 +30,7 @@
   right: 8px;
   width: 9px;
   height: 9px;
-  border: 2px solid var(--aivana-color-surface-app);
+  border: 2px solid var(--app-frame);
   border-radius: 50%;
   background: #d4a72c;
 }

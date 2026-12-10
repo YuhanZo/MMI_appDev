@@ -110,12 +110,12 @@
 }
 
 .nav-item:hover {
-  background: var(--aivana-color-surface-row);
+  background: var(--nav-highlight);
   color: var(--aivana-color-text-primary);
 }
 
 .nav-item.active {
-  background: var(--aivana-color-surface-row);
+  background: var(--nav-highlight);
   box-shadow: inset 3px 0 0 var(--aivana-color-action-link);
   color: var(--aivana-color-text-primary);
   font-weight: 600;

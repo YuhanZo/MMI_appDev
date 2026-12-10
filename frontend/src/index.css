@@ -12,10 +12,14 @@
   --satin-ink: #b8913a;
   --satin: repeating-linear-gradient(115deg, color-mix(in srgb, var(--satin-ink) 4%, transparent) 0 1px, transparent 1px 6px);
   --satin-faint: repeating-linear-gradient(115deg, color-mix(in srgb, var(--satin-ink) 2.5%, transparent) 0 1px, transparent 1px 6px);
+  /* The frame around the content panel (top bar, sidebar, margins): a light cool gray, so the
+     white panel stands out. The sidebar's current/hovered item is a step darker. */
+  --app-frame: #f5f6f8;
+  --nav-highlight: #e8eaee;
 
   font: 14px/1.5 var(--font-body);
   color: var(--aivana-color-text-primary);
-  background: var(--aivana-color-surface-app);
+  background: var(--app-frame);
   color-scheme: light;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -24,11 +28,13 @@
 :root[data-theme='dark'] {
   color-scheme: dark;
   --satin-ink: #d9b46a;
+  --app-frame: var(--aivana-color-surface-app);
+  --nav-highlight: var(--aivana-color-surface-row);
 }
 
 body {
   margin: 0;
-  background: var(--satin), var(--aivana-color-surface-app);
+  background: var(--satin), var(--app-frame);
 }
 
 button,
