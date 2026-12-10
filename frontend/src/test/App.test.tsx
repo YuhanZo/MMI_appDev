@@ -1282,22 +1282,37 @@ describe('Job Search recommendations', () => {
   const feedCalls = (fetchMock: ReturnType<typeof mockApi>) =>
     fetchMock.mock.calls.filter(([url]) => url === '/api/jobs/feed').length
 
-  it('loads the shared rows when Job Search is first opened, not when the app starts', async () => {
+  it('loads the shared rows for Home, and once for Job Search', async () => {
     const fetchMock = mockApi()
     const user = userEvent.setup()
     render(<App />)
-    await screen.findByRole('button', { name: 'Job Search' })
-    expect(feedCalls(fetchMock)).toBe(0)
+    // Home shows the first few recommended jobs.
+    expect(await screen.findByRole('region', { name: 'New jobs for you' })).toBeInTheDocument()
+    expect(feedCalls(fetchMock)).toBe(1)
 
     await openJobSearch(user)
     const latest = await screen.findByRole('list', { name: 'Latest postings' })
     expect(within(latest).getAllByRole('listitem')).toHaveLength(4) // four cards a row
     expect(screen.getByRole('list', { name: 'Remote picks' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'See all (5) ›' })).toBeInTheDocument()
+    expect(feedCalls(fetchMock)).toBe(2)
 
+    // Back on Home it asks again (the server keeps the rows cached); Job Search doesn't.
     await user.click(screen.getByRole('button', { name: 'Home' }))
     await openJobSearch(user)
-    expect(feedCalls(fetchMock)).toBe(1)
+    expect(feedCalls(fetchMock)).toBe(3)
+  })
+
+  it("opens a job picked on Home straight at its page", async () => {
+    mockApi()
+    const user = userEvent.setup()
+    render(<App />)
+    const home = await screen.findByRole('region', { name: 'New jobs for you' })
+    const first = (await within(home).findAllByRole('listitem'))[0]
+    await user.click(within(first).getByRole('button'))
+    expect(screen.getByRole('button', { name: 'Job Search' })).toHaveAttribute('aria-current', 'page')
+    expect(await screen.findByRole('button', { name: /Back to recommended jobs/ })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: FEED.rows[0].jobs[0].title })).toBeInTheDocument()
   })
 
   it('marks postings from the last three days as New', async () => {

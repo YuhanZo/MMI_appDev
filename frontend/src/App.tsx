@@ -9,6 +9,7 @@ import UserAvatar from './features/auth/UserAvatar'
 import BenchmarkView from './features/benchmark/BenchmarkView'
 import CommunityView, { type OpenTopicRequest } from './features/community/CommunityView'
 import NotificationsMenu from './features/community/NotificationsMenu'
+import HomeDashboard, { type HomeTarget } from './features/home/HomeDashboard'
 import CheckInMenu from './features/journey/CheckInMenu'
 import ApplicationsView from './features/applications/ApplicationsView'
 import ResumeStudio from './features/resume/ResumeStudio'
@@ -23,7 +24,6 @@ import ProfileProvider from './features/profile/ProfileProvider'
 import ScenarioTestView from './features/scenarios/ScenarioTestView'
 import TechnicalInterview from './features/interview/TechnicalInterview'
 import { Icon, type IconName } from './icons'
-import TypingTitle from './TypingTitle'
 
 import type { InterviewMode, Job } from './types'
 
@@ -59,46 +59,6 @@ const ALL_NAV: { view: View; label: string; icon: IconName; group?: string }[] =
   { view: 'resume', label: 'Resume Studio', icon: 'file' },
 ]
 const NAV = ALL_NAV.filter((item) => SHOW_LAB_PAGES || !LAB_VIEWS.includes(item.view))
-
-const HOME_OPTIONS: { view: View; title: string; description: string; icon: IconName }[] = [
-  {
-    view: 'jobs',
-    title: 'Job Search',
-    description: 'Find real job opportunities and get AI-powered fit analysis.',
-    icon: 'work',
-  },
-  {
-    view: 'behavioral',
-    title: 'Behavioral Interview',
-    description: 'Practice common behavioral questions and get feedback on your answers.',
-    icon: 'mic',
-  },
-  {
-    view: 'technical',
-    title: 'Technical Interview',
-    description: 'Answer technical questions, or code a problem live with an AI interviewer.',
-    icon: 'search',
-  },
-]
-
-function HomeView({ onSelect }: { onSelect: (view: View) => void }) {
-  return (
-    <>
-      <TypingTitle className="home-title" text="What would you like to work on?" />
-      <div className="home-grid">
-        {HOME_OPTIONS.map((o) => (
-          <button key={o.view} type="button" className="home-card" onClick={() => onSelect(o.view)}>
-            <span className="home-card-icon">
-              <Icon name={o.icon} />
-            </span>
-            <span className="home-card-title">{o.title}</span>
-            <span className="home-card-desc">{o.description}</span>
-          </button>
-        ))}
-      </div>
-    </>
-  )
-}
 
 function ProfileMenu({
   onOpenProfile,
@@ -333,6 +293,25 @@ function Workspace() {
   const [interviewReset, setInterviewReset] = useState({ behavioral: 0, technical: 0 })
   const { theme, toggle } = useTheme()
 
+  // Home's cards open a page, and sometimes something on it: a job, the resume editor or
+  // AI Mentor, or a community topic.
+  const homeNonce = useRef(0)
+  const [jobRequest, setJobRequest] = useState<{ nonce: number; job: Job } | null>(null)
+  const [resumeRequest, setResumeRequest] = useState<{ nonce: number; open: 'editor' | 'mentor' } | null>(null)
+  function openFromHome(target: HomeTarget) {
+    homeNonce.current += 1
+    if (target.to === 'profile') openProfile()
+    else if (target.to === 'post') openFromNotification(target.postId, null)
+    else if (target.to === 'job') {
+      setShowSaved(false)
+      setJobRequest({ nonce: homeNonce.current, job: target.job })
+      setView('jobs')
+    } else if (target.to === 'resume') {
+      setResumeRequest(target.open ? { nonce: homeNonce.current, open: target.open } : null)
+      setView('resume')
+    } else openView(target.to)
+  }
+
   function openProfile() {
     setProfileVisit((n) => n + 1)
     setView('profile')
@@ -360,6 +339,7 @@ function Workspace() {
   // to an empty setup, so it asks for a company instead of reusing that job's; one the
   // user started here keeps its progress.
   function openView(next: View) {
+    if (next === 'resume') setResumeRequest(null)
     if ((next === 'behavioral' || next === 'technical') && interviewJob?.mode === next) {
       setInterviewReset((r) => ({ ...r, [next]: r[next] + 1 }))
       setInterviewJob(null)
@@ -433,7 +413,7 @@ function Workspace() {
       <LegacyImport onImported={() => void refreshSaved()} />
       <main className="panel">
         <section hidden={shownView !== 'home'}>
-          <HomeView onSelect={openView} />
+          <HomeDashboard active={shownView === 'home'} onOpen={openFromHome} />
         </section>
         <section hidden={shownView !== 'jobs'}>
           <JobSearchView
@@ -446,6 +426,7 @@ function Workspace() {
             onShowSaved={setShowSaved}
             onPracticeInterview={(job) => launchInterview('behavioral', job.company, job.title, job.title)}
             onOpenProfile={openProfile}
+            openRequest={jobRequest}
           />
         </section>
         <section hidden={shownView !== 'behavioral'}>
@@ -483,7 +464,7 @@ function Workspace() {
         </section>
         <section hidden={shownView !== 'resume'}>
           {/* Loaded afresh each visit and for each account */}
-          {shownView === 'resume' && <ResumeStudio key={pageKey} />}
+          {shownView === 'resume' && <ResumeStudio key={pageKey} openRequest={resumeRequest} />}
         </section>
         <section hidden={shownView !== 'community'}>
           <CommunityView key={pageKey} unread={unread.topics} onActivity={unread.refresh} openRequest={openTopic} />

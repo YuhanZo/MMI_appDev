@@ -243,7 +243,12 @@ function VersionView({
  * look back through every earlier version, compare it with the resume in use, or use it again.
  * Fit analysis and interviews read the text taken from the PDF, which isn't shown here.
  */
-export default function ResumeStudio() {
+export default function ResumeStudio({
+  openRequest = null,
+}: {
+  // Home asks to open the online editor or the AI Mentor tab; a new nonce each time.
+  openRequest?: { nonce: number; open: 'editor' | 'mentor' } | null
+} = {}) {
   const { user, requireSignIn } = useAuth()
   const { reloadProfile } = useProfile()
   const fileInput = useRef<HTMLInputElement>(null)
@@ -257,8 +262,9 @@ export default function ResumeStudio() {
   const [restoring, setRestoring] = useState<ResumeVersionInfo | null>(null)
   const [deleting, setDeleting] = useState<ResumeVersionInfo | null>(null)
   const [opening, setOpening] = useState<ResumeVersion | null>(null) // asking before it replaces the draft
-  const [side, setSide] = useState<'versions' | 'ai'>('versions')
-  const [editing, setEditing] = useState(false) // the Typst editor replaces the page
+  // The studio mounts afresh each time it's shown, so Home's request only sets where it starts.
+  const [side, setSide] = useState<'versions' | 'ai'>(openRequest?.open === 'mentor' ? 'ai' : 'versions')
+  const [editing, setEditing] = useState(openRequest?.open === 'editor') // the Typst editor replaces the page
 
   const load = useCallback(async () => {
     const versions = await api.listResumeVersions()

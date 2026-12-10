@@ -303,11 +303,10 @@
 }
 
 
-/*Home */
-/* The home page greeting: the same title style as every page, larger; typed out by TypingTitle. */
+/* Home's greeting (features/home): the same title style as every page, larger; typed out by TypingTitle. */
 .panel h1.home-title {
-  margin-bottom: var(--aivana-space-6);
-  font-size: clamp(32px, 4.5vw, 44px);
+  margin: 0;
+  font-size: clamp(30px, 4vw, 40px);
   line-height: 1.15;
 }
 
@@ -345,52 +344,6 @@
   .typing-caret {
     animation: none;
   }
-}
-
-.home-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: var(--aivana-space-4);
-}
-
-.home-card {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--aivana-space-2);
-  padding: var(--aivana-space-6);
-  border: 1px solid var(--aivana-color-border-hairline);
-  border-radius: var(--aivana-radius-lg);
-  background: var(--aivana-color-surface-card);
-  color: var(--aivana-color-text-primary);
-  text-align: left;
-  transition: background-color var(--aivana-motion-fast), border-color var(--aivana-motion-fast);
-}
-
-.home-card:hover {
-  border-color: var(--aivana-color-border-control);
-  background: var(--aivana-color-surface-row);
-}
-
-.home-card-icon {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  margin-bottom: var(--aivana-space-2);
-  border-radius: var(--aivana-radius-md);
-  background: var(--aivana-status-info-bg);
-  color: var(--aivana-status-info-text);
-}
-
-.home-card-title {
-  font-size: 16px;
-  font-weight: 600;
-}
-
-.home-card-desc {
-  color: var(--aivana-color-text-secondary);
-  line-height: 1.5;
 }
 
 .eyebrow {

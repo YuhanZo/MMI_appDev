@@ -50,8 +50,10 @@ export default function JobSearchView({
   savedRequest,
   onShowSaved,
   onOpenProfile,
+  openRequest = null,
 }: {
   active: boolean // the page is showing (it stays mounted while hidden)
+  openRequest?: { nonce: number; job: Job } | null // Home asks to open this job's page
   onPracticeInterview: (job: Job) => void
   onOpenProfile: () => void
   saved: Job[]
@@ -73,6 +75,16 @@ export default function JobSearchView({
       close()
     }
   }, [savedRequest, close])
+
+  // A job picked on Home opens straight at its page.
+  const { open } = js
+  const lastOpen = useRef<number | null>(null)
+  useEffect(() => {
+    if (openRequest && openRequest.nonce !== lastOpen.current) {
+      lastOpen.current = openRequest.nonce
+      open(openRequest.job)
+    }
+  }, [openRequest, open])
 
   // Recommendations are fetched the first time the page is opened, not when the app starts.
   const { loadFeed } = js

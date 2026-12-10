@@ -253,8 +253,10 @@ the audio to Google for recognition; nothing goes through our backend.
     ├── vite.config.ts         /api proxy + Vitest config
     └── src/
         ├── main.tsx           React entry
-        ├── App.tsx            shell: top bar, account menu, sidebar, Home, and which
-        │                      view is showing
+        ├── App.tsx            shell: top bar, account menu, sidebar, and which view is showing
+        ├── features/home      Home: a personal dashboard (greeting and streak, quick buttons,
+        │                      this week's practice, applications, new jobs from the shared feed,
+        │                      the resume in use, the community's hottest topics)
         ├── features/jobs      description box + filter chips, result cards, job page with
         │                      fit analysis, saved jobs (the account's)
         ├── features/interview setup with resume status, five-question session,
