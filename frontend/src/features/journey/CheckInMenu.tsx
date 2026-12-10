@@ -158,8 +158,6 @@ export default function CheckInMenu() {
             <>
               <p className="checkin-count">
                 <b>{data.checked_in}</b> {data.checked_in === 1 ? 'day' : 'days'} this month
-                <span aria-hidden="true"> · </span>
-                <b>{data.total_checked_in}</b> in total
               </p>
 
               <div className="checkin-calendar">

@@ -60,7 +60,7 @@ describe('CheckInMenu', () => {
     await openMenu()
 
     expect(await within(card()).findByText('December 2026')).toBeInTheDocument()
-    expect(await screen.findByText(/this month/)).toHaveTextContent('6 days this month · 40 in total')
+    expect(await screen.findByText(/this month/)).toHaveTextContent(/^6 days this month$/)
     expect(screen.getByText('December 7: checked in, 3 practice interviews')).toBeInTheDocument()
     expect(screen.getByText('December 6: not checked in')).toBeInTheDocument()
     const marks = within(screen.getByRole('list', { name: 'Monthly marks' })).getAllByRole('listitem')
@@ -77,7 +77,7 @@ describe('CheckInMenu', () => {
     expect(await screen.findByText('Checked in today')).toBeInTheDocument()
     const post = fetchMock.mock.calls.find(([url]) => url === '/api/journey/checkins')
     expect(JSON.parse(String(post?.[1]?.body))).toEqual({ day: '2026-12-08' })
-    expect(screen.getByText(/this month/)).toHaveTextContent('2 days this month · 10 in total')
+    expect(screen.getByText(/this month/)).toHaveTextContent(/^2 days this month$/)
     expect(screen.getByText('December 8: checked in')).toBeInTheDocument()
   })
 
@@ -86,7 +86,7 @@ describe('CheckInMenu', () => {
     await openMenu()
     await userEvent.click(await screen.findByRole('button', { name: 'Check in for today' }))
     expect(await screen.findByText('Checked in today')).toBeInTheDocument()
-    expect(screen.getByText(/this month/)).toHaveTextContent('1 day this month · 9 in total')
+    expect(screen.getByText(/this month/)).toHaveTextContent(/^1 day this month$/)
   })
 
   it('says so when it was checked in already', async () => {
@@ -103,7 +103,7 @@ describe('CheckInMenu', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Previous month' }))
     expect(await within(card()).findByText('November 2026')).toBeInTheDocument()
-    expect(await screen.findByText(/this month/)).toHaveTextContent('2 days this month · 12 in total')
+    expect(await screen.findByText(/this month/)).toHaveTextContent(/^2 days this month$/)
     expect(screen.queryByRole('button', { name: 'Check in for today' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Next month' })).toBeEnabled()
   })
