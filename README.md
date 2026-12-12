@@ -273,7 +273,7 @@ the audio to Google for recognition; nothing goes through our backend.
         ├── features/applications the Applications page: job applications entered by hand, status changed in the table, filter by status, pin and drag to reorder, export to CSV
         ├── features/resume    the Resume Studio: the resume in use as its PDF (fit analysis and interviews read the text taken from it, not shown), upload a new PDF, every earlier one beside it to compare line by line, use again or delete; an AI Mentor tab to talk it through with Aivana (20 messages a day, suggestions to copy); `editor/` an Overleaf-style Typst editor (source left, live preview right) compiled in the browser by typst.ts in a Web Worker, loaded only when opened (about 11 MB gzipped wasm); its font, Libertinus Serif (SIL OFL), is served from `public/typst-fonts/`
         ├── features/journey   the top bar's Daily Check-in: a calendar stamp, marked until today is checked in, opening the month's check-ins and practice days; the profile's Badges entry and page (this week against last, twelve badges)
-        ├── features/benchmark (hidden) Aivana vs a general model: anonymous A/B answers, votes
+        ├── features/benchmark Aivana vs a general model: anonymous A/B answers, votes
         │                      (scoreboard saved in the browser)
         ├── features/scenarios (hidden) Scenario Test dashboard: 8 questions, Aivana's answers,
         │                      the judge's verdicts (last run saved in the browser)
@@ -370,7 +370,7 @@ drift apart.
 | GET | `/api/scenarios` | the Scenario Test's eight `Scenario`s: question and key points |
 | POST | `/api/scenarios/{id}/answer` | Aivana's answer to one scenario as a `ModelReply` (effort `auto`, the question unchanged); `404` for an unknown id; `429 {detail: {message, code: aivana_busy}}` while a Benchmark comparison or another answer runs |
 | POST | `/api/scenarios/judge` | `{answers: ScenarioAnswer[]}` → `ScenarioJudgement`: one call to the judge model grades every answer; `502 {detail: {message, code}}` if the judge fails (`judge_failed`) or its reply isn't the expected JSON (`bad_judgement`) |
-| POST | `/api/benchmark/chat` | `{prompt}` (1-4000 characters) → `BenchmarkResult`: the prompt, unchanged, sent once to Aivana and once to the baseline model in parallel; each reply has its text, speed, cost, tokens and any error; `429 {detail: {message, code: benchmark_busy}}` while another comparison runs |
+| POST | `/api/benchmark/chat` | `{prompt}` (1-4000 characters) → `BenchmarkResult`: the prompt, unchanged, sent once to Aivana and once to the baseline model in parallel; each reply has its text, speed, cost, tokens and any error; signed in (`401` otherwise); `429 {detail: {message, code: benchmark_busy}}` while another comparison runs, `429 benchmark_daily_limit` after 10 comparisons in 24 hours (one where both calls failed doesn't count) |
 
 ## Tests
 
@@ -550,12 +550,12 @@ The code is never run, as in a real interview.
 
 ## Benchmark (Aivana vs a general model)
 
-> **Hidden.** The Benchmark and the [Scenario Test](#scenario-test) were for evaluating Aivana
-> and are no longer part of the app: they're left out of the sidebar, but their code, endpoints
-> and tests are kept. To bring both back, put `VITE_SHOW_LAB_PAGES=1` in `frontend/.env.local`
-> (git-ignored) and restart the dev server.
+> The Benchmark is in the sidebar for everyone. Comparing needs an account, and each account
+> gets 10 comparisons in any 24 hours (each is an Aivana call and a baseline call). The
+> [Scenario Test](#scenario-test) is hidden: to show it, put `VITE_SHOW_LAB_PAGES=1` in
+> `frontend/.env.local` (git-ignored) and restart the dev server.
 
-The Benchmark tab (sidebar, below Community, when shown) works like a chatbot arena, one
+The Benchmark tab (sidebar, below Community) works like a chatbot arena, one
 step at a time: you ask a question; Aivana and one general model answer it side by side
 as Model A and Model B, in random order and without names (a timer shows while they
 work); you vote A is better, B is better, About the same, or Both are bad; then each side
@@ -581,7 +581,7 @@ above. Only one comparison runs at a time, to stay within Aivana's rate limits.
 
 ## Scenario Test
 
-The Scenario Test tab (hidden like the Benchmark; sidebar, below Benchmark, when shown) is a first, small benchmark run from
+The Scenario Test tab (hidden; sidebar, below Benchmark, when shown) is a first, small benchmark run from
 a CSE student's point of view: eight questions a CSE student might ask, one per
 scenario type (basic Q&A, calculation, false premise, unknowable fact, CS concept,
 trade-off advice, critique, study plan). **Run scenario test** makes 9 calls: Aivana answers each question once, one at a time (effort `auto`, the question

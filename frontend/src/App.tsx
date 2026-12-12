@@ -39,11 +39,11 @@ type View =
   | 'scenarios'
   | 'profile'
 
-// Benchmark and Scenario Test compared Aivana with a general model while we evaluated it. They
-// are hidden from the app but kept: set VITE_SHOW_LAB_PAGES=1 in frontend/.env.local (and restart
-// the dev server) to bring them back.
+// The Scenario Test compared Aivana with a general model while we evaluated it. It is hidden
+// from the app but kept: set VITE_SHOW_LAB_PAGES=1 in frontend/.env.local (and restart the dev
+// server) to bring it back. The Benchmark (an anonymous A/B comparison) is shown to everyone.
 const SHOW_LAB_PAGES = import.meta.env.VITE_SHOW_LAB_PAGES === '1'
-const LAB_VIEWS: View[] = ['benchmark', 'scenarios']
+const LAB_VIEWS: View[] = ['scenarios']
 
 // `group` starts a titled group in the sidebar: the account's own career material comes
 // after the tools and the community, under My Career.
@@ -469,15 +469,13 @@ function Workspace() {
         <section hidden={shownView !== 'community'}>
           <CommunityView key={pageKey} unread={unread.topics} onActivity={unread.refresh} openRequest={openTopic} />
         </section>
+        <section hidden={shownView !== 'benchmark'}>
+          <BenchmarkView />
+        </section>
         {SHOW_LAB_PAGES && (
-          <>
-            <section hidden={shownView !== 'benchmark'}>
-              <BenchmarkView />
-            </section>
-            <section hidden={shownView !== 'scenarios'}>
-              <ScenarioTestView active={view === 'scenarios'} />
-            </section>
-          </>
+          <section hidden={shownView !== 'scenarios'}>
+            <ScenarioTestView active={view === 'scenarios'} />
+          </section>
         )}
         <section hidden={shownView !== 'profile'}>
           {shownView === 'profile' && <ProfilePage key={`${pageKey}-${profileVisit}`} onOpenResumeStudio={() => setView('resume')} />}

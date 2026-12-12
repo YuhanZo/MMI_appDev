@@ -1,6 +1,7 @@
 import { type FormEvent, useEffect, useRef, useState } from 'react'
 import * as api from '../../api'
 import { Markdown } from '../../markdown'
+import { useAuth } from '../auth/authContext'
 import { MAX_BENCHMARK_PROMPT, type ModelReply } from '../../types'
 import './benchmark.css'
 import { addVote, EMPTY_TALLY, loadTally, saveTally, systemName, type Tally, totalVotes, type Vote } from './votes'
@@ -45,6 +46,7 @@ function summary(round: Round): string {
 // it names both models straight away (errors name their model anyway); votes on
 // mock replies reveal the models but aren't counted.
 export default function BenchmarkView() {
+  const { requireSignIn } = useAuth()
   const [prompt, setPrompt] = useState('')
   const [round, setRound] = useState<Round | null>(null)
   const [error, setError] = useState('')
@@ -67,6 +69,8 @@ export default function BenchmarkView() {
     e?.preventDefault()
     const text = prompt.trim()
     if (!text || waiting) return
+    // Each comparison is two model calls, a few a day per account.
+    if (!(await requireSignIn())) return
     const startedAt = Date.now()
     setError('')
     setNow(startedAt)
@@ -80,7 +84,11 @@ export default function BenchmarkView() {
     } catch (err) {
       setRound(null)
       setPrompt(text)
-      setError(`Couldn't get both answers: ${String(err)}`)
+      setError(
+        err instanceof api.ApiError && err.code === 'benchmark_daily_limit'
+          ? err.message
+          : `Couldn't get both answers: ${String(err)}`,
+      )
     }
   }
 

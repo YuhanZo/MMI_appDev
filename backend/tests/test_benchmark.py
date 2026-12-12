@@ -61,8 +61,8 @@ def ask(client, prompt=PROMPT):
     return client.post("/api/benchmark/chat", json={"prompt": prompt})
 
 
-def test_mock_mode_returns_placeholder_replies_for_both(client):
-    res = ask(client)
+def test_mock_mode_returns_placeholder_replies_for_both(signed_in):
+    res = ask(signed_in)
     assert res.status_code == 200
     replies = res.json()["replies"]
     assert [r["system"] for r in replies] == ["aivana", "baseline"]
@@ -70,12 +70,12 @@ def test_mock_mode_returns_placeholder_replies_for_both(client):
     assert replies[0]["text"] == replies[1]["text"]  # nothing in the text gives the model away
 
 
-def test_both_get_the_prompt_unchanged_and_report_speed_and_cost(client, live, monkeypatch):
+def test_both_get_the_prompt_unchanged_and_report_speed_and_cost(signed_in, live, monkeypatch):
     monkeypatch.setattr(settings, "baseline_price_in_per_m", 0.5)
     monkeypatch.setattr(settings, "baseline_price_out_per_m", 2.0)
     sent = live(aivana_ok(), baseline_ok())
 
-    a, b = ask(client).json()["replies"]
+    a, b = ask(signed_in).json()["replies"]
 
     assert sent["aivana"]["prompt"] == PROMPT
     assert "output_shape" not in sent["aivana"]  # free text, no JSON template
@@ -100,42 +100,42 @@ def test_both_get_the_prompt_unchanged_and_report_speed_and_cost(client, live, m
     assert a["latency_ms"] >= 0 and b["latency_ms"] >= 0
 
 
-def test_no_prices_means_no_baseline_cost(client, live):
+def test_no_prices_means_no_baseline_cost(signed_in, live):
     live(aivana_ok(), baseline_ok())
-    _, b = ask(client).json()["replies"]
+    _, b = ask(signed_in).json()["replies"]
     assert b["cost"] is None
 
 
-def test_one_side_failing_does_not_hide_the_other(client, live):
+def test_one_side_failing_does_not_hide_the_other(signed_in, live):
     live(aivana_ok(), httpx.Response(429, text="quota exceeded"))
-    a, b = ask(client).json()["replies"]
+    a, b = ask(signed_in).json()["replies"]
 
     assert a["text"] == 'The correct grammar is "I am happy."'
     assert (b["text"], b["error"]) == (None, "Baseline model returned 429: quota exceeded")
 
 
-def test_a_provider_error_shows_its_own_message(client, live):
+def test_a_provider_error_shows_its_own_message(signed_in, live):
     gemini_404 = [{"error": {"code": 404, "message": "This model is no longer available to new users."}}]
     live(aivana_ok(), httpx.Response(404, json=gemini_404))
-    _, b = ask(client).json()["replies"]
+    _, b = ask(signed_in).json()["replies"]
     assert b["error"] == "Baseline model returned 404: This model is no longer available to new users."
 
 
-def test_an_aivana_reply_without_text_is_an_error(client, live):
+def test_an_aivana_reply_without_text_is_an_error(signed_in, live):
     live(aivana_ok(answer=None), baseline_ok())
-    a, _ = ask(client).json()["replies"]
+    a, _ = ask(signed_in).json()["replies"]
     assert (a["text"], a["error"]) == (None, "Aivana's reply had no answer text")
 
 
 @pytest.mark.parametrize("prompt", ["", "   ", "x" * 4001])
-def test_a_blank_or_too_long_prompt_is_rejected(client, prompt):
-    assert ask(client, prompt).status_code == 422
+def test_a_blank_or_too_long_prompt_is_rejected(signed_in, prompt):
+    assert ask(signed_in, prompt).status_code == 422
 
 
-def test_only_one_comparison_runs_at_a_time(client):
+def test_only_one_comparison_runs_at_a_time(signed_in):
     asyncio.run(_running.acquire())  # as if another comparison were running
     try:
-        res = ask(client)
+        res = ask(signed_in)
     finally:
         _running.release()
     assert res.status_code == 429
@@ -145,3 +145,28 @@ def test_only_one_comparison_runs_at_a_time(client):
 def test_baseline_live_mode_requires_a_key():
     with pytest.raises(ValidationError, match="BASELINE_MODE=live needs"):
         Settings(_env_file=None, baseline_mode="live", baseline_api_key="")
+
+
+def test_signed_out_gets_401(client):
+    assert ask(client).status_code == 401
+
+
+def test_stops_at_the_daily_limit(signed_in, monkeypatch):
+    from app.routers import benchmark as benchmark_router
+
+    monkeypatch.setattr(benchmark_router, "DAILY_LIMIT", 2)
+    assert ask(signed_in).status_code == 200
+    assert ask(signed_in).status_code == 200
+    res = ask(signed_in)
+    assert res.status_code == 429
+    assert res.json()["detail"]["code"] == "benchmark_daily_limit"
+
+
+def test_a_comparison_where_both_fail_does_not_count(signed_in, live, monkeypatch):
+    from app.routers import benchmark as benchmark_router
+
+    monkeypatch.setattr(benchmark_router, "DAILY_LIMIT", 1)
+    live(httpx.Response(400, json={"error": {"message": "bad"}}), httpx.Response(400, text="bad"))
+    assert all(r["text"] is None for r in ask(signed_in).json()["replies"])
+    live(aivana_ok(), baseline_ok())
+    assert ask(signed_in).status_code == 200

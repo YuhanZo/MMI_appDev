@@ -249,6 +249,16 @@ class ResumeChatMessageRecord(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
 
+class BenchmarkUseRecord(Base):
+    """One Benchmark comparison (an Aivana call and a baseline call), for the daily limit."""
+
+    __tablename__ = "benchmark_uses"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
 class ResumeEditUseRecord(Base):
     """One AI edit of the editor's draft (an Aivana call), so it counts toward the AI
     Mentor's daily limit alongside the messages."""

@@ -488,17 +488,18 @@ describe('App', () => {
     expect(within(brand).getByRole('img', { name: 'Aivana' })).toHaveAttribute('src')
   })
 
-  it('lists the sections in the sidebar, without the hidden Benchmark and Scenario Test', async () => {
+  it('lists the sections in the sidebar, Benchmark included, without the hidden Scenario Test', async () => {
     mockApi()
     render(<App />)
 
     const nav = screen.getByRole('navigation', { name: 'Sections' })
     const items = within(nav).getAllByRole('button').map((b) => b.textContent)
-    expect(items).toEqual(['Home', 'Job Search', 'Behavioral Interview', 'Technical Interview', 'Community', 'Applications', 'Resume Studio'])
+    expect(items).toEqual(['Home', 'Job Search', 'Behavioral Interview', 'Technical Interview', 'Community', 'Benchmark', 'Applications', 'Resume Studio'])
     // The account's own career material is its own group
     expect(within(nav).getByRole('heading', { name: 'My Career' })).toBeInTheDocument()
-    expect(screen.queryByRole('heading', { name: 'Benchmark' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('heading', { name: 'Scenario Test' })).not.toBeInTheDocument()
+    expect(within(nav).queryByRole('button', { name: 'Scenario Test' })).not.toBeInTheDocument()
+    await userEvent.setup().click(within(nav).getByRole('button', { name: 'Benchmark' }))
+    expect(screen.getByRole('heading', { name: 'Benchmark' })).toBeInTheDocument()
   })
 
   it('opens coding practice from the Technical Interview and only then loads its problems', async () => {

@@ -1,6 +1,7 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { account } from '../../test/account'
 import type { ModelReply } from '../../types'
 import BenchmarkView from './BenchmarkView'
 
@@ -46,7 +47,7 @@ function mockBenchmarkApi(reply: () => Reply = () => [AIVANA, GEMINI]) {
 async function ask(text: string, aivanaFirst = true) {
   vi.spyOn(Math, 'random').mockReturnValue(aivanaFirst ? 0.1 : 0.9)
   const user = userEvent.setup()
-  render(<BenchmarkView />)
+  render(<BenchmarkView />, { wrapper: account() })
   await user.type(screen.getByLabelText(/Ask a question/), text)
   await user.click(screen.getByRole('button', { name: 'Send' }))
   return user
@@ -63,7 +64,7 @@ afterEach(() => {
 describe('BenchmarkView', () => {
   it('starts with just the question box: no empty answers, no vote buttons', () => {
     mockBenchmarkApi()
-    render(<BenchmarkView />)
+    render(<BenchmarkView />, { wrapper: account() })
 
     expect(screen.getByLabelText(/Ask a question/)).toBeInTheDocument()
     expect(screen.queryByRole('region', { name: 'Model A' })).not.toBeInTheDocument()
@@ -136,7 +137,7 @@ describe('BenchmarkView', () => {
     const user = await ask('Hi')
     await user.click(await screen.findByRole('button', { name: '👈 A is better' })) // Aivana
 
-    const { unmount } = render(<BenchmarkView />)
+    const { unmount } = render(<BenchmarkView />, { wrapper: account() })
     expect(screen.getAllByRole('region', { name: 'Your votes' })[1]).toHaveTextContent('Aivana MMI 1')
     unmount()
 
@@ -178,7 +179,7 @@ describe('BenchmarkView', () => {
   it('sends with Enter and fills the box from an example', async () => {
     const fetchMock = mockBenchmarkApi()
     const user = userEvent.setup()
-    render(<BenchmarkView />)
+    render(<BenchmarkView />, { wrapper: account() })
 
     await user.click(screen.getByRole('button', { name: 'Correct grammar: I are happy.' }))
     expect(screen.getByLabelText(/Ask a question/)).toHaveValue('Correct grammar: I are happy.')
@@ -191,5 +192,32 @@ describe('BenchmarkView', () => {
     await ask('Hello there')
     expect(await screen.findByRole('alert')).toHaveTextContent('A comparison is already running')
     expect(screen.getByLabelText(/Ask a question/)).toHaveValue('Hello there')
+  })
+
+  it('asks to sign in first, and sends nothing when the visitor does not', async () => {
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+    const requireSignIn = vi.fn(async () => false)
+    const user = userEvent.setup()
+    render(<BenchmarkView />, { wrapper: account({ user: null, requireSignIn }) })
+    await user.type(screen.getByRole('textbox'), 'Hello{Enter}')
+    expect(requireSignIn).toHaveBeenCalled()
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it("shows the daily limit as it is", async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        Response.json(
+          { detail: { message: 'Daily limit reached (10 comparisons). Try again tomorrow.', code: 'benchmark_daily_limit' } },
+          { status: 429 },
+        ),
+      ),
+    )
+    const user = userEvent.setup()
+    render(<BenchmarkView />, { wrapper: account() })
+    await user.type(screen.getByRole('textbox'), 'Hello{Enter}')
+    expect(await screen.findByRole('alert')).toHaveTextContent(/^Daily limit reached \(10 comparisons\)\. Try again tomorrow\.$/)
   })
 })
