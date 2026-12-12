@@ -1,10 +1,3 @@
-"""My Journey: the Daily Check-in (top bar), and the profile's badges and weekly recap.
-
-A check-in is one tap a day. Counts add up by month and never reset; a missed day costs
-nothing. The calendar also marks the days the account practised, read from the interview
-and coding sessions (this module only reads those tables).
-"""
-
 import calendar
 from datetime import date, datetime, timedelta, timezone
 from typing import Annotated

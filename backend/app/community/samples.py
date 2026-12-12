@@ -1,15 +1,3 @@
-"""Sample community posts, so the community isn't empty in a demo or on a fresh database.
-
-A pinned "About the Community" post explains what to post and the rules. The rest are
-written for this project in the style of public interview experiences and student
-questions; none is copied from a real post, and none names an actual question. Their
-authors are accounts named sample-..., which can't sign in, shown (as everyone is) by a
-Profile-style label instead of a name.
-
-    python -m app.community.samples           # add them (once; running again adds nothing)
-    python -m app.community.samples --remove  # remove the sample accounts and everything they posted
-"""
-
 import secrets
 import sys
 from datetime import datetime, timedelta, timezone

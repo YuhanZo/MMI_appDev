@@ -1,9 +1,3 @@
-"""Each test gets its own throwaway database, so tests never touch the configured one.
-
-The app reads its engine from app.state.engine (startup table creation, requests and
-/api/health all use it), so swapping that one attribute isolates everything.
-"""
-
 import httpx
 import pytest
 from fastapi.testclient import TestClient

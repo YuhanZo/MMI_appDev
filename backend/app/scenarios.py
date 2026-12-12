@@ -1,11 +1,3 @@
-"""The Scenario Test: eight questions a CSE student might ask, one per scenario type.
-
-Aivana answers each question once (effort auto, the question unchanged), and one call
-to the judge model (the baseline provider, see JUDGE_MODEL) grades all the answers
-against each scenario's key points. Speed is scored from the measured latency, not
-by the judge.
-"""
-
 import json
 import re
 import time

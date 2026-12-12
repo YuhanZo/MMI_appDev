@@ -1,15 +1,3 @@
-"""Notifications: telling members about replies and Helpful votes (Discourse's, simplified).
-
-- replied: someone replied in a topic you wrote.
-- replied_to_you: someone answered one of your replies (reply_to). If you also wrote the
-  topic, you get only this one for that reply.
-- helpful: someone marked your topic Helpful. Votes are anonymous, so no name is kept.
-
-Nobody is told about their own doings. While a notification is unread, more of the same
-kind about the same topic add to its count instead of making new rows. Opening the topic,
-or Mark all read, reads them. Deleting a topic deletes its notifications.
-"""
-
 from datetime import datetime, timezone
 from typing import Literal
 

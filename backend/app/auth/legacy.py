@@ -1,11 +1,3 @@
-"""Replaces the `users` table of the first prototype (an unused email-only table).
-
-`create_all` never changes an existing table, so a dev.db made before accounts
-existed would keep the old `users` table. It was never written to, so it is
-dropped (with the equally unused `profiles` table) when empty, and recreated by
-`create_all`. If it holds rows, startup stops rather than lose them.
-"""
-
 from sqlalchemy import Engine, inspect, text
 
 

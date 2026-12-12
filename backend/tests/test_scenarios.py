@@ -1,9 +1,3 @@
-"""The Scenario Test: Aivana answers eight questions, one judge call grades them.
-
-Real Aivana and judge requests are refused by conftest.py; tests that need live
-behaviour install fake transports.
-"""
-
 import asyncio
 import json
 

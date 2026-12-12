@@ -1,11 +1,3 @@
-"""Resume versions: every change to an account's resume text is kept as a snapshot.
-
-The resume in use stays the profile's resume_text (fit analysis and interviews read it);
-this module records each new text, and can make any snapshot the one in use again.
-An uploaded PDF is kept with its version so the studio can show it as it looks; edits
-and restores point at the PDF they came from rather than copying it.
-"""
-
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 

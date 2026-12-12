@@ -1,11 +1,3 @@
-"""The coding interview's AI interviewer, on Aivana MMI.
-
-The API keeps no history, so every turn sends the conversation again: the most recent
-messages that fit, plus the editor's current code with the newest message only (older
-code isn't resent). Requests are kept under MAX_REQUEST_CHARS because the dev key
-refuses prompts over 20,000 characters. With AIVANA_MODE=mock, canned replies stand in.
-"""
-
 from dataclasses import dataclass
 
 from pydantic import ValidationError

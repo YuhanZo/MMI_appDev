@@ -1,10 +1,3 @@
-"""Client for the general model the Benchmark tab compares Aivana with.
-
-Uses the OpenAI-compatible chat API, which Gemini, OpenAI, Groq and OpenRouter all
-offer, so switching providers is only a change in backend/.env. One attempt, no
-retries: the benchmark measures what a single call gives.
-"""
-
 from typing import Any
 
 import httpx

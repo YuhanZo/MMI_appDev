@@ -1,9 +1,3 @@
-"""Turns an uploaded resume (PDF, Word .docx or plain text) into plain text.
-
-Only text is extracted; the fit analysis prompt reads it as written. A scanned PDF
-(an image of a page) has no text layer.
-"""
-
 import io
 import re
 

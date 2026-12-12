@@ -1,12 +1,3 @@
-"""The AI editor on the Resume Studio's editor page: changes the Typst draft as told.
-
-It is a different role from the AI Mentor (which reviews the resume in use and never
-changes it): the editor doesn't ask or comment, it carries out the student's instruction.
-Aivana returns edits as {find, replace}; each must find text that is in the draft exactly
-once, or it is dropped. The browser then compiles the result, and the student accepts or
-rejects it. With AIVANA_MODE=mock, "change X to Y" instructions are carried out directly.
-"""
-
 import json
 import re
 from dataclasses import dataclass

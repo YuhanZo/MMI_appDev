@@ -1,12 +1,3 @@
-"""Client for the Aivana MMI API. Every call to Aivana goes through here.
-
-Docs: https://main.duoh9hfelybuv.amplifyapp.com/docs/generate
-Retried: 429, 502 and 504 (the docs say failed requests aren't charged) and
-errors raised before the request was sent. Not retried: a timeout or broken
-connection after sending -- the run may already have executed and been charged,
-and Aivana has no idempotency key to make a resend safe.
-"""
-
 import random
 import time
 from typing import Any
@@ -15,6 +6,8 @@ import httpx
 
 from app.config import settings
 
+# Docs: https://main.duoh9hfelybuv.amplifyapp.com/docs/generate. Failed requests aren't charged,
+# so these are retried; a timeout after sending isn't (the run may have executed and been charged).
 RETRYABLE_STATUSES = {429, 502, 504}
 # Raised before any bytes reached Aivana, so resending can't run the prompt twice.
 NOT_SENT_ERRORS = (httpx.ConnectError, httpx.ConnectTimeout, httpx.PoolTimeout)

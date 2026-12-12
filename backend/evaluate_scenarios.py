@@ -1,9 +1,3 @@
-"""Run the Scenario Test dataset without the frontend.
-
-Mock mode is the unconditional default, even when backend/.env is configured for
-live providers.  Real requests require the explicit ``--live`` flag.
-"""
-
 from __future__ import annotations
 
 import argparse

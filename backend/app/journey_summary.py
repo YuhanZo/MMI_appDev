@@ -1,13 +1,3 @@
-"""Badges and the weekly recap on the profile, worked out from what the account has done.
-
-Only reads: practice interviews, coding interviews, check-ins, applications and community
-topics. Nothing is stored; each badge's day is when the data shows it was first reached.
-An interview counts on the day it was started, as on the activity chart and in the album
-(a session's last change can come much later, e.g. when its summary is written).
-Applications keep only their current status, so the day a status badge (got_the_call,
-offer) was earned is that application's last change.
-"""
-
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone

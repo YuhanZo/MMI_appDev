@@ -1,7 +1,3 @@
-/*
- * Interview album. Light theme: satin pearl cards with a gold hairline; dark theme:
- * charcoal cards with gold foil lettering. Everything below reads the --album-* variables.
- */
 .album-skin {
   --album-serif: var(--font-body);
   --album-gold: #b8913a;

@@ -1,7 +1,4 @@
 #!/usr/bin/env bash
-# Start the backend (:8000) and frontend (:5173) together; Ctrl+C stops both.
-# Uses backend/.venv directly, so no `source .venv/bin/activate` is needed.
-# Written for bash 3.2 too (macOS default): no `wait -n`, no associative arrays.
 set -uo pipefail
 cd "$(dirname "$0")"
 

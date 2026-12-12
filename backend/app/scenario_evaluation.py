@@ -1,11 +1,3 @@
-"""Standalone, resumable evaluation runner for the Scenario Test dataset.
-
-The runner deliberately delegates answering and grading to ``app.scenarios`` so
-the CLI and the web app use the same prompts, scoring weights, validation and
-provider error handling.  Its responsibilities are orchestration, checkpoints
-and exports only.
-"""
-
 from __future__ import annotations
 
 import csv

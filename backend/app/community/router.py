@@ -1,7 +1,3 @@
-"""/api/community: posts in six categories. Anyone can read; writing needs an account,
-and only the author can edit or delete a post. Authors are shown by their username, or as
-"Anonymous" (identity.py)."""
-
 from datetime import datetime, timedelta, timezone
 from typing import Literal
 

@@ -1,9 +1,3 @@
-"""The Applications page: job applications an account tracks by hand.
-
-Nothing here is linked to job search or interviews yet; each record is just what the
-student typed in, and only they can see it.
-"""
-
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException

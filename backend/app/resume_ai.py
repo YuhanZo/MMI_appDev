@@ -1,11 +1,3 @@
-"""Talking a resume through with Aivana (the Resume Studio's AI Mentor tab).
-
-The API keeps no history, so each turn sends the resume in use (in the system prompt) and
-the most recent messages that fit under MAX_REQUEST_CHARS (the dev key refuses prompts over
-20,000 characters). The rules are strict about one thing above all: never invent facts.
-With AIVANA_MODE=mock, canned replies stand in.
-"""
-
 from dataclasses import dataclass
 
 from app import aivana

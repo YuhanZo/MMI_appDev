@@ -1,13 +1,3 @@
-"""Client for the JSearch job API (OpenWeb Ninja).
-
-Only the backend calls this, so the API key never reaches the browser.
-
-JSearch takes one text query per request, so each job function is its own request;
-the results are merged. Job types, experience and remote-only are sent as
-parameters. What JSearch can't filter on (on-site, hybrid, a mix of work models,
-senior/lead/director titles) is applied here after the results come back.
-"""
-
 import asyncio
 import hashlib
 import json

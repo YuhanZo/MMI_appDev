@@ -1,8 +1,3 @@
-"""Small schema changes `create_all` can't make: it creates missing tables, but never
-adds a column to a table that already exists. Until the project moves to Alembic,
-each added column is listed here and added at startup if it's missing.
-"""
-
 from sqlalchemy import Engine, inspect, text
 
 # (table, column, SQL type and constraint). Nullable or with a default, so existing rows stay valid.

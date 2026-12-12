@@ -1,7 +1,4 @@
 /// <reference lib="webworker" />
-// Compiles Typst in a Web Worker, so typing never waits on the compiler. The compiler
-// (about 11 MB gzipped) and the fonts are served by us, not a CDN, and only fetched when
-// the editor is first opened.
 import { createTypstCompiler, initOptions } from '@myriaddreamin/typst.ts'
 import compilerWasm from '@myriaddreamin/typst-ts-web-compiler/wasm?url'
 import type { CompileRequest, CompileResponse, Diagnostic } from './typstProtocol'

@@ -1,10 +1,3 @@
-"""The coding interview's problems, written for this project.
-
-`statement` is what the candidate sees. `notes` are for the AI interviewer only: the
-expected approach, complexity and edge cases, used to nudge and to score. They are
-never sent to the browser.
-"""
-
 from dataclasses import dataclass
 
 # The practice tree's topics, roughly from basic to advanced. The tree's shape (which

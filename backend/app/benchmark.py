@@ -1,10 +1,3 @@
-"""Sends the same prompt, unchanged, to Aivana and a baseline model.
-
-Each side gets one call, so speed and cost describe exactly what the user waited for
-and what it cost. A failed call is returned with its error, not raised, so one side
-failing doesn't hide the other's reply.
-"""
-
 import time
 from collections.abc import Callable
 from typing import Literal

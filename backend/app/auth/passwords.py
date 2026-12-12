@@ -1,10 +1,3 @@
-"""Password hashing with Argon2id (argon2-cffi's recommended settings).
-
-Accounts made before Argon2 have scrypt hashes; they still sign in, and the router
-replaces the hash with an Argon2 one at that sign-in (see needs_rehash). The same
-happens to Argon2 hashes made with weaker settings than the library now recommends.
-"""
-
 import base64
 import hashlib
 import hmac

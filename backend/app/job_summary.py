@@ -1,10 +1,3 @@
-"""Boils a job posting down to a short, structured summary for the job page.
-
-Uses the fast baseline model (BASELINE_MODEL, Gemini by default), not Aivana: the page
-needs it in a second or two, and summarizing a posting needs no multi-model judgement.
-Summaries are cached in memory for 24 h per posting, so reopening a job is instant.
-"""
-
 import hashlib
 import json
 import re

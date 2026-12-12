@@ -1,14 +1,3 @@
-"""What is new and unread for one account (like Discourse's New and Unread, simplified).
-
-- Tracked: posts the account wrote or replied to. Nothing to set up by hand.
-- Unread: in a tracked post, visible replies by others newer than the last one it saw.
-- New: posts from the last NEW_DAYS by someone else that it has never opened.
-- Read: posts it has opened.
-
-Opening a post, posting it or replying marks everything up to the newest reply as seen;
-how long someone looked isn't measured.
-"""
-
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 
