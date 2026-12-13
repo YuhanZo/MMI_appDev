@@ -156,7 +156,14 @@ the audio to Google for recognition; nothing goes through our backend.
 │
 ├── backend/
 │   ├── requirements.txt
+│   ├── requirements-evaluation.txt  standalone evaluation dependencies
 │   ├── .env.example           DATABASE_URL, CORS origins, Aivana, JSearch, baseline model
+│   ├── .env.evaluation.example  standalone evaluation credentials and model settings
+│   ├── evaluate_scenarios.py   standalone CLI: Mock/Live, checkpoint/resume, report export
+│   ├── data/
+│   │   └── evaluation_scenarios_v2.json  200 scenarios for standalone evaluation
+│   ├── evaluation_tests/
+│   │   └── test_groq_cooldowns.py  local Groq cooldown parsing regression tests
 │   ├── pytest.ini
 │   ├── app/
 │   │   ├── main.py            app setup, CORS, table creation, /api/health
@@ -187,6 +194,10 @@ the audio to Google for recognition; nothing goes through our backend.
 │   │   ├── baseline.py        general model for the Benchmark (OpenAI-compatible chat API)
 │   │   ├── benchmark.py       the same prompt to Aivana and the baseline: reply, speed, cost
 │   │   ├── scenarios.py       Scenario Test: 8 questions, Aivana's answers, one judge call, scores
+│   │   ├── scenario_evaluation.py  shared dataset loading, validation and version hashing
+│   │   ├── evaluation_protocol.py  standalone Judge rubric and structured output validation
+│   │   ├── evaluation_comparison.py  MMI/Groq runs, retries, checkpoints and consistency testing
+│   │   ├── evaluation_report.py  statistics and Excel/JSON/CSV/Summary exports
 │   │   ├── job_api.py         JSearch client: query params, post-filters, 24 h disk cache (3 days for the shared feed)
 │   │   ├── config.py          env-driven settings (reads .env)
 │   │   ├── db.py              engine + get_db session dependency
